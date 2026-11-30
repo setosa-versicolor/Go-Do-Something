@@ -2519,6 +2519,579 @@
     "kids": 1,
     "dropIn": true
    }
+  },
+  {
+   "id": "2026-11-30/00",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A recovery support group: left out by policy.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Madison Psychedelic Society gathering for those recovering from addiction, trauma, and mental or behavioral health challenges. Free/donations.",
+    "url": "https://isthmus.com/events/recovery-support-group-madison-pychedelic-society/?occ_dtstart=2026-12-06T14:00",
+    "title": "Recovery Support Group",
+    "start": 1796587200000,
+    "venue": "Wil-Mar Center"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-11-30/01",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A holiday networking social for marketing and PR associations: a professional event, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "American Marketing Association Madison, LinkedUp Madision, Madison Area Business Consultants, Public Relations Society of America Madison and Social Media Breakfast Madison holiday social. $17.85 adv.",
+    "url": "https://isthmus.com/events/snowflake-soiree/?occ_dtstart=2026-12-02T17:00",
+    "title": "Snowflake Soiree",
+    "start": 1796252400000,
+    "venue": "The Sylvee"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-11-30/02",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "An artist talk on a video work at MMoCA: seated, from the start, something to learn and think about.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"Working,\" single-channel video, 11/4-2/14 (artist talk 2 pm, 12/5). Closed 11/26, 12/24-25, 1/1.",
+    "url": "https://isthmus.com/events/pau-s-pescador-talk/?occ_dtstart=2026-12-05T14:00",
+    "title": "Pau S. Pescador",
+    "start": 1796500800000,
+    "venue": "Madison Museum of Contemporary Art"
+   },
+   "expect": {
+    "keep": true,
+    "category": "talk",
+    "setting": "in",
+    "moods": [
+     "learn",
+     "think"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/03",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A weekly swing night, lesson then open dance: you dance, a good date, and arriving late you still get the open dance.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Lesson 6:15 pm, open dance, 7-9 pm Tuesdays. $10.",
+    "url": "https://isthmus.com/events/madison-west-coast-swing-club-dancesport/?occ_dtstart=2026-12-01T18:15",
+    "title": "Madison West Coast Swing Club",
+    "start": 1796170500000,
+    "end": 1796180400000,
+    "venue": "Dancesport"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "lively",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/04",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A free stand-up open mic in a downtown bar: come and go with a drink. An open mic is not a date.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Stand-up open mic, 8 pm Thursdays. Free.",
+    "url": "https://isthmus.com/events/open-mic-rigby/?occ_dtstart=2026-12-03T20:00",
+    "title": "The Revolver",
+    "start": 1796349600000,
+    "venue": "The Rigby"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/05",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A Cinematheque screening of a darkly comic art film: seated, from the start, something to think about after.",
+   "listing": {
+    "source": "uw",
+    "description": "Cast: Martin Serner, Tatiana Delaunay, Jan-Eje Ferling\nIn what he has stated will be his final film, director Andersson concludes a quartet of darkly satirical features, each composed with a number of vignettes that reveal the foibles and limitations of the human race. Using a locked-down camera and deep focus long takes, Andersson delivers a number of random episodes, some poignant, some gag-driven.  ",
+    "url": "https://today.wisc.edu/events/view/223651",
+    "title": "UW Cinematheque - Casper Kelly Presents!",
+    "start": 1796436000000,
+    "venue": "Vilas Hall",
+    "lat": 43.07264502572392,
+    "lng": -89.39986377177232,
+    "tags": [
+     "film"
+    ]
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "date",
+     "think",
+     "cozy"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/06",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A club's fundraiser tree sale: shopping, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Annual UW Forestry Club fundraiser, 8 am-8 pm, 12/4-6, Stock Pavilion.",
+    "url": "https://isthmus.com/events/christmas-tree-sale/?occ_dtstart=2026-12-04T08:00",
+    "title": "Christmas Tree Sale",
+    "start": 1796392800000,
+    "end": 1796436000000,
+    "venue": "UW Stock Pavilion"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-11-30/07",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A modern dance company's holiday show at Overture: a performance to watch, from the start, worth showing a visitor.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"Winter Fantasia: Reimagined,\" with guest artist Udbhav Desai, 7 pm on 12/3-4, 2 &amp;amp; 5 pm on 12/5 and 2 pm, 12/6. $58.73 (students $32.22).",
+    "url": "https://isthmus.com/events/winter-fantasia-reimagined/?occ_dtstart=2026-12-03T19:00",
+    "title": "Kanopy Dance Company",
+    "start": 1796346000000,
+    "venue": "Overture Center-Promenade Hall"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "date",
+     "showoff"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/08",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "Trivia: left out by policy.",
+   "listing": {
+    "source": "isthmus",
+    "description": "7 pm Tuesdays. Free.",
+    "url": "https://isthmus.com/events/trivia-rigby/?occ_dtstart=2026-12-01T19:00",
+    "title": "Trivia",
+    "start": 1796173200000,
+    "venue": "The Rigby"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-11-30/09",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "An artisan gift market at a nature centre: wander in any time.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Artisan gift vendors, 9 am-3 pm, 12/6, Aldo Leopold Nature Center. Benefits ALNC children's programs.",
+    "url": "https://isthmus.com/events/evergreen-gift-market-alnc/?occ_dtstart=2026-12-06T09:00",
+    "title": "Evergreen Gift Market",
+    "start": 1796569200000,
+    "end": 1796590800000,
+    "venue": "Aldo Leopold Nature Center, Monona"
+   },
+   "expect": {
+    "keep": true,
+    "category": "market",
+    "setting": "in",
+    "moods": [
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/10",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "Evansville is more than 12 miles out.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Rock.",
+    "url": "https://isthmus.com/events/some-assembly-required-hop-garden-evansville/?occ_dtstart=2026-12-05T19:00",
+    "title": "Some Assembly Required",
+    "start": 1796518800000,
+    "end": 1796529600000,
+    "venue": "Hop Garden Brewing & Tap Room, Evansville"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-11-30/11",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "Holiday light displays walked outdoors at the zoo: for families, a winter date, enter any time in the window.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Holiday light displays &amp;amp; activities, entry from 4:30-7:30 pm Fridays-Sundays, 11/20-12/20, Vilas Zoo (closing time is 8 pm), plus 11/25 and 12/21-23. $12 (free ages 3 &amp;amp; under).",
+    "url": "https://isthmus.com/events/zoo-lights/?occ_dtstart=2026-12-04T16:30",
+    "title": "Zoo Lights",
+    "start": 1796423400000,
+    "end": 1796434200000,
+    "venue": "Henry Vilas Zoo"
+   },
+   "expect": {
+    "keep": true,
+    "category": "view",
+    "setting": "out",
+    "moods": [
+     "kids",
+     "showoff",
+     "nature",
+     "date"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/12",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A free all-ages guided bird and nature outing in a city park: outdoors, meet at the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "All-ages outing with Friends of Urban Nature, first Saturdays. Note, 9/5 is an MSCR pontoon ride; click through for info.",
+    "url": "https://isthmus.com/events/bird-nature-outing-tenney/?occ_dtstart=2026-12-05T13:30",
+    "title": "Bird & Nature Adventure",
+    "start": 1796499000000,
+    "venue": "Tenney Park"
+   },
+   "expect": {
+    "keep": true,
+    "category": "trail",
+    "setting": "out",
+    "moods": [
+     "nature",
+     "move",
+     "learn",
+     "kids"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/13",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A Hmong New Year celebration with performances, food, vendors and kids' activities: wander in, a side of the city many haven't seen.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Entertainment, food, kids' activities, arts &amp;amp; crafts vendors, and more, Room D1630 and Redsten Gymnasium. Free admission.",
+    "url": "https://isthmus.com/events/hmong-new-year-madison-college/?occ_dtstart=2026-12-05T11:00",
+    "title": "Hmong New Year",
+    "start": 1796490000000,
+    "end": 1796504400000,
+    "venue": "Madison College-Truax Campus"
+   },
+   "expect": {
+    "keep": true,
+    "category": "market",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "showoff",
+     "eat",
+     "odd",
+     "kids"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/14",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "An opening reception for a group show of local artists: wander in during the evening.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Works by 14 local artists, 12/4-6 &amp;amp; 9-11 (receptions 5-8:30 pm on 12/4 and 11). Click through for hours.",
+    "url": "https://isthmus.com/events/uncle-eddie-friends-reception/?occ_dtstart=2026-12-04T17:00",
+    "title": "Uncle Eddie & Friends reception",
+    "start": 1796425200000,
+    "end": 1796437800000,
+    "venue": "Madison Enterprise Center-Common Wealth Gallery"
+   },
+   "expect": {
+    "keep": true,
+    "category": "museum",
+    "setting": "in",
+    "moods": [
+     "think",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/15",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A large choral concert at Monona Terrace: seated, from the start, warm rather than lively.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"Into the Light,\" 7:30 pm on 12/4 and 2:30 pm 12/6, Monona Terrace; 2:30 pm, 12/5, Covenant Presbyterian Church. $50/$25 ($30/$15 students, free ages 12 &amp;amp; under).",
+    "url": "https://isthmus.com/events/philharmonic-chorus-of-madison-monona-terrace/?occ_dtstart=2026-12-04T19:30",
+    "title": "Philharmonic Chorus of Madison",
+    "start": 1796434200000,
+    "venue": "Monona Terrace"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "date",
+     "cozy",
+     "think"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/16",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A free student jazz ensemble in the Union's beer hall on a Friday afternoon: drop in with a beer.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/uw-blue-note-ensemble-memorial-union/?occ_dtstart=2026-12-04T16:00",
+    "title": "UW Blue Note Ensemble",
+    "start": 1796421600000,
+    "end": 1796428800000,
+    "venue": "UW Memorial Union - Der Rathskeller"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-11-30/17",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A three-course holiday dinner with a song-and-dance troupe at the Union: dinner and a show, booked, from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Wisconsin Union event with music by Wisconsin Singers, three-course dinner, 5 pm, 12/4-5. $60.",
+    "url": "https://isthmus.com/events/frosty-feast/?occ_dtstart=2026-12-04T17:00",
+    "title": "Frosty Feast",
+    "start": 1796425200000,
+    "venue": "UW Memorial Union"
+   },
+   "expect": {
+    "keep": true,
+    "category": "food",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "date",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/18",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "Circle dances with singing, everyone joining in, monthly: something you do, and few would have thought of it.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Singing, music &amp;amp; movement, 7 pm first Fridays, Gates of Heaven. $10 donation.",
+    "url": "https://isthmus.com/events/Dances-of-Universal-Peace-first-fridays/?occ_dtstart=2026-12-04T19:00",
+    "title": "Dances of Universal Peace",
+    "start": 1796432400000,
+    "end": 1796439600000,
+    "venue": "Gates of Heaven"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "odd"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/19",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A public Hanukkah menorah lighting at an outdoor shopping centre: gather at the start, children welcome.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Hanukkah event hosted by Chabad of Madison.",
+    "url": "https://isthmus.com/events/menorah-lighting/?occ_dtstart=2026-12-06T16:00",
+    "title": "Menorah Lighting",
+    "start": 1796594400000,
+    "end": 1796601600000,
+    "venue": "Hilldale"
+   },
+   "expect": {
+    "keep": true,
+    "category": "view",
+    "setting": "out",
+    "moods": [
+     "lively",
+     "kids"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-11-30/20",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-11-30"
+   },
+   "why": "A free student fashion show: something to watch, and not what you'd have thought of.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Fashion show hosted by The Vault, 1 &amp;amp; 3 pm. Free.",
+    "url": "https://isthmus.com/events/the-vault-runway-show/?occ_dtstart=2026-12-05T13:00",
+    "title": "Syntopia",
+    "start": 1796497200000,
+    "venue": "UW Discovery Building"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
   }
  ]
 }
