@@ -59,6 +59,8 @@ export interface Venue {
 
 const FILLER =
   /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic)\b/i;
+/** "RSVP for Zoom option": an event in a room, also streamed. Not an online event. */
+const ONLINE_OPTION = /\b(zoom|virtual|online|livestream) (option|link|stream)\b/gi;
 
 // How a listing tells us it is outdoors or meant for families. These are read from the listing's own
 // words, so they are kept strict: a film *about* a parade, or a play with children in it, is neither.
@@ -72,6 +74,8 @@ const INDOORS = /\b(indoors?|inside the|moved inside|rain location)\b/i;
 const FOR_FAMILIES = /\b(family[- ]friendly|kid[- ]friendly|for (the whole |all )?(kids|children|families|family)|famil(y|ies) (show|concert|fun|day|night|event|matinee|dance|festival|program)|(kids'?|children'?s) (show|concert|matinee|program|theat(er|re)|festival|day|music|dance)|all[- ]ages (welcome|show|event)|fun for all ages|bring the kids|puppet show)\b/i;
 const ALL_AGES = /\ball[- ]ages\b/i;
 const ADULTS_ONLY = /\b(21\+|21 ?(and|&) ?(over|up|older)\b|18\+|18 ?(and|&) ?(over|up|older)\b|adults only\b|ages 21\b)/i;
+/** A film rated R or NC-17, as the film calendars print it ("132 min | R | Dir. …") or say it. Not one to take the children to. */
+const RATED_FOR_ADULTS = /(\|\s*(R|NC-17)\s*\||\brated (R|NC-17)\b)/;
 
 const CANT_GO = /\b(sold out|cancel(l)?ed|postponed)\b/i;
 
@@ -102,13 +106,15 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   // Before shows, so that a contra dance or a tango night is something you do, not something you watch.
   { category: 'play', label: 'Folk dance', re: FOLK_DANCE, moods: { move: 1, lively: 0.6, odd: 0.6, date: 0.6 }, dropIn: true },
   { category: 'play', label: 'Social dance', re: SOCIAL_DANCE, moods: { move: 1, lively: 0.6, date: 0.6 }, dropIn: true },
-  { category: 'show', label: 'Show', re: /\b(comedy|stand-?up|improv|theat(er|re)|dance|ballet|opera|burlesque|drag)\b/i, moods: { lively: 1, date: 0.6 } },
+  { category: 'show', label: 'Show', re: /\b(comedy|stand-?up|improv|theat(er|re)|dance|ballet|opera|burlesque|drag|fashion show)\b/i, moods: { lively: 1, date: 0.6 } },
   // Nobody waits for the first act of an open mic or a jam: you turn up when you like.
   { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|bluegrass jam|song circle)\b/i, moods: { lively: 1, date: 0.6 }, dropIn: true },
   { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true },
-  { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|symphony|orchestra|songwriter|recital|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
+  { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|ensemble|symphony|orchestra|songwriter|recital|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
-  { category: 'trail', label: 'Outing', re: /\b(hike|nature walk|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
+  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walk|outing|adventure)|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
+  // An art opening: the evening a gallery show opens, wine and the artists in the room. Last but one, so that a concert with a "reception after" is still a concert.
+  { category: 'museum', label: 'Art opening', re: /\b(opening reception|artists?'? reception|reception|exhibition opening|gallery opening|art opening)\b/i, moods: { think: 0.6, date: 0.6 }, dropIn: true },
   { category: 'view', label: 'Outdoor event', re: /\b(fireworks|parade|bonfire|tree lighting|lantern)\b/i, moods: { showoff: 1, lively: 0.6, nature: 0.6, kids: 0.6 }, dropIn: true, outdoor: true },
 ];
 
@@ -160,7 +166,9 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const text = `${title} ${description} ${(raw.tags ?? []).join(' ')}`;
   if (CANT_GO.test(text)) return { dropped: 'sold out or cancelled' };
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
-  if (!raw.preset && FILLER.test(dance ? text.replace(DANCE_WORDS_NOT_FILLER, '') : text)) return { dropped: 'filler' };
+  // A lecture "with a Zoom option" happens in a room: the option is not the event.
+  const own = text.replace(ONLINE_OPTION, '');
+  if (!raw.preset && FILLER.test(dance ? own.replace(DANCE_WORDS_NOT_FILLER, '') : own)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
   // A cinema or a club is known for what it does: a title with "parade" in it there is still a film, not a parade.
   const kind = raw.preset ?? KINDS.find((k) => k.re.test(text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
@@ -178,7 +186,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const staged = kind.label === 'Film' || kind.label === 'Show' || kind.label === 'Talk' || kind.label === 'Reading';
   const outdoors = !raw.preset && !INDOORS.test(text) && (venueOut || Boolean('outdoor' in kind && kind.outdoor) || OUTDOORS.test(text) || (!staged && OUTDOOR_THINGS.test(text)));
   // For families: the listing says so. For adults only: it says that, or it's a bar and says nothing.
-  const adults = ADULTS_ONLY.test(text);
+  const adults = ADULTS_ONLY.test(text) || RATED_FOR_ADULTS.test(text);
   const families = !adults && FOR_FAMILIES.test(text);
   const kids: Option['kids'] = raw.preset?.kids ?? (adults ? 0 : families ? 2 : ALL_AGES.test(text) ? 1 : venue?.bar ? 0 : 1);
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
