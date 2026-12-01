@@ -58,7 +58,14 @@ export interface Venue {
 }
 
 const FILLER =
-  /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic)\b/i;
+  /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|for (\w+ )?staff|(staff|members)[- ]only|careers|career (fairs?|expos?|days?|nights?|services|development|panels?)|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic)\b/i;
+
+// Words that are filler when they say what the event is, and not when they are only mentioned. "career" alone is a
+// musician's four-decade career in a concert's write-up; a careers event says "careers" or "career fair".
+/** An in-person talk that also streams is still in person: "RSVP for Zoom option". */
+const REMOTE_OPTION = /\b(zoom|online|virtual|livestream) option\b/gi;
+/** A screening's listing tells the film's plot, where "class", "club" or "tour" are only words. So for a film, only its title can make it filler. */
+const FILM_TITLE = /\b(film|cinematheque|cinema|screening|movie)\b/i;
 
 // How a listing tells us it is outdoors or meant for families. These are read from the listing's own
 // words, so they are kept strict: a film *about* a parade, or a play with children in it, is neither.
@@ -70,7 +77,11 @@ const OUTDOOR_THINGS = /\b(block party|street (fair|festival|party|dance)|parade
 const INDOORS = /\b(indoors?|inside the|moved inside|rain location)\b/i;
 /** Meant for children or for families, in so many words. */
 const FOR_FAMILIES = /\b(family[- ]friendly|kid[- ]friendly|for (the whole |all )?(kids|children|families|family)|famil(y|ies) (show|concert|fun|day|night|event|matinee|dance|festival|program)|(kids'?|children'?s) (show|concert|matinee|program|theat(er|re)|festival|day|music|dance)|all[- ]ages (welcome|show|event)|fun for all ages|bring the kids|puppet show)\b/i;
+/** Put on for children: a children's play or concert, a family matinee, a puppet show. An outing with the kids, not a date. Saying it suits families too is not this. */
+const FOR_CHILDREN = /\b((kids'?|children'?s) (show|concert|matinee|theat(er|re)|music|musical)|family (show|concert|matinee)|puppet show)\b/i;
 const ALL_AGES = /\ball[- ]ages\b/i;
+/** A film rated R or NC-17, as the calendars write it: "| R |" in the UW listings, "R, 2026." in Isthmus. Case matters: "NR" is not rated, "R&B" is music. */
+const RATED_R = /(\|\s*(R|NC-17)\s*\||\b(R|NC-17), (19|20)\d\d\b|\brated (R|NC-17)\b)/;
 const ADULTS_ONLY = /\b(21\+|21 ?(and|&) ?(over|up|older)\b|18\+|18 ?(and|&) ?(over|up|older)\b|adults only\b|ages 21\b)/i;
 
 const CANT_GO = /\b(sold out|cancel(l)?ed|postponed)\b/i;
@@ -84,6 +95,9 @@ const SOCIAL_DANCE = /\b(open danc(e|ing)|social danc(e|ing)|dance lessons?|no p
 /** Words that are filler for most listings but, at a social dance, are the dance: the swing club's weekly night, the "lesson/practice" before the open dance. */
 const DANCE_WORDS_NOT_FILLER = /\b(club|practice)\b/gi;
 
+/** Singing or playing along, not listening: a sing-along, a sea shanty sing, a community choir, a hootenanny, "bring your instrument". */
+const SING_ALONG = /\b(sing-?alongs?|singalongs?|community sing|shanty sing|sea shant(y|ies)|hootenann(y|ies)|community choir|bring (your )?(music|instruments?))\b/i;
+
 // What a children's program is about, read from its own description. A children's calendar presets one set of
 // moods for everything it lists; a program about moving, music, science or stories says which it is.
 const PROGRAM_CUES: [Mood, RegExp][] = [
@@ -93,7 +107,8 @@ const PROGRAM_CUES: [Mood, RegExp][] = [
   ['cozy', /\b(stor(y|ies)|storytime|read-aloud|picture books?)\b/i],
 ];
 
-const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean }[] = [
+// `upFront`: read only in the title and the description's first sentence, where a listing says what it is.
+const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean; upFront?: boolean }[] = [
   { category: 'market', label: 'Market', re: /\b(market|fair|festival|bazaar)\b/i, moods: { lively: 1, showoff: 0.6, eat: 0.6 }, dropIn: true },
   { category: 'talk', label: 'Reading', re: /\b(reading|author|poet(ry)?|book launch|in conversation|storytelling)\b/i, moods: { learn: 1, think: 0.6, date: 0.6 } },
   { category: 'talk', label: 'Talk', re: /\b(lecture|talk|panel)\b/i, moods: { learn: 1, think: 0.6 } },
@@ -103,8 +118,12 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   { category: 'play', label: 'Folk dance', re: FOLK_DANCE, moods: { move: 1, lively: 0.6, odd: 0.6, date: 0.6 }, dropIn: true },
   { category: 'play', label: 'Social dance', re: SOCIAL_DANCE, moods: { move: 1, lively: 0.6, date: 0.6 }, dropIn: true },
   { category: 'show', label: 'Show', re: /\b(comedy|stand-?up|improv|theat(er|re)|dance|ballet|opera|burlesque|drag)\b/i, moods: { lively: 1, date: 0.6 } },
+  // Music you join in on: a sing-along, a shanty sing, a community choir, a hootenanny you bring an instrument to.
+  // You come when you like, it is something few would have thought of, and it is not a date. It says so up front:
+  // a dinner whose evening ends with a carol sing-along is a dinner.
+  { category: 'music', label: 'Sing-along', re: SING_ALONG, moods: { lively: 1, odd: 0.6 }, dropIn: true, upFront: true },
   // Nobody waits for the first act of an open mic or a jam: you turn up when you like.
-  { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|bluegrass jam|song circle)\b/i, moods: { lively: 1, date: 0.6 }, dropIn: true },
+  { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|(bluegrass|jazz|blues|old[- ]time|irish|celtic) jam|song circle)\b/i, moods: { lively: 1, date: 0.6 }, dropIn: true },
   { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true },
   { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|symphony|orchestra|songwriter|recital|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
@@ -160,10 +179,12 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const text = `${title} ${description} ${(raw.tags ?? []).join(' ')}`;
   if (CANT_GO.test(text)) return { dropped: 'sold out or cancelled' };
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
-  if (!raw.preset && FILLER.test(dance ? text.replace(DANCE_WORDS_NOT_FILLER, '') : text)) return { dropped: 'filler' };
+  const said = (FILM_TITLE.test(title) ? title : dance ? text.replace(DANCE_WORDS_NOT_FILLER, '') : text).replace(REMOTE_OPTION, '');
+  if (!raw.preset && FILLER.test(said)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
   // A cinema or a club is known for what it does: a title with "parade" in it there is still a film, not a parade.
-  const kind = raw.preset ?? KINDS.find((k) => k.re.test(text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
+  const upFront = `${title} ${description.split(/(?<=[.!?])\s/)[0]}`;
+  const kind = raw.preset ?? KINDS.find((k) => k.re.test(k.upFront ? upFront : text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
   if (!kind) return { dropped: "can't tell what it is" };
   const end = raw.end && raw.end > raw.start ? raw.end : raw.start + (kind.category === 'music' ? 120 : 90) * MIN;
   const length = Math.round((end - raw.start) / MIN);
@@ -178,7 +199,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const staged = kind.label === 'Film' || kind.label === 'Show' || kind.label === 'Talk' || kind.label === 'Reading';
   const outdoors = !raw.preset && !INDOORS.test(text) && (venueOut || Boolean('outdoor' in kind && kind.outdoor) || OUTDOORS.test(text) || (!staged && OUTDOOR_THINGS.test(text)));
   // For families: the listing says so. For adults only: it says that, or it's a bar and says nothing.
-  const adults = ADULTS_ONLY.test(text);
+  const adults = ADULTS_ONLY.test(text) || RATED_R.test(text);
   const families = !adults && FOR_FAMILIES.test(text);
   const kids: Option['kids'] = raw.preset?.kids ?? (adults ? 0 : families ? 2 : ALL_AGES.test(text) ? 1 : venue?.bar ? 0 : 1);
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
@@ -190,10 +211,12 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.
   const atTheBar = Boolean(venue?.bar) && dropIn;
   // An outdoor event is also an answer to "outside"; a family one to "kids". Neither is taken away from what it already was.
-  const moods = {
+  const moods: Partial<Record<Mood, number>> = {
     ...kindMoods, ...(outdoors ? { nature: Math.max(kindMoods.nature ?? 0, 0.6) } : {}), ...(families ? { kids: 1 } : {}),
     ...(atTheBar ? { drink: Math.max(kindMoods.drink ?? 0, 0.6) } : {}),
   };
+  // A show or a concert put on for children is an outing with the kids, not a date.
+  if (families && FOR_CHILDREN.test(text)) delete moods.date;
   return {
     option: {
       id: `${raw.source}:${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48)}:${raw.start / MIN}`,
