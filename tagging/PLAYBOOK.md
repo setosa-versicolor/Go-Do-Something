@@ -134,3 +134,34 @@ Label corrected: 2026-11-16/23, the West Coast Swing Club ("Lesson 6:15 pm, open
 Left alone, for the owner: the Majestic is `bar: true` in `venues.ts`, which makes its concerts drop-in and now `drink`; the label for Fox Stevenson there says a concert hall. The only evidence is a holdout listing, so it wasn't touched.
 
 Next: `drink` went from 6% to 38% of the week's events; check a sample of what now carries it. Then pattern 2, "lively" (87% of events) and "date" (81%) as defaults. The two hardest new holdout listings ("Saideira Pagode, *Brazilian.*" at Working Draft, an exhibition-opening reception at the Union gallery) are dropped as "can't tell what it is"; a rule for them has to come from dev listings like them, not from these.
+
+### 2026-12-01: stray filler words, music you join in on, children's shows
+
+Listings refreshed in full (504; the Isthmus feed did not stop early). Key grown by 22 listings (17 dev, 5 holdout): 10 drawn at random (seeded by the date), 12 at weak spots (odd, outdoors and nature, food, exhibition receptions, films, weekend listings). It now has 111 listings, 17 of them from a weekend (up from 10). Old rules against new, on the same 111 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (85) | before | 84% | 92% | 100% | 91% | 89% | 79% | 78% | 79% |
+| dev (85) | after | 91% | 93% | 100% | 94% | 95% | 82% | 80% | 81% |
+| holdout (26) | before | 81% | 87% | 100% | 100% | 69% | 82% | 82% | 82% |
+| holdout (26) | after | 81% | 87% | 100% | 100% | 77% | 84% | 84% | 84% |
+
+Holdout's turn-up gain is about two listings. Floor reset over all 111. Some floor numbers came out lower than the last floor's (holdout keep 86% → 81%, kind 92% → 87%) because the new listings are harder, not because the rules got worse: the table above shows they didn't.
+
+Fixed:
+
+- **Stray filler words dropped real events.** A lecture that also offers a Zoom option is in person. For a film, only its title can make it filler, because the description is the plot ("class discrimination", "on tour"). "career" counts as filler only in a careers event, not in a musician's bio. Also: an R-rated film is `kids: 0` ("| R |", "R, 2026"). "for IT staff" and "staff/members only" are filler, as the standing decision already says.
+- **Music you join in on** (a sing-along, a shanty sing, a community choir, a hootenanny, "bring your instruments") is a drop-in `Sing-along`: `lively` and `odd`, but not `date`. It has to say so in the title or the first sentence. Jazz, blues, old-time and Irish jams are drop-in.
+- **A show put on for children** (a children's theatre or musical, a family concert, a puppet show) loses `date`. A concert that only says families like it keeps it.
+
+Week profile, old rules → new on the same listings: kept 249 → 251, filler drops 82 → 80, `date` on 82% → 79% of events, mood diversity 0.694 → 0.704.
+
+Looked at and left alone:
+
+- Terri Lyne Carrington is now kept, but its lineup's "MC/DJ" makes it a DJ night (drop-in, no `date`). The DJ kind comes before live music.
+- "Festival Choir" reads as a market.
+- Tokyo Godfathers is `kids: 2` because of "for family, for children" in a critic's quote. Family words in a film's synopsis are the same trap as filler words.
+- "Craft & Connect" (a knitters' social at Starkweather) is kept as live music.
+- `date` on bar bands. The labels aren't consistent: jazz in a bar gets `date`, rock and blues in a bar don't, DJ nights do. That needs a standard before it needs a rule.
+
+Next: "unknown venue" is the biggest drop (126 of 504). Run `npm run events -- --dry --venues` and add the busiest venues that are worth sending someone to: Morgridge Hall and Carnelian Art Gallery both have dev listings dropped for this alone. Then the DJ-before-live-music order, and the knitting/craft socials getting through.

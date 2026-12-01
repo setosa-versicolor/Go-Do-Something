@@ -127,6 +127,56 @@ describe('event listings', () => {
     expect(o({ title: 'Ballroom Dance Class', description: 'Six-week course, register online.' })).toBeNull();
   });
 
+  it('does not drop a talk for its Zoom option, a film for its plot, or a concert for the performer\'s career', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center);
+    const lecture = { title: 'Insurgency in the Sahel', venue: 'UW Ingraham Hall' };
+    expect(o({ ...lecture, description: 'UW African Studies Program "Africa at Noon" lecture by Matt Turner, Room 206. Click through for link to Zoom option.' })).toMatchObject({ category: 'talk' });
+    expect(o({ ...lecture, description: 'Lunchtime lecture, Room 206. RSVP for Zoom option.' })).toMatchObject({ category: 'talk' });
+    const film = { title: 'WUD Film Presents: Parasite (2019)', venue: 'Union South' };
+    expect(o({ ...film, description: 'South Korea | 132 min | R | Dir. Bong Joon Ho "Greed and class discrimination threaten the newly formed symbiotic relationship."' })).toMatchObject({ category: 'show', what: 'Film at Union South' });
+    expect(o({ title: 'Terri Lyne Carrington', description: 'NEA Jazz Master, she has centered activism throughout her four-decade career as a drummer.', venue: 'Memorial Union' })).toMatchObject({ category: 'music' });
+    // Near misses: an event that is only online, a film club's meeting, a screening for staff, a careers event.
+    expect(o({ ...lecture, description: 'Lecture on Zoom; click through for link.' })).toBeNull();
+    expect(o({ ...film, title: 'WUD Film Committee Weekly Meeting', description: 'Help choose the films.' })).toBeNull();
+    expect(o({ ...film, title: 'Coded Bias documentary screening for IT staff', description: 'Join your IT colleagues.' })).toBeNull();
+    expect(o({ ...lecture, title: 'Careers in Data Science', description: 'Panel.' })).toBeNull();
+    expect(o({ ...lecture, title: 'Spring Career Fair', description: 'Meet employers.' })).toBeNull();
+  });
+
+  it('knows an R-rated film is not for kids, and is not fooled by "NR" or "R&B"', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    expect(o({ title: 'WUD Film Presents: Fargo (1996)', description: 'US | 98 Mins | R | Dir. Coen Brothers', venue: 'Union South' }).kids).toBe(0);
+    expect(o({ title: 'Buddy', description: 'Horror-comedy from director Casper Kelly. R, 2026. Free.', venue: 'Union South', tags: ['film'] }).kids).toBe(0);
+    expect(o({ title: 'Queen Kelly', description: 'MMoCA Cinema screening. NR, 1929.', venue: 'Madison Museum of Contemporary Art' }).kids).toBe(1);
+    expect(o({ title: 'WUD Film Presents: Autumn Sonata', description: 'Sweden | 99 min | PG | Dir. Ingmar Bergman', venue: 'Union South' }).kids).toBe(1);
+    expect(o({ title: 'Soul Night', description: 'R&B and funk band. Free.' }).kids).toBe(1);
+  });
+
+  it('calls music you join in on a sing-along you drop in on, odd and not a date; and a jam something you drop in on', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    const shanty = o({ title: "We're Just Folkin' Around", description: 'Community sing-along focused on sea shanties and ballads, 6:30 pm first Tuesdays. Free.', venue: 'Muso' });
+    expect(shanty).toMatchObject({ category: 'music', what: 'Sing-along at Muso', dropIn: true, moods: { lively: 1, odd: 0.6 } });
+    expect(shanty.moods.date).toBeUndefined();
+    expect(o({ title: 'Wild Hog in the Woods Hootenanny', description: 'Bring music & instruments. Free/donations.', venue: 'Wil-Mar Center' })).toMatchObject({ what: 'Sing-along at Wil-Mar Center', dropIn: true });
+    expect(o({ title: 'Cheers, Madison', description: 'Community choir. Free.', venue: 'Garver Feed Mill' }).moods.odd).toBe(0.6);
+    expect(o({ title: 'Django Jazz Jam', description: '7 pm Tuesdays. Free.', venue: "Leopold's Books Bar Caffe" })).toMatchObject({ what: "Open mic at Leopold's Books Bar Caffe", dropIn: true });
+    // Near misses: a dinner whose evening ends with a carol sing-along is not a sing-along; a choir's concert is a concert; a jazz band is not a jam.
+    const dinner = o({ title: 'Holiday Supper', description: 'Musical night, culinary delights. Dinner in the Great Hall with a jazz trio. After your meal stick around for our holiday sing-along.' });
+    expect(dinner.what).toBe('Live music at Cafe Coda');
+    expect(o({ title: 'Madison Youth Choirs', description: 'Holiday concert. Free/donations.' }).what).toBe('Live music at Cafe Coda');
+    expect(o({}).dropIn).toBe(false);
+  });
+
+  it('does not call a show put on for children a date, but keeps it for a concert families also enjoy', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    const pigeon = o({ title: 'The Pigeon Gets A Big Time Holiday Extravaganza!', description: "Children's Theater of Madison musical based on Mo Willems characters.", venue: 'Madison Youth Arts' });
+    expect(pigeon).toMatchObject({ kids: 2, moods: { kids: 1 } });
+    expect(pigeon.moods.date).toBeUndefined();
+    expect(o({ title: 'David Landau', description: 'Family concert, 5:30 pm Mondays. $5.', venue: 'Harmony Bar and Grill' }).moods.date).toBeUndefined();
+    // Near miss: a brass quintet's holiday concert, "a welcome tradition for families and friends", is still a date.
+    expect(o({ title: 'Canadian Brass', description: 'A holiday concert that has become a tradition for families and friends.', venue: 'Memorial Union' }).moods.date).toBe(0.6);
+  });
+
   it('gives a drink to what you drop in on at a bar, and not to a concert hall or a bar that is only the venue', () => {
     const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
     // A blues band in a corner bar, an open mic in a tavern: a drink is part of it.

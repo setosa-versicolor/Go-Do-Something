@@ -2519,6 +2519,628 @@
     "kids": 1,
     "dropIn": true
    }
+  },
+  {
+   "id": "2026-12-01/00",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A free weekly jazz jam in a cafe at 5 pm: turn up when you like.",
+   "listing": {
+    "source": "isthmus",
+    "description": "5 pm Thursdays. Free.",
+    "url": "https://isthmus.com/events/jazz-jam-thursdays/?occ_dtstart=2026-12-03T17:00",
+    "title": "Jazz Jam",
+    "start": 1796338800000,
+    "end": 1796346000000,
+    "venue": "Zuzu Cafe"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "cozy",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/01",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A free student jazz set in the Rathskeller beer hall on a Friday afternoon: drift in with a beer.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/uw-blue-note-ensemble-memorial-union/?occ_dtstart=2026-12-04T16:00",
+    "title": "UW Blue Note Ensemble",
+    "start": 1796421600000,
+    "end": 1796428800000,
+    "venue": "UW Memorial Union - Der Rathskeller"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/02",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "Line dancing in a brewery taproom: you dance, with a beer, come when you like.",
+   "listing": {
+    "source": "isthmus",
+    "description": "media release: Join us in The Landing at The Lone Girl Brewing Company for an evening of good company, great beer, and of course, line dancing!",
+    "url": "https://isthmus.com/events/line-dance-party-lone-girl/?occ_dtstart=2026-12-03T17:30",
+    "title": "Line Dance Party",
+    "start": 1796340600000,
+    "end": 1796347800000,
+    "venue": "Lone Girl Brewing Company, Waunakee"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "lively",
+     "drink"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/03",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A late Latin DJ night in a bar: dancing and drinks, turn up any time.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Latin, 10 pm Thursdays-Fridays. $5.",
+    "url": "https://isthmus.com/events/dj-frecuencia-infinita-thursdays/?occ_dtstart=2026-12-03T22:00",
+    "title": "DJ Frecuencia Infinita",
+    "start": 1796356800000,
+    "venue": "Sotto"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "move",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/04",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "Three songwriters in a seated theatre series: a quiet, listening concert, be there at the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"Writers Block\" series. $25.",
+    "url": "https://isthmus.com/events/caroline-cotter-amy-speace-evan-murdock/?occ_dtstart=2026-12-03T19:00",
+    "title": "Caroline Cotter, Amy Speace, Evan Murdock",
+    "start": 1796346000000,
+    "venue": "Bartell Theatre"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "cozy",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/05",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A free laundry service for families in need, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Neighborhood House provides free laundry services (three loads per individual/family), 6-8 pm first Thursdays.",
+    "url": "https://isthmus.com/events/laundry-love-first-thursday/?occ_dtstart=2026-12-03T18:00",
+    "title": "Laundry Love",
+    "start": 1796342400000,
+    "end": 1796349600000,
+    "venue": "Mound Street Laundromat"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-01/06",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A free public panel discussion; the RSVP is for a free event, not a class.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Clean Wisconsin Doug La Follette Environmental Speakers Program event: reception 5 pm, panel discussion 6 pm, 7th floor atrium. Free/donations. RSVP.",
+    "url": "https://isthmus.com/events/how-to-protect-ourselves-from-ai-data-centers/?occ_dtstart=2026-12-02T17:00",
+    "title": "How to Protect Ourselves from AI Data Centers",
+    "start": 1796252400000,
+    "venue": "Morgridge Hall"
+   },
+   "expect": {
+    "keep": true,
+    "category": "talk",
+    "setting": "in",
+    "moods": [
+     "think",
+     "learn"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/07",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "Trivia, out by standing decision.",
+   "listing": {
+    "source": "isthmus",
+    "description": "With host Paul Guse, first and third Wednesdays. Free.",
+    "url": "https://isthmus.com/events/smarter-than-you-trivia-first-weds/?occ_dtstart=2026-12-02T18:30",
+    "title": "Smarter Than You Trivia",
+    "start": 1796257800000,
+    "venue": "Harmony Bar and Grill"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-01/08",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A salsa night in a bar: lesson, then a live charanga band to dance to; dropping in for the band is fine.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Capitol Social salsa lesson 8:30 pm, band 9:30 pm, first Thursdays (usually). $10.",
+    "url": "https://isthmus.com/events/charanga-agoza-first-thursday-cardinal/?occ_dtstart=2026-12-03T20:30",
+    "title": "Charanga Agozá, DJ Luis Armacanqui",
+    "start": 1796351400000,
+    "end": 1796363940000,
+    "venue": "Cardinal Bar"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "lively",
+     "drink",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/09",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A public university lecture.",
+   "listing": {
+    "source": "isthmus",
+    "description": "UW Center for Sustainability &amp;amp; the Global Environment Weston Roundtable lecture by Jessica LeClair, Room 1153.",
+    "url": "https://isthmus.com/events/weston-roundtable-dec-3/?occ_dtstart=2026-12-03T16:15",
+    "title": "From Planetary Crisis to Community Action: Building Public Health Capacity for a Changing World",
+    "start": 1796336100000,
+    "venue": "UW Mechanical Engineering Building"
+   },
+   "expect": {
+    "keep": true,
+    "category": "talk",
+    "setting": "in",
+    "moods": [
+     "think",
+     "learn"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/10",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A community sea shanty and ballad sing: you sing too.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Community sing-along focused on sea shanties and ballads, 6:30 pm first Tuesdays. Free.",
+    "url": "https://isthmus.com/events/were-just-folkin-around-muso/?occ_dtstart=2026-12-01T18:30",
+    "title": "We're Just Folkin' Around",
+    "start": 1796171400000,
+    "end": 1796178600000,
+    "venue": "Muso"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "odd"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/11",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "An all-ages guided bird and nature outing in a park: outdoors, on foot, meet at the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "All-ages outing with Friends of Urban Nature, first Saturdays. Note, 9/5 is an MSCR pontoon ride; click through for info.",
+    "url": "https://isthmus.com/events/bird-nature-outing-tenney/?occ_dtstart=2026-12-05T13:30",
+    "title": "Bird & Nature Adventure",
+    "start": 1796499000000,
+    "venue": "Tenney Park"
+   },
+   "expect": {
+    "keep": true,
+    "category": "trail",
+    "setting": "out",
+    "moods": [
+     "nature",
+     "move",
+     "kids"
+    ],
+    "kids": 2,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/12",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "Holiday light displays through the zoo grounds in the evening: a family outing and a local tradition; walk in any time in the entry window.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Holiday light displays &amp;amp; activities, entry from 4:30-7:30 pm Fridays-Sundays, 11/20-12/20, Vilas Zoo (closing time is 8 pm), plus 11/25 and 12/21-23. $12 (free ages 3 &amp;amp; under).",
+    "url": "https://isthmus.com/events/zoo-lights/?occ_dtstart=2026-12-04T16:30",
+    "title": "Zoo Lights",
+    "start": 1796423400000,
+    "end": 1796434200000,
+    "venue": "Henry Vilas Zoo"
+   },
+   "expect": {
+    "keep": true,
+    "category": "park",
+    "setting": "out",
+    "moods": [
+     "kids",
+     "date",
+     "showoff"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/13",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "An aerial, fire and burlesque variety show in a nightclub.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Variety show featuring aerial artists, fire, burlesque, music and more. $25 ($20 adv.).",
+    "url": "https://isthmus.com/events/winter-spectactular-crucible/?occ_dtstart=2026-12-04T20:00",
+    "title": "Winter Spectactular",
+    "start": 1796436000000,
+    "venue": "Crucible"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "odd",
+     "date",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/14",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "Open juggling at the circus space: something you do, and not something anyone would think of.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Open juggling, 2 pm Sundays, Madison Circus Space; and 7 pm Thursdays, First Congregational United Church of Christ (during fall/winter).",
+    "url": "https://isthmus.com/events/madison-area-jugglers-club-sundays/?occ_dtstart=2026-12-06T14:00",
+    "title": "Madison Area Jugglers",
+    "start": 1796587200000,
+    "end": 1796594400000,
+    "venue": "Madison Circus Space"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "odd"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/15",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "An exhibition opening reception for student ceramics: wander in during the two hours.",
+   "listing": {
+    "source": "isthmus",
+    "description": "UW-Madison ceramics program exhibition, 12/2-8 (reception 6-8 pm, 12/3).",
+    "url": "https://isthmus.com/events/while-were-here-uw-madison-ceramics-exhibition-reception/?occ_dtstart=2026-12-03T18:00",
+    "title": "While We're Here reception",
+    "start": 1796342400000,
+    "end": 1796349600000,
+    "venue": "UW Art Lofts"
+   },
+   "expect": {
+    "keep": true,
+    "category": "museum",
+    "setting": "in",
+    "moods": [
+     "think",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/16",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "An exhibition opening reception at a gallery: wander in.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"What's the Point?\" 12/4-27, Carnelian Art Gallery (reception 5 pm, 12/4). Hours: noon-4 pm Thursday, 2-6 pm Friday, 10 am-4 pm Saturday-Sunday.",
+    "url": "https://isthmus.com/events/evan-bradbury-emilie-heidemann-reception/?occ_dtstart=2026-12-04T17:00",
+    "title": "Evan Bradbury, Emilie Heidemann reception",
+    "start": 1796425200000,
+    "venue": "Carnelian Art Gallery"
+   },
+   "expect": {
+    "keep": true,
+    "category": "museum",
+    "setting": "in",
+    "moods": [
+     "think",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/17",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "Fargo, rated R, at the Union's cinema.",
+   "listing": {
+    "source": "uw",
+    "title": "WUD Film Presents: Fargo (1996) [Open Caption Screening]",
+    "description": "US | 98 Mins | R | Dir. Coen Brothers &nbsp; &quot;A car salesman&#39;s inept crime falls apart due to his and his henchmen&#39;s bungling and the persistent police work of a dogged detective.&quot; -IMDB &nbsp; &quot;Rotates its story through satire, comedy, suspense and violence, until it emerges as one of the best films I&#39;ve ever seen.&quot; -Roger Ebert of the Chicago Sun-Times &nbsp; &nbsp; Watch the trailer here: &nbsp; https://www.youtube.com/watch?v=ju75Sd4yAZw &nbsp; &nbsp; &nbsp; &nbsp;For information on available assistive content for WUD Film screenings, please visit the  Assistive Movie Screenings in the Marquee Theater page .&nbsp;&nbsp; Visit our  Informed Moviegoing Resources page  for links to resources that explore film ratings and content alerts. This event is intended for UW-Madison students, faculty, staff, Wisconsin Union members and their guests. Anyone can  become a Wisconsin Union member .",
+    "start": 1796526000000,
+    "end": 1796532480000,
+    "venue": "Union South",
+    "url": "https://today.wisc.edu/events/view/227680",
+    "lat": 43.07185606563247,
+    "lng": -89.40807376056726,
+    "tags": [
+     "film"
+    ]
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "date",
+     "cozy"
+    ],
+    "kids": 0,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/18",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "The Dane County Farmers' Market in its indoor winter home: wander through and eat.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Indoor market, 7:30 am-noon Saturdays, 11/21 &amp;amp; 12/5/19 (open until 1 pm on 12/5), Monona Terrace.",
+    "url": "https://isthmus.com/events/Dane-County-Farmers-Market-monona-terrace/?occ_dtstart=2026-12-05T07:30",
+    "title": "Dane County Farmers' Market",
+    "start": 1796477400000,
+    "end": 1796493600000,
+    "venue": "Monona Terrace"
+   },
+   "expect": {
+    "keep": true,
+    "category": "market",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "showoff"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-01/19",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A cult slapstick Wisconsin film, one night only, with a crowd.",
+   "listing": {
+    "source": "isthmus",
+    "description": "A 2023 Wisconsin Film Festival favorite returns for one night only. NR, 2022. $15.",
+    "url": "https://isthmus.com/events/hundreds-of-beavers-barrymore/?occ_dtstart=2026-12-05T19:30",
+    "title": "Hundreds of Beavers",
+    "start": 1796520600000,
+    "venue": "Barrymore Theatre"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "date",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/20",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A talk on Krampus by a paranormal researcher at a bookshop.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Talk by paranormal researcher Chad Lewis.",
+    "url": "https://isthmus.com/events/krampus-night/?occ_dtstart=2026-12-05T15:00",
+    "title": "Krampus Night",
+    "start": 1796504400000,
+    "venue": "Prairie Pages, Sun Prairie"
+   },
+   "expect": {
+    "keep": true,
+    "category": "talk",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "learn"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-01/21",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude (Opus 5.5), scheduled review",
+    "on": "2026-12-01"
+   },
+   "why": "A children's theatre musical.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Children's Theater of Madison musical based on Mo Willems characters, 1 &amp;amp; 4 pm Saturdays-Sundays, 11/28-12/20, Starlight Theater.",
+    "url": "https://isthmus.com/events/the-pigeon-gets-a-big-time-holiday-extravaganza/?occ_dtstart=2026-12-05T13:00",
+    "title": "The Pigeon Gets A Big Time Holiday Extravaganza!",
+    "start": 1796497200000,
+    "venue": "Madison Youth Arts"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "kids"
+    ],
+    "kids": 2,
+    "dropIn": false
+   }
   }
  ]
 }
