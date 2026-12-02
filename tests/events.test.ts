@@ -160,6 +160,32 @@ describe('event listings', () => {
     expect(film('A documentary screening about the gold standard.')).toMatchObject({ think: 0.6, learn: 0.6 });
   });
 
+  it('does not drop an in-person lecture for its Zoom option, and still drops what is online', () => {
+    const v = (over: Partial<RawEvent>) => judge(raw(over), venues, city.center);
+    // An in-person lecture with a Zoom option is not an online event.
+    expect(v({ title: 'Insurgency in the Sahel', description: 'Lecture by Matt Turner, Room 206. RSVP for Zoom option.', venue: 'UW Ingraham Hall' })).toHaveProperty('option');
+    // Near miss: a listing that is online is still dropped.
+    expect(v({ title: 'Insurgency in the Sahel', description: 'Lecture, on Zoom.', venue: 'UW Ingraham Hall' })).toEqual({ dropped: 'filler' });
+    // Near miss: a Zoom meeting is still a meeting.
+    expect(v({ title: 'Board Meeting', description: 'RSVP for Zoom option.', venue: 'UW Ingraham Hall' })).toEqual({ dropped: 'filler' });
+  });
+
+  it('knows a kind of thing by the other words listings use for it', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center);
+    expect(o({ title: 'UW Blue Note Ensemble', description: 'Free.', venue: 'UW Memorial Union - Der Rathskeller' })).toMatchObject({ category: 'music' });
+    expect(o({ title: 'Syntopia', description: 'Fashion show hosted by The Vault, 1 & 3 pm. Free.', venue: 'UW Discovery Building' })).toMatchObject({ category: 'show' });
+    expect(o({ title: 'Uncle Eddie & Friends reception', description: 'Works by 14 local artists.', venue: 'Madison Enterprise Center-Common Wealth Gallery' })).toMatchObject({ category: 'museum', what: expect.stringMatching(/^Art opening/), dropIn: true });
+    expect(o({ title: 'Bird & Nature Adventure', description: 'All-ages outing with Friends of Urban Nature.', venue: 'Tenney Park' })).toMatchObject({ category: 'trail', setting: 'out' });
+    // Near miss: a concert with a reception after is still a concert.
+    expect(o({ title: 'Wisconsin Baroque Ensemble', description: 'Chamber music. Reception follows.', venue: 'Cafe Coda' })).toMatchObject({ category: 'music' });
+  });
+
+  it('does not call a film rated R fine for children, and leaves a PG one alone', () => {
+    const film = (rating: string) => toOption(raw({ title: 'WUD Film Presents: A Film', description: `USA | 122 min | ${rating} | Dir: Someone`, venue: 'Union South', tags: ['film'] }), venues, city.center)!;
+    expect(film('R').kids).toBe(0);
+    expect(film('PG').kids).toBe(1);
+  });
+
   it("reads what a children's program is about instead of calling every one cozy", () => {
     const preset = { label: 'Kids’ program', category: 'play' as const, moods: { kids: 1, cozy: 0.6 }, kids: 2 as const, price: 2 as const };
     const program = (title: string, description: string) => toOption(raw({ source: 'mcm', title, description, venue: "Madison Children's Museum", end: at(2026, 11, 12, 20), preset }), venues, city.center)!.moods;

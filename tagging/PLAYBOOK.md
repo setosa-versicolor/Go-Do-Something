@@ -163,3 +163,44 @@ Looked at and left alone:
 - `npm run explain` reads the published events file, which `--dry` doesn't refresh, so it showed no events this week; the picks it showed were all places.
 
 Next: "lively" is still on 93% of events. Shows (a Broadway musical, a dance concert) are the next biggest source; then the market-at-a-bar `drink`, and the tree lighting's kind.
+Landed on 2026-12-02, after the 2026-11-30 review (#10; #11, the workflow's review of the same week with near-identical fixes, was closed). Graded on a combined key with #11's listings, the two scored within a listing of each other; #10 did a little better on holdout. Brought up to date with `main`, its 21 listings joined the key ahead of 2026-11-30's. Old rules (`main`, with 2026-11-30's fixes) against these, on the same 131 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (100) | before | 82% | 96% | 100% | 94% | 90% | 80% | 76% | 78% |
+| dev (100) | after | 82% | 96% | 100% | 94% | 90% | 85% | 82% | 83% |
+| holdout (31) | before | 81% | 95% | 100% | 90% | 82% | 82% | 85% | 83% |
+| holdout (31) | after | 84% | 95% | 100% | 91% | 83% | 86% | 89% | 88% |
+
+On the week of 2026-11-30: "lively" 84% → 81% of events, "date" 81% → 75%, "think" 5% → 15%, "cozy" 7% → 11%, "learn" 10% → 5% (films lost it), mood diversity 0.69 → 0.72. Worth taking from #11 in a later review, judged on its own: its folk join-in jams (bluegrass jam, song circle, shanty sing, hootenanny) as `odd`.
+
+### 2026-11-30: keeping what was dropped for the wrong reason
+
+Ran on its schedule. Neither review of 2026-11-23 (#10, and #11 from the workflow) is merged; both propose the same three fixes (classical music not `lively`, open mics not `date`, films `think` not `learn`). Labelled afresh against `main`, those misses are still there, but this review leaves them to whichever of the two lands, and fixes the next pattern instead, so it adds to them rather than making a third copy.
+
+Listings refreshed on a Monday: 471, the Isthmus feed read to the end. Key grown by 21 (16 dev, 5 holdout): 11 at random, 10 at weak spots (nothing tagged `nature`, the "can't tell what it is" drops, a festival, an art opening, dinner with a show). Old rules against new, on the same 110 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (84) | before | 77% | 95% | 100% | 96% | 92% | 83% | 79% | 81% |
+| dev (84) | after | 85% | 96% | 100% | 97% | 91% | 84% | 78% | 81% |
+| holdout (26) | before | 77% | 93% | 100% | 100% | 77% | 84% | 88% | 86% |
+| holdout (26) | after | 81% | 94% | 100% | 100% | 79% | 85% | 89% | 87% |
+
+Fixed:
+
+- **A Zoom option is not an online event.** "RSVP for Zoom option" no longer drops an in-person lecture as filler (the two Ingraham Hall lectures in the key, and two more this week).
+- **More words for what a listing is.** A jazz "ensemble" is live music, a "fashion show" is a show, a gallery "reception" or "opening" is an art opening (`museum`, `think`, `date`, drop-in; last but one, so a concert with a "reception after" is still a concert), and a "nature adventure" or "nature outing" is an outing outdoors.
+- **A film rated R or NC-17 is not for children** (pattern 6 of the baseline list), read from the "| R |" the film calendars print.
+
+Week: coverage 50% → 52%, couldn't classify 10% → 9%, "lively" 86% → 84%, "think" 3% → 5%, "nature" 0% → 1% (the first event this month that answers "Outside"), mood diversity 0.68 → 0.69. Newly kept this week: two UW talks, the Blue Note Ensemble, three gallery shows, a student fashion show, a bird outing. Nothing was newly dropped.
+
+The floor came out lower on some numbers when it was set again (dev turn-up 96% → 91%, holdout keep 86% → 81%): the new listings are harder, and the table above is the fair test. Dev turn-up's one-point dip against `main` is the Blue Note Ensemble, now kept but not seen as drop-in at the Rathskeller.
+
+Tried and taken out: letting the calendar's own "film"/"music" tag outrank a filler word in the blurb ("class" in the plot of *Parasite*, "tour" in *Almost Famous*, "career" in a drummer's biography). It keeps four good listings, but the two films then show the film misses #10/#11 fix (and a stray "DJ" makes the Terri Lyne Carrington concert drop-in), which broke the floor on the old items. Bring it back once a films fix is merged.
+
+Left alone: the Hmong New Year festival, the Frosty Feast dinner show and the Dances of Universal Peace are still "can't tell what it is"; each was one listing of its kind. "vendors" would catch the festival, but the market kind is checked first and would take over any listing that mentions food vendors. The Evergreen Gift Market at Aldo Leopold Nature Center is dropped as "unknown venue". The Rathskeller isn't `bar: true` in `venues.ts`, so music there carries no `drink`. An exhibition whose reception is past (PhotoMidwest) is still called an "Art opening".
+
+For the owner: merge one of #10 and #11 and close the other. This branch, #10 and #11 each append to `golden.json`, `baseline.json` and `history.jsonl`, so whichever lands second needs those files merged by hand (the key items don't overlap: different dates and ids), and the floor set again with `--raise-floor` after.
+
+Next: after the films fix lands, the calendar-tag rule above. Then "date" on 81% of events, most of it bar music.
