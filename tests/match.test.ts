@@ -342,7 +342,7 @@ describe('events tagged outdoors, for families, or as one-offs', () => {
     const r = match(request(sat, 'music show', { durationMin: 240 }), world({ options: [weekly, once] }));
     expect(r.picks[0]!.option.id).toBe('once');
     expect(r.picks[0]!.parts.once).toBeGreaterThan(0);
-    expect(r.picks[0]!.reason).toMatch(/^It starts at 6 pm tonight, its only date in the next two weeks\. You'd be there with 5\d minutes in hand\.$/);
+    expect(r.picks[0]!.reason).toMatch(/^It starts at 6 pm tonight, for one day only\. You'd be there with 5\d minutes in hand\.$/);
     // Asked for the outdoors: an indoor one-off gets no credit for being rare.
     // An ordinary gig that happens to be on once gets none either.
     const gig = match(request(sat, 'music show', { durationMin: 240 }), world({ options: [ev('gig', { oneOff: true })] }));

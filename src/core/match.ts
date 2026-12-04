@@ -309,11 +309,12 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
     const day = same ? (hour >= 17 ? 'tonight' : 'today') : 'then';
     // For something with a start time, the sharpest thing to say is when, and how comfortably you'd make it.
     const spare = Math.round((begin - arrive) / MIN);
-    // Its only date in the two weeks the calendars show is worth saying: miss it and it's gone.
-    const only = opt.oneOff ? ', its only date in the next two weeks' : '';
+    // A single day is worth saying: miss it and it's gone. The calendars only see two weeks ahead, so say no
+    // more than that. Most of these come round far less often (a yearly festival), and "two weeks" undersells them.
+    const only = opt.oneOff ? ', for one day only' : '';
     const timed = spare >= 10 ? `It starts at ${fmtTime(begin, tz)} ${day}${only}. You'd be there with ${spare} minutes in hand.` : `It starts at ${fmtTime(begin, tz)} ${day}${only}, and you'd just make it.`;
     // A market asked for as "what's on" earns the same credit as an event.
-    const open = opt.oneOff ? `It's on ${day} and not again for at least two weeks. Turn up any time.` : `It's on ${day}, and you can turn up any time.`;
+    const open = opt.oneOff ? `It's on ${day}, for one day only. Turn up any time.` : `It's on ${day}, and you can turn up any time.`;
     moments.push({ score: opt.oneOff && (opt.category === 'market' || opt.setting === 'out' || opt.kids === 2) ? 0.3 : 0.25, line: opt.when ? (opt.dropIn ? open : timed) : `It's open ${day}, and you can turn up any time.` });
   }
   moments.sort((a, b) => b.score - a.score);
