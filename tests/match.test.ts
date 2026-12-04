@@ -351,6 +351,23 @@ describe('events tagged outdoors, for families, or as one-offs', () => {
     expect(off.picks.find((p) => p.option.id === 'once')?.parts.once).toBeUndefined();
   });
 
+  it('names the day it is on, rather than "then"', () => {
+    const once = ev('once', { oneOff: true, lat: 43.08, kids: 2 });
+    const say = (now: number) => match(request(sat, 'music show', { durationMin: 240, now }), world({ options: [once] })).picks[0]!.reason;
+    expect(say(at(2026, 7, 10, 12))).toMatch(/^It starts at 6 pm tomorrow night, for one day only\./);
+    expect(say(at(2026, 7, 8, 12))).toMatch(/^It starts at 6 pm on Saturday, for one day only\./);
+    expect(say(at(2026, 7, 1, 12))).toMatch(/^It starts at 6 pm on Saturday, Jul 11, for one day only\./);
+  });
+
+  it('says once a year where the listing says it is annual', () => {
+    const fest = ev('fest', { oneOff: true, lat: 43.08, kids: 2, story: 'Annual event, with artisan food and crafts.' });
+    const r = match(request(sat, 'music show', { durationMin: 240 }), world({ options: [fest] }));
+    expect(r.picks[0]!.reason).toMatch(/^It starts at 6 pm tonight, one day a year\. /);
+    const drop = ev('drop', { oneOff: true, dropIn: true, lat: 43.08, kids: 2, name: '40th Annual Fair', when: { start: at(2026, 7, 11, 16), end: at(2026, 7, 11, 21) } });
+    const d = match(request(sat, 'music show', { durationMin: 240 }), world({ options: [drop] }));
+    expect(d.picks[0]!.reason).toMatch(/^It's on tonight, one day a year\. Turn up any time\./);
+  });
+
   it('gives events no more than two of the three seats, unless what is on was the question', () => {
     const cafe = option({ id: 'cafe', moods: { lively: 0.6 } });
     const shows = [ev('a', { oneOff: true, kids: 2 }), ev('b', { oneOff: true, kids: 2, lat: 43.08 }), ev('c', { oneOff: true, kids: 2, lat: 43.07 })];

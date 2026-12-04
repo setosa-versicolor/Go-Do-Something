@@ -14,6 +14,11 @@ import { inSeason, inSeasonAt, openIntervals, parseHours } from './hours';
 import type { Intent } from './intent';
 import { sunFor, type Sun } from './sun';
 import { DAY, HOUR, MIN, fmtTime, toLocal } from './time';
+
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** A listing that says it comes round once a year: "Annual event", "the 40th annual", "yearly". */
+const ANNUAL = /\b(annual|annually|yearly|once a year|every year)\b/i;
 import { GROUP, type Category, type City, type Mood, type Option } from './types';
 import { VIBES, vibeFit } from './vibes';
 import { AIR, airFor, alertLine, warningFor, type Live } from './live';
@@ -305,16 +310,25 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   if (opt.best?.includes('night') && (hour >= 20 || hour < 3)) moments.push({ score: 0.2, line: 'It gets better after dark, and it is.' });
   if (opt.when || intent.today) {
     const today = toLocal(req.now, tz);
-    const same = today.y === local.y && today.mo === local.mo && today.d === local.d;
-    const day = same ? (hour >= 17 ? 'tonight' : 'today') : 'then';
+    // Name the day: "then" leaves the reader to work out which.
+    const ahead = Math.round((Date.UTC(local.y, local.mo - 1, local.d) - Date.UTC(today.y, today.mo - 1, today.d)) / DAY);
+    const weekday = WEEKDAY[local.dow]!;
+    const day =
+      ahead <= 0 ? (hour >= 17 ? 'tonight' : 'today')
+      : ahead === 1 ? (hour >= 17 ? 'tomorrow night' : 'tomorrow')
+      : ahead < 7 ? `on ${weekday}`
+      : `on ${weekday}, ${MONTH[local.mo - 1]} ${local.d}`;
     // For something with a start time, the sharpest thing to say is when, and how comfortably you'd make it.
     const spare = Math.round((begin - arrive) / MIN);
     // A single day is worth saying: miss it and it's gone. The calendars only see two weeks ahead, so say no
     // more than that. Most of these come round far less often (a yearly festival), and "two weeks" undersells them.
-    const only = opt.oneOff ? ', for one day only' : '';
-    const timed = spare >= 10 ? `It starts at ${fmtTime(begin, tz)} ${day}${only}. You'd be there with ${spare} minutes in hand.` : `It starts at ${fmtTime(begin, tz)} ${day}${only}, and you'd just make it.`;
+    // Where the listing says it comes round once a year, say so: that is the real reason not to miss it.
+    const yearly = opt.kind === 'event' && ANNUAL.test(`${opt.name} ${opt.story}`);
+    const only = opt.oneOff ? (yearly ? ', one day a year' : ', for one day only') : yearly ? ', and only once a year' : '';
+    const starts = `It starts at ${fmtTime(begin, tz)} ${day}${only}`;
+    const timed = spare >= 10 ? `${starts}. You'd be there with ${spare} minutes in hand.` : only ? `${starts}. You'd just make it.` : `${starts}, and you'd just make it.`;
     // A market asked for as "what's on" earns the same credit as an event.
-    const open = opt.oneOff ? `It's on ${day}, for one day only. Turn up any time.` : `It's on ${day}, and you can turn up any time.`;
+    const open = only ? `It's on ${day}${only}. Turn up any time.` : `It's on ${day}, and you can turn up any time.`;
     moments.push({ score: opt.oneOff && (opt.category === 'market' || opt.setting === 'out' || opt.kids === 2) ? 0.3 : 0.25, line: opt.when ? (opt.dropIn ? open : timed) : `It's open ${day}, and you can turn up any time.` });
   }
   moments.sort((a, b) => b.score - a.score);
