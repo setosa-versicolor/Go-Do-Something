@@ -248,4 +248,13 @@ export const VENUES: Venue[] = [
   { match: 'fitchburg library', lat: 43.0012, lng: -89.4237, hood: 'Fitchburg' },
   { match: 'colonial club, sun prairie', lat: 43.183, lng: -89.2062, hood: 'Sun Prairie' },
   { match: 'ashley field', lat: 43.1808, lng: -89.2179, hood: 'Sun Prairie', usual: 'show' },
+
+  // Added 2026-12-07 (tagging review) from the --venues report: in-town halls, churches and a coffeehouse whose
+  // concerts, plays, talks and art shows were being dropped only because the venue wasn't on file.
+  { match: "mother fool's", lat: 43.082, lng: -89.3663, hood: 'Willy Street' },
+  { match: 'east high school', lat: 43.0965, lng: -89.3539, hood: 'East Side' },
+  { match: 'christ presbyterian church', lat: 43.086, lng: -89.3758, hood: 'Tenney-Lapham' },
+  { match: 'first congregational united church of christ', lat: 43.0734, lng: -89.4139, hood: 'Campus' },
+  { match: 'forward club', lat: 43.0833, lng: -89.3743, hood: 'Tenney-Lapham' },
+  { match: 'middleton-cross plains area performing arts center', lat: 43.0983, lng: -89.5066, hood: 'Middleton' },
 ];

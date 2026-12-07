@@ -180,6 +180,29 @@ describe('event listings', () => {
     expect(o({ title: 'Wisconsin Baroque Ensemble', description: 'Chamber music. Reception follows.', venue: 'Cafe Coda' })).toMatchObject({ category: 'music' });
   });
 
+  it("judges a film's filler on its title, not its plot, and still drops a meeting or a staff screening", () => {
+    const v = (title: string, description: string, tags?: string[]) => judge(raw({ title, description, venue: 'Union South', tags }), venues, city.center);
+    const plot = 'South Korea | 132 min | R | "Greed and class discrimination threaten the Park family."';
+    expect(v('WUD Film Presents: Parasite (2019)', plot, ['film'])).toHaveProperty('option');
+    // Near misses: filler in the title still counts, so does a screening for staff only, and without the calendar's "film" the blurb is read whole.
+    expect(v('WUD Film Committee Weekly Meeting', 'Students who love movies.', ['film'])).toEqual({ dropped: 'filler' });
+    expect(v('Coded Bias documentary screening for IT staff', 'A film about bias.', ['film'])).toEqual({ dropped: 'filler' });
+    expect(v('Parasite', plot)).toEqual({ dropped: 'filler' });
+  });
+
+  it('does not call a show put on for children a date, and leaves a show for grown-ups alone', () => {
+    const o = (title: string, description: string) => toOption(raw({ title, description, venue: 'Overture Center-Capitol Theater' }), venues, city.center)!;
+    const kidsShow = o('The Pigeon Gets A Big Time Holiday Extravaganza!', "Children's Theater of Madison musical based on Mo Willems characters.");
+    expect(kidsShow).toMatchObject({ kids: 2, moods: { kids: 1 } });
+    expect(kidsShow.moods.date).toBeUndefined();
+    expect(o('Gaslight', 'A thriller. Theater.').moods.date).toBe(0.6);
+  });
+
+  it('knows the in-town halls and coffeehouses added from the venues report', () => {
+    expect(findVenue("Mother Fool's Coffeehouse", venues)?.hood).toBe('Willy Street');
+    expect(findVenue('East High School', venues)?.hood).toBe('East Side');
+  });
+
   it('does not call a film rated R fine for children, and leaves a PG one alone', () => {
     const film = (rating: string) => toOption(raw({ title: 'WUD Film Presents: A Film', description: `USA | 122 min | ${rating} | Dir: Someone`, venue: 'Union South', tags: ['film'] }), venues, city.center)!;
     expect(film('R').kids).toBe(0);
