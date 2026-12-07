@@ -58,9 +58,11 @@ export interface Venue {
 }
 
 const FILLER =
-  /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic)\b/i;
+  /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic|staff only|members only|for (\w+ )?staff)\b/i;
 /** "RSVP for Zoom option": an event in a room, also streamed. Not an online event. */
 const ONLINE_OPTION = /\b(zoom|virtual|online|livestream) (option|link|stream)\b/gi;
+/** The film calendars tag a screening "film". A film's blurb is its plot ("class" in Parasite, a "volunteer" in 12 Monkeys), so only its title can make it filler. */
+const CALENDAR_SAYS_FILM = (raw: RawEvent) => (raw.tags ?? []).some((t) => /^film$/i.test(t));
 
 // How a listing tells us it is outdoors or meant for families. These are read from the listing's own
 // words, so they are kept strict: a film *about* a parade, or a play with children in it, is neither.
@@ -177,7 +179,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   if (CANT_GO.test(text)) return { dropped: 'sold out or cancelled' };
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
   // A lecture "with a Zoom option" happens in a room: the option is not the event.
-  const own = text.replace(ONLINE_OPTION, '');
+  const own = CALENDAR_SAYS_FILM(raw) ? title : text.replace(ONLINE_OPTION, '');
   if (!raw.preset && FILLER.test(dance ? own.replace(DANCE_WORDS_NOT_FILLER, '') : own)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
   // A cinema or a club is known for what it does: a title with "parade" in it there is still a film, not a parade.
@@ -207,10 +209,12 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(venue?.bar) && length >= 90);
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.
   const atTheBar = Boolean(venue?.bar) && dropIn;
-  // An outdoor event is also an answer to "outside"; a family one to "kids". Neither is taken away from what it already was.
+  // An outdoor event is also an answer to "outside"; a family one to "kids". A family one is no longer a date, whatever
+  // kind of show it is: nobody takes a date to the Children's Theater. Nothing else is taken away from what it was.
   // An orchestra on the lawn is a crowd on blankets with a picnic, not a hushed hall: outdoors, classical is lively too.
+  const { date: _date, ...notDate } = kindMoods as Partial<Record<Mood, number>>;
   const moods = {
-    ...kindMoods, ...(outdoors && kind.label === 'Classical concert' ? { lively: 1 } : {}), ...(outdoors ? { nature: Math.max(kindMoods.nature ?? 0, 0.6) } : {}), ...(families ? { kids: 1 } : {}),
+    ...(families ? notDate : kindMoods), ...(outdoors && kind.label === 'Classical concert' ? { lively: 1 } : {}), ...(outdoors ? { nature: Math.max(kindMoods.nature ?? 0, 0.6) } : {}), ...(families ? { kids: 1 } : {}),
     ...(atTheBar ? { drink: Math.max(kindMoods.drink ?? 0, 0.6) } : {}),
   };
   return {
