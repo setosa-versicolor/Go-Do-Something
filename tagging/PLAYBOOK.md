@@ -204,3 +204,35 @@ Left alone: the Hmong New Year festival, the Frosty Feast dinner show and the Da
 For the owner: merge one of #10 and #11 and close the other. This branch, #10 and #11 each append to `golden.json`, `baseline.json` and `history.jsonl`, so whichever lands second needs those files merged by hand (the key items don't overlap: different dates and ids), and the floor set again with `--raise-floor` after.
 
 Next: after the films fix lands, the calendar-tag rule above. Then "date" on 81% of events, most of it bar music.
+
+### 2026-12-07: films kept despite their plots, six venues, children's shows not dates
+
+Ran on its schedule. #13 (the workflow's review of 2026-12-01) is open and unmerged; it was built on `main` before #12 and #10 landed, so two of its three fixes (the Zoom option, R-rated films) are already in, and the rest were judged afresh here. The workflow and this standing session both run the review on Mondays at 19:43 UTC: for the owner, below.
+
+Listings refreshed on a Monday: 500, the Isthmus feed read to the end. Key grown by 21 (16 dev, 5 holdout): 11 at random, 10 at weak spots (films dropped as filler, in-town venues not on file, children's shows, "can't tell what it is"). Old rules against new, on the same 152 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (116) | before | 79% | 95% | 100% | 95% | 91% | 84% | 82% | 83% |
+| dev (116) | after | 83% | 95% | 100% | 96% | 92% | 85% | 83% | 84% |
+| holdout (36) | before | 81% | 95% | 100% | 92% | 84% | 83% | 86% | 85% |
+| holdout (36) | after | 86% | 96% | 100% | 92% | 86% | 86% | 88% | 87% |
+
+Fixed:
+
+- **A film's plot can't make it filler.** When the calendar tags a listing "film", only the title is read for filler: *Parasite* ("class"), *12 Monkeys* ("volunteer"). A screening "for IT staff", or "staff only"/"members only", is filler, as policy says. Films only: the "music" tag would let the Terri Lyne Carrington concert through as a DJ night.
+- **Six in-town venues from the `--venues` report**: Mother Fool's Coffeehouse, East High School, Christ Presbyterian, First Congregational UCC, the Forward Club, the Middleton-Cross Plains PAC.
+- **A show put on for children or families is not a date** (the Children's Theater's Pigeon and Christmas Carol, a family concert).
+
+Week: coverage 50% → 51%; "unknown venue" drops 155 → 140, "can't tell what it is" 27 → 38 (listings at the new venues now reach the next check: the East High panto, choirs, a cookbook talk); "date" 75% → 72% of events; "lively" 82% → 80%; mood diversity 0.725 → 0.731. The floor came out higher on most numbers this time.
+
+Tried and taken out:
+
+- **Aldo Leopold Nature Center as a venue.** It keeps a bird outing and a gift market there, but both then carry moods their labels don't (the outing lacks `learn` and `kids`, the market gets `eat` and `showoff` by default), which took dev mood F1 on the floor's items to 82.5% against 83%. Add it back with a fix for those.
+- **A market is `eat` only when it mentions food.** The key agrees (only Hmong New Year, with "food", is labelled `eat`; gift, art and makers' markets aren't), and it raised holdout. Taken out only to keep to three fixes, and because without the Aldo venue it changed nothing in dev. First for next time.
+
+Left alone: The Nutcracker is a "Classical concert" because "orchestra" is tried before "ballet"; a ballet or opera with an orchestra should be a show. Choirs and choruses ("Madison Youth Choirs", "Perfect Harmony Chorus") aren't caught by `choir` (plural, "chorus"). A panto, a cookbook talk ("discussing the new cookbook") and the Comm Arts student film showcase are still "can't tell what it is". St. Andrew's Episcopal (the Baroque Ensemble's church) had no listing this week, so the report gave no coordinates for it. Almost Famous now kept gets `think`, which its label leaves out while the other film labels include it.
+
+For the owner: two things run this review every Monday at 19:43 UTC: `.github/workflows/tagging-review.yml` and this standing session's scheduled task. Each week that gives two pull requests for the same week (#10 and #11; #12 and #13), each built without the other. Turning one off is the owner's decision. #13 now conflicts with `main` and is mostly superseded (its Zoom and R-rated fixes landed in #12; its films fix here); its sing-along/join-in jams as `odd` and drop-in is the part worth keeping.
+
+Next: the market `eat` rule, then Aldo Leopold back with it; ballet and opera before classical; "choirs"/"chorus".
