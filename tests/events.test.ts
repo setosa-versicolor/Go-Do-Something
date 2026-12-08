@@ -186,6 +186,55 @@ describe('event listings', () => {
     expect(film('PG').kids).toBe(1);
   });
 
+  it('reads the rating the way the Isthmus prints it ("R, 1995.")', () => {
+    const film = (description: string) => toOption(raw({ title: '12 Monkeys', description, venue: 'UW Cinematheque' }), venues, city.center)!;
+    expect(film('R, 1995. Free.').kids).toBe(0);
+    expect(film('NC-17, 2004. Free.').kids).toBe(0);
+    // Near misses: a PG-13 film, and one not rated.
+    expect(film('PG-13, 2026. Free.').kids).toBe(1);
+    expect(film('NR, 2023.').kids).toBe(1);
+  });
+
+  it('keeps a film or a concert the calendar files as one, whatever its plot or biography mentions', () => {
+    const v = (over: Partial<RawEvent>) => judge(raw({ venue: 'Union South', ...over }), venues, city.center);
+    // A class in the plot, a tour in the story, a career in the biography: the calendar said it's a film or a concert.
+    expect(v({ title: 'WUD Film Presents: Parasite (2019)', description: 'Greed and class discrimination threaten the newly formed bond between the wealthy Park family and the destitute Kim clan.', tags: ['film'] })).toHaveProperty('option');
+    expect(v({ title: 'WUD Film Presents: Almost Famous (2000)', description: 'A high-school boy is given the chance to write a story for Rolling Stone Magazine about an up-and-coming rock band as he accompanies them on their concert tour.', tags: ['film'] })).toHaveProperty('option');
+    expect(v({ title: 'Terri Lyne Carrington + Social Science', description: 'Across her four-decade career as a drummer, producer, and educator. With her ensemble, Social Science.', venue: 'Memorial Union', tags: ['music'] })).toHaveProperty('option');
+    // Near misses: the same blurb with no calendar word is still judged by its words; and taking part is still filler.
+    expect(v({ title: 'Parasite', description: 'Greed and class discrimination.' })).toEqual({ dropped: 'filler' });
+    expect(v({ title: 'WUD Film Committee Weekly Meeting', description: 'All students welcome.', tags: ['film'] })).toEqual({ dropped: 'filler' });
+    expect(v({ title: 'Coded Bias documentary screening for IT staff', description: 'Registration required.', tags: ['film'] })).toEqual({ dropped: 'filler' });
+  });
+
+  it('calls it a DJ night only when the title names a DJ', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    // A concert hall's blurb mentioning a DJ in passing is still a concert: be there at the start.
+    expect(o({ title: 'Terri Lyne Carrington + Social Science', description: 'Jazz, R&B vocals and a DJ on the decks.', venue: 'Memorial Union' })).toMatchObject({ dropIn: false });
+    // Near miss: the DJ in the title.
+    expect(o({ title: 'DJ Phil Money', description: 'NYC hip-hop. Free.', venue: "Lola's Hi/Lo Lounge" })).toMatchObject({ what: expect.stringMatching(/^DJ night/), dropIn: true });
+  });
+
+  it('knows a group ride and an author discussing a new book', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center);
+    // A group bike ride is an outing; an author "discussing the new cookbook" is a reading.
+    expect(o({ title: 'Holiday Lights Ride', description: 'No drop group ride for all riding skill levels, meet 6 pm. Free, but RSVP.', venue: 'Laurel Tavern', start: at(2026, 12, 10, 18) })).toMatchObject({ category: 'trail', setting: 'out' });
+    expect(o({ title: 'Sultan Ahmed', description: 'Discussing the new cookbook "Zameen: Pakistani Roots, Wisconsin Soil," plus samples.', venue: 'Arts + Literature Laboratory' })).toMatchObject({ category: 'talk', what: 'Reading at Arts + Literature Laboratory' });
+    expect(o({ title: 'Lewis Koch', description: 'Discussing the new photography book "Quiet Eccentricities," with Jill Sterrett.', venue: 'Arts + Literature Laboratory' })).toMatchObject({ category: 'talk' });
+    // Near misses: a book club is not a reading, and a ride that is a race is not an outing.
+    expect(o({ title: 'Go Big Read Book Discussion', description: 'Discussing "Custodians of Wonder".', venue: 'Arts + Literature Laboratory' })).toBeNull();
+    expect(o({ title: 'Madison Area Run Club', description: 'Group run, all paces.', venue: 'Laurel Tavern' })).toBeNull();
+  });
+
+  it('hears a bird outing as something to learn from, and a walk in the park as not', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw({ start: at(2026, 12, 12, 13), ...over }), venues, city.center)!;
+    expect(o({ title: 'Bird & Nature Adventure', description: 'Second Saturdays.', venue: 'Owen Conservation Park' }).moods).toMatchObject({ nature: 1, move: 0.6, learn: 0.6 });
+    expect(o({ title: 'Winter Birding', description: 'A naturalist-led hike.', venue: 'Aldo Leopold Nature Center, Monona' })).toMatchObject({ placeId: 'aldo-leopold-nature-center', moods: { learn: 0.6 } });
+    // Near misses: a nature walk with a friends group, and a bike ride.
+    expect(o({ title: 'Nature Walk', description: 'Friends of Hoyt Park event, meet by main entrance. Free.', venue: 'Hoyt Park' }).moods.learn).toBeUndefined();
+    expect(o({ title: 'Holiday Lights Ride', description: 'Group bike ride past the lights.', venue: 'Laurel Tavern' }).moods.learn).toBeUndefined();
+  });
+
   it("reads what a children's program is about instead of calling every one cozy", () => {
     const preset = { label: 'Kids’ program', category: 'play' as const, moods: { kids: 1, cozy: 0.6 }, kids: 2 as const, price: 2 as const };
     const program = (title: string, description: string) => toOption(raw({ source: 'mcm', title, description, venue: "Madison Children's Museum", end: at(2026, 11, 12, 20), preset }), venues, city.center)!.moods;

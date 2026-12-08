@@ -3639,6 +3639,556 @@
     "kids": 1,
     "dropIn": false
    }
+  },
+  {
+   "id": "2026-12-08/00",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A holiday light display walked outdoors in a village park: for families and a winter date, come any time in the evening.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Holiday light display, 5-9 pm, 11/22-12/31, Village Park, Waunakee. Free/donations.",
+    "url": "https://isthmus.com/events/rotary-in-lights/?occ_dtstart=2026-12-08T17:00",
+    "title": "Rotary Lights",
+    "start": 1796770800000,
+    "end": 1796785200000,
+    "venue": "Village Park, Waunakee"
+   },
+   "expect": {
+    "keep": true,
+    "category": "view",
+    "setting": "out",
+    "moods": [
+     "kids",
+     "date",
+     "nature"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/01",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "Trivia: left out by policy.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Hosted by Brews and Q's. Free.",
+    "url": "https://isthmus.com/events/brews-qs-public-parking/?occ_dtstart=2026-12-08T18:30",
+    "title": "Taproom Trivia",
+    "start": 1796776200000,
+    "venue": "Public Parking"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-08/02",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A metalcore bill at a big concert venue: loud and lively, bought tickets, be there for the bands you came for. Not a date, not cozy.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Sweden pounds out more metal bands per capita than just about any other country on the planet, but not many of them make their way to Madison. Which is one reason why Imminence’s appearance is noteworthy. This symphonic metalcore quartet has been going strong since 2009, but it wasn’t until &lt;em&gt;Axis Mundi &lt;/em&gt;(the band’s first release on U.S.-based Sumerian Records, out in October) that Imminence hit the U.S. Top 40 on &lt;em&gt;Billboard&lt;/em&gt;’s album chart. The band even cites Bon Iver as an influence! Oregon metalcore band Dying Wish and masked Portuguese post-black metal band Gaerea open. &amp;#13;\n&amp;#13;",
+    "url": "https://isthmus.com/events/imminence-dying-wish-gaerea/?occ_dtstart=2026-12-09T19:00",
+    "title": "Imminence, Dying Wish, Gaerea",
+    "start": 1796864400000,
+    "venue": "The Sylvee"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/03",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "Informal talks in a rock bar, beer in hand: learn something, and not what you'd have thought of on a weeknight; come in between talks.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free social gathering/informal presentations. Click through for presenter info.",
+    "url": "https://isthmus.com/events/Nerd-Nite-high-noon-saloon/?occ_dtstart=2026-12-09T19:00",
+    "title": "Nerd Nite",
+    "start": 1796864400000,
+    "venue": "High Noon Saloon"
+   },
+   "expect": {
+    "keep": true,
+    "category": "talk",
+    "setting": "in",
+    "moods": [
+     "learn",
+     "drink",
+     "lively",
+     "odd",
+     "date"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/04",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A free high-school choir holiday concert in a monastery: warm and seated, from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free holiday concert. RSVP requested.",
+    "url": "https://isthmus.com/events/middleton-high-school-choir-holy-wisdom/?occ_dtstart=2026-12-10T12:30",
+    "title": "Middleton High School Choir",
+    "start": 1796927400000,
+    "venue": "Holy Wisdom Monastery, Middleton"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "cozy"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/05",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A free no-drop group bike ride to see holiday lights, meeting at a tavern: outdoors, on the move, be there at the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Trek Bicycle Madison West no drop group ride for all riding skill levels, meet 6 pm, 12/10, Laurel Tavern. Free, but RSVP.",
+    "url": "https://isthmus.com/events/holiday-lights-ride/?occ_dtstart=2026-12-10T18:00",
+    "title": "Holiday LIghts Ride",
+    "start": 1796947200000,
+    "venue": "Laurel Tavern"
+   },
+   "expect": {
+    "keep": true,
+    "category": "trail",
+    "setting": "out",
+    "moods": [
+     "move",
+     "nature",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/06",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A free singer at a brewery taproom on a Friday evening: turn up any time with a beer.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/elizabeth-mary-wbc/?occ_dtstart=2026-12-11T18:00",
+    "title": "Elizabeth Mary",
+    "start": 1797033600000,
+    "end": 1797044400000,
+    "venue": "Lake Louie Brewing/Wisconsin Brewing Co., Verona"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/07",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "Dueling pianos at a distillery: a sing-along night out with drinks; arriving an hour in is fine.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Dueling pianos. $20 ($15 adv.)..",
+    "url": "https://isthmus.com/events/piano-fondue-doundrins/?occ_dtstart=2026-12-11T19:00",
+    "title": "Piano Fondue",
+    "start": 1797037200000,
+    "end": 1797048000000,
+    "venue": "Doundrins Distilling, Cottage Grove"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "date"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/08",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A free annual small-press comics festival: browse makers' tables, come and go, not something you'd have thought of.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Annual event. Free admission.",
+    "url": "https://isthmus.com/events/madison-alternative-comics-festival/?occ_dtstart=2026-12-12T11:00",
+    "title": "Madison Alternative Comics Festival",
+    "start": 1797094800000,
+    "end": 1797116400000,
+    "venue": "Aubergine"
+   },
+   "expect": {
+    "keep": true,
+    "category": "market",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/09",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A free guided bird and nature outing in a conservation park: outdoors, meet at the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Second Saturdays. Click through for monthly topic as announced.",
+    "url": "https://isthmus.com/events/bird-nature-outings-owen/?occ_dtstart=2026-12-12T13:30",
+    "title": "Bird & Nature Adventure",
+    "start": 1797103800000,
+    "venue": "Owen Conservation Park"
+   },
+   "expect": {
+    "keep": true,
+    "category": "trail",
+    "setting": "out",
+    "moods": [
+     "nature",
+     "move",
+     "learn",
+     "kids"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/10",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "An afternoon of local bands in a neighbourhood bar remembering a musician: come and go, donations taken.",
+   "listing": {
+    "source": "isthmus",
+    "description": "With members of CB bands including The Acoustic Charlies, Drunken Sailors, Bruised Orange, Chuckettes. Donations benefit Goodman Community Center.",
+    "url": "https://isthmus.com/events/honoring-the-memory-of-chuck-bayuk/?occ_dtstart=2026-12-12T14:00",
+    "title": "Honoring the Memory of Chuck Bayuk",
+    "start": 1797105600000,
+    "end": 1797116400000,
+    "venue": "Harmony Bar and Grill"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/11",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "Massed tubas and euphoniums playing carols in the Capitol rotunda: odd, one to show a visitor, good with kids; it's a single concert, so be there at the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free holiday concert, 2:30 pm, Rotunda. (tuba/euphonium players register noon, rehearsal 1 pm, First United Methodist Church, $15).",
+    "url": "https://isthmus.com/events/tubachristmas/?occ_dtstart=2026-12-12T14:30",
+    "title": "TubaChristmas",
+    "start": 1797107400000,
+    "venue": "Capitol Rotunda"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "showoff",
+     "kids",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/12",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A musician on a Saturday evening at a restaurant and bar: music with dinner and a drink, come any time.",
+   "listing": {
+    "source": "isthmus",
+    "description": "",
+    "url": "https://isthmus.com/events/dp-knudten-buck-honeys-sun-prairie/?occ_dtstart=2026-12-12T17:30",
+    "title": "DP Knudten",
+    "start": 1797118200000,
+    "end": 1797129000000,
+    "venue": "Buck and Honey's, Sun Prairie"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/13",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A kirtan concert with dancing at a yoga studio: call-and-response chanting you'd not have thought of, and you move.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Kirtan concert &amp;amp; dance. $45-$25 sliding scale.",
+    "url": "https://isthmus.com/events/supersonic-soul-circle-perennial/?occ_dtstart=2026-12-12T18:00",
+    "title": "Supersonic Soul Circle",
+    "start": 1797120000000,
+    "end": 1797134400000,
+    "venue": "Perennial Yoga, Fitchburg"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "move"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/14",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A free late-night set of DJs/producers in a downtown bar: drinks, noise, come and go.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/moods-ejkt-jc7/?occ_dtstart=2026-12-12T23:00",
+    "title": "Moods, EJKT, JC7",
+    "start": 1797138000000,
+    "venue": "The Rigby"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/15",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "An opening reception for a painter's show in a coffeehouse on a Sunday afternoon: wander in during the two hours.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"for the love of Life,\" 12/1-31 (reception 3-5 pm, 12/13).",
+    "url": "https://isthmus.com/events/heather-logic-reception/?occ_dtstart=2026-12-13T15:00",
+    "title": "Heather Logic reception",
+    "start": 1797195600000,
+    "end": 1797202800000,
+    "venue": "Mother Fool's Coffeehouse"
+   },
+   "expect": {
+    "keep": true,
+    "category": "museum",
+    "setting": "in",
+    "moods": [
+     "think",
+     "date",
+     "cozy"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-08/16",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A creative guild's meetup: a standing social for its members, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Creative community gathering. Free.",
+    "url": "https://isthmus.com/events/magic-pixel-guild-meetup/?occ_dtstart=2026-12-13T15:00",
+    "title": "Magic Pixel Guild Meetup",
+    "start": 1797195600000,
+    "end": 1797206400000,
+    "venue": "Imaginary Factory"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-08/17",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "Improvisation and ensemble workshops for jazz players: a class, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Madison Jazz Society workshops on improvisation 3:30 pm, ensemble work 4:45 pm, second Sunday. Free.",
+    "url": "https://isthmus.com/events/ignite-jazz-workshop-second-sunday/?occ_dtstart=2026-12-13T15:30",
+    "title": "iGnitE jAzz! Workshop",
+    "start": 1797197400000,
+    "end": 1797206400000,
+    "venue": "WYSO Center for Music"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-08/18",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A cookbook author talking Pakistani-Wisconsin food in a coffeehouse, with samples: learn and taste, from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Discussing the new cookbook \"Zameen: Pakistani Roots, Wisconsin Soil,\" plus samples.",
+    "url": "https://isthmus.com/events/sultan-ahmed/?occ_dtstart=2026-12-13T18:00",
+    "title": "Sultan Ahmed",
+    "start": 1797206400000,
+    "venue": "Mother Fool's Coffeehouse"
+   },
+   "expect": {
+    "keep": true,
+    "category": "talk",
+    "setting": "in",
+    "moods": [
+     "learn",
+     "eat",
+     "cozy"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-08/19",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-08"
+   },
+   "why": "A Moth storytelling slam in a rock club: a ticketed show to watch from the start, a good date, drink in hand.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Storytelling, with \"anything goes\" theme, host Kevin Willmott II. $15 ($13 students).",
+    "url": "https://isthmus.com/events/moth-madison-storyslam-dec-14/?occ_dtstart=2026-12-14T19:30",
+    "title": "The Moth Madison StorySLAM",
+    "start": 1797298200000,
+    "venue": "High Noon Saloon"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "date",
+     "drink"
+    ],
+    "dropIn": false
+   }
   }
  ]
 }
