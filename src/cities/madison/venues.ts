@@ -248,4 +248,17 @@ export const VENUES: Venue[] = [
   { match: 'fitchburg library', lat: 43.0012, lng: -89.4237, hood: 'Fitchburg' },
   { match: 'colonial club, sun prairie', lat: 43.183, lng: -89.2062, hood: 'Sun Prairie' },
   { match: 'ashley field', lat: 43.1808, lng: -89.2179, hood: 'Sun Prairie', usual: 'show' },
+
+  // Added 2026-12-08 from the --venues report and the answer key's "unknown venue" misses: a nature centre and a
+  // conservation park with guided outings, a tavern where group rides start, bars and taprooms with music, and
+  // two rooms with family programs. Churches and schools still stay out (see above).
+  { match: 'aldo leopold nature center', lat: 43.0545, lng: -89.3209, hood: 'Monona', placeId: 'aldo-leopold-nature-center' },
+  { match: 'turville point', lat: 43.0543, lng: -89.3772, hood: 'South Side', outdoor: true },
+  { match: 'laurel tavern', lat: 43.0583, lng: -89.4273, hood: 'Monroe Street' },
+  { match: "bernell's", lat: 43.0621, lng: -89.3075, hood: 'Monona', usual: 'music', bar: true },
+  { match: 'locker room sports bar', lat: 43.1113, lng: -89.3606, hood: 'North Side', usual: 'music', bar: true },
+  { match: 'giant jones brewing', lat: 43.0808, lng: -89.369, hood: 'Capitol East', bar: true, placeId: 'giant-jones' },
+  { match: 'old sugar distillery', lat: 43.0821, lng: -89.3706, hood: 'Capitol East', bar: true, placeId: 'old-sugar-distillery' },
+  { match: 'isthmus dance collective', lat: 43.1016, lng: -89.3461, hood: 'East Side' },
+  { match: 'history maker space', lat: 43.0755, lng: -89.3821, hood: 'Downtown' },
 ];

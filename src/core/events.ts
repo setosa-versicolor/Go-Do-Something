@@ -74,8 +74,8 @@ const INDOORS = /\b(indoors?|inside the|moved inside|rain location)\b/i;
 const FOR_FAMILIES = /\b(family[- ]friendly|kid[- ]friendly|for (the whole |all )?(kids|children|families|family)|famil(y|ies) (show|concert|fun|day|night|event|matinee|dance|festival|program)|(kids'?|children'?s) (show|concert|matinee|program|theat(er|re)|festival|day|music|dance)|all[- ]ages (welcome|show|event)|fun for all ages|bring the kids|puppet show)\b/i;
 const ALL_AGES = /\ball[- ]ages\b/i;
 const ADULTS_ONLY = /\b(21\+|21 ?(and|&) ?(over|up|older)\b|18\+|18 ?(and|&) ?(over|up|older)\b|adults only\b|ages 21\b)/i;
-/** A film rated R or NC-17, as the film calendars print it ("132 min | R | Dir. …") or say it. Not one to take the children to. */
-const RATED_FOR_ADULTS = /(\|\s*(R|NC-17)\s*\||\brated (R|NC-17)\b)/;
+/** A film rated R or NC-17, as the film calendars print it ("132 min | R | Dir. …", or Isthmus's "R, 1995.") or say it. Not one to take the children to. */
+const RATED_FOR_ADULTS = /(\|\s*(R|NC-17)\s*\||\brated (R|NC-17)\b|\b(R|NC-17), (19|20)\d\d\b)/;
 
 const CANT_GO = /\b(sold out|cancel(l)?ed|postponed)\b/i;
 
@@ -87,6 +87,14 @@ const FOLK_DANCE = /\b(contra ?danc\w*|english country danc\w*|folk danc\w*|squa
 const SOCIAL_DANCE = /\b(open danc(e|ing)|social danc(e|ing)|dance lessons?|no partner needed|milonga|(swing|salsa|tango|bachata|ballroom|lindy|two-step|line) (danc\w*|club|night|social|lessons?)|west coast swing|lindy hop)\b/i;
 /** Words that are filler for most listings but, at a social dance, are the dance: the swing club's weekly night, the "lesson/practice" before the open dance. */
 const DANCE_WORDS_NOT_FILLER = /\b(club|practice)\b/gi;
+
+// A calendar that files a listing as a film or a performance has said what it is. Its blurb is then a plot or a
+// biography, and a film about a class, a band on tour or a drummer's career is still a film or a concert. Words
+// about taking part (registration, rehearsal, a meeting, online) still drop it.
+/** The calendar's own word for a film or a performance. */
+const CALENDAR_SAYS_SHOW = /^(film|music)$/i;
+/** Words a plot or a biography uses that are filler elsewhere. */
+const STORY_WORDS_NOT_FILLER = /\b(class(es)?|tour|careers?)\b/gi;
 
 // What a children's program is about, read from its own description. A children's calendar presets one set of
 // moods for everything it lists; a program about moving, music, science or stories says which it is.
@@ -102,10 +110,13 @@ const PROGRAM_CUES: [Mood, RegExp][] = [
 const CLASSICAL = /\b(recitals?|chamber (music|orchestra|ensemble)|baroque|string quartet|piano trio|symphon(y|ic)|philharmonic|orchestra|concertos?|sonatas?|cantatas?|oratorio|violin|viola|cello|cellist|harpsichord|school of music|faculty artist)\b/i;
 /** A documentary film: something to learn from as well as think about. */
 const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
+/** A bird outing, or one a naturalist leads, is about knowing what you're looking at: you come back having learned something. A walk in the park, a bike ride or a ski isn't. */
+const GUIDED_NATURE = /\b(bird(ing|s)?|naturalists?)\b/i;
 
-const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean }[] = [
+const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean; inTitle?: boolean }[] = [
   { category: 'market', label: 'Market', re: /\b(market|fair|festival|bazaar)\b/i, moods: { lively: 1, showoff: 0.6, eat: 0.6 }, dropIn: true },
-  { category: 'talk', label: 'Reading', re: /\b(reading|author|poet(ry)?|book launch|in conversation|storytelling)\b/i, moods: { learn: 1, think: 0.6, date: 0.6 } },
+  // An author "discussing the new book" (or cookbook, or photography book) is a reading by another name. A "book discussion" is a book club, and isn't.
+  { category: 'talk', label: 'Reading', re: /\b(reading|author|poet(ry)?|book launch|in conversation|storytelling|discussing (the |a |her |his |their )?(new )?(\w+ )?\w*book)\b/i, moods: { learn: 1, think: 0.6, date: 0.6 } },
   { category: 'talk', label: 'Talk', re: /\b(lecture|talk|panel)\b/i, moods: { learn: 1, think: 0.6 } },
   { category: 'show', label: 'Game', re: /\b(hockey|basketball|football|volleyball|soccer|baseball|roller derby|wrestling)\b/i, moods: { lively: 1, showoff: 0.6, kids: 0.6 } },
   // A film is something to sit with and think about afterwards. A documentary is also something you learn from (see DOCUMENTARY).
@@ -119,10 +130,11 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   { category: 'show', label: 'Show', re: /\b(comedy|stand-?up|improv|theat(er|re)|dance|ballet|opera|burlesque|drag|fashion show)\b/i, moods: { lively: 1, date: 0.6 } },
   // Nobody waits for the first act of an open mic or a jam: you turn up when you like. It's a room of strangers taking turns, not a date.
   { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|bluegrass jam|song circle)\b/i, moods: { lively: 1 }, dropIn: true },
-  { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true },
+  // A DJ night names its DJs in the title. A concert whose blurb mentions a DJ in passing is still a concert.
+  { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true, inTitle: true },
   { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|ensemble|songwriter|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
-  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walk|outing|adventure)|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
+  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walk|outing|adventure)|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|group ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
   // An art opening: the evening a gallery show opens, wine and the artists in the room. Last but one, so that a concert with a "reception after" is still a concert.
   { category: 'museum', label: 'Art opening', re: /\b(opening reception|artists?'? reception|reception|exhibition opening|gallery opening|art opening)\b/i, moods: { think: 0.6, date: 0.6 }, dropIn: true },
   { category: 'view', label: 'Outdoor event', re: /\b(fireworks|parade|bonfire|tree lighting|lantern)\b/i, moods: { showoff: 1, lively: 0.6, nature: 0.6, kids: 0.6 }, dropIn: true, outdoor: true },
@@ -178,10 +190,12 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
   // A lecture "with a Zoom option" happens in a room: the option is not the event.
   const own = text.replace(ONLINE_OPTION, '');
-  if (!raw.preset && FILLER.test(dance ? own.replace(DANCE_WORDS_NOT_FILLER, '') : own)) return { dropped: 'filler' };
+  const filed = (raw.tags ?? []).some((t) => CALENDAR_SAYS_SHOW.test(t.trim()));
+  const judged = dance ? own.replace(DANCE_WORDS_NOT_FILLER, '') : filed ? own.replace(STORY_WORDS_NOT_FILLER, '') : own;
+  if (!raw.preset && FILLER.test(judged)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
   // A cinema or a club is known for what it does: a title with "parade" in it there is still a film, not a parade.
-  const kind = raw.preset ?? KINDS.find((k) => k.re.test(text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
+  const kind = raw.preset ?? KINDS.find((k) => k.re.test(k.inTitle ? title : text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
   if (!kind) return { dropped: "can't tell what it is" };
   const end = raw.end && raw.end > raw.start ? raw.end : raw.start + (kind.category === 'music' ? 120 : 90) * MIN;
   const length = Math.round((end - raw.start) / MIN);
@@ -202,7 +216,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
   const kindMoods = raw.preset?.kids === 2
     ? { kids: raw.preset.moods.kids ?? 1, ...Object.fromEntries(PROGRAM_CUES.filter(([, re]) => re.test(description)).map(([m]) => [m, 0.6])) }
-    : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 } : kind.moods;
+    : (kind.label === 'Film' && DOCUMENTARY.test(text)) || (kind.label === 'Outing' && GUIDED_NATURE.test(text)) ? { ...kind.moods, learn: 0.6 } : kind.moods;
   // A band in a bar plays for a couple of hours to whoever walks in; a concert hall wants you in your seat at the start.
   const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(venue?.bar) && length >= 90);
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.
