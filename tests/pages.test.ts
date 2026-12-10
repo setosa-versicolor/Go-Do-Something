@@ -85,7 +85,7 @@ describe('the thanks to the calendars', () => {
 
   it('reads as a sentence, and says thank you', () => {
     const text = thanks().map((x) => (typeof x === 'string' ? x : x.name)).join('');
-    expect(text).toBe('Events come from the calendars of Isthmus, UW–Madison and the Madison Children’s Museum. Thank you to the people who keep them. We couldn’t do this without you.');
+    expect(text).toBe('Events come from the calendars of Isthmus, UW–Madison, the Madison Children’s Museum and the Aldo Leopold Nature Center. Thank you to the people who keep them. We couldn’t do this without you.');
   });
 
   it('is at the foot of the guide and in the plain copy of the app’s page, with a link to each calendar', () => {
