@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { city, places, shape } from '../cities/madison';
 import { COMPANY, TILES } from '../core/asks';
-import { loadEvents, SOURCES } from '../core/events';
+import { loadEvents, SOURCES, thanks } from '../core/events';
 import { inSeasonAt, openIntervals } from '../core/hours';
 import { AURORA_KP, fetchLive, headline, kpFor, warningFor, type Live as LiveNow } from '../core/live';
 import { moonPhase } from '../core/moon';
@@ -761,7 +761,11 @@ export function App() {
           ))}
         </fieldset>
         <p><a href={GUIDE}>All the things to do in {city.name}, by kind</a>, and what’s on today.</p>
-        <p>Map shapes and “from the map” places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors.</p>
+        <section class="thanks" aria-labelledby="thanks">
+          <h2 id="thanks">With thanks</h2>
+          <p>{thanks().map((x) => (typeof x === 'string' ? x : <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>))}</p>
+          <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, with thanks to the volunteers who make it.</p>
+        </section>
         {sayLogOn() && <p>Data from your use of the app is used for continuous improvement but is not sold or given to others.</p>}
         {results && <p>“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.</p>}
       </footer>

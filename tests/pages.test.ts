@@ -3,6 +3,7 @@ import { places } from '../src/cities/madison';
 import { CATEGORIES, type Option } from '../src/core/types';
 import { dayList, guidePage, homeStatic, hours, inSection, SECTIONS, sitemap } from '../src/site/pages';
 import { HOUR } from '../src/core/time';
+import { CALENDARS, SOURCES, thanks } from '../src/core/events';
 import { at, option, TZ } from './helpers';
 
 // The plain pages a search engine reads, written after each build.
@@ -72,5 +73,28 @@ describe('the sitemap', () => {
     const xml = sitemap(thu(20), TZ);
     expect(xml).toContain('<loc>https://dosomethingmadison.com/</loc><lastmod>2026-12-10</lastmod>');
     expect(xml).toContain('<loc>https://dosomethingmadison.com/things-to-do/</loc><lastmod>2026-12-10</lastmod>');
+  });
+});
+
+describe('the thanks to the calendars', () => {
+  it('names every calendar the events come from, so a new one cannot arrive without its thanks', () => {
+    // OpenStreetMap is thanked on its own line, for the map.
+    for (const source of Object.keys(SOURCES).filter((s) => s !== 'osm')) expect(CALENDARS.map((c) => c.source)).toContain(source);
+    for (const c of CALENDARS) expect(c.url).toMatch(/^https:\/\//);
+  });
+
+  it('reads as a sentence, and says thank you', () => {
+    const text = thanks().map((x) => (typeof x === 'string' ? x : x.name)).join('');
+    expect(text).toBe('Events come from the calendars of Isthmus, UW–Madison and the Madison Children’s Museum. Thank you to the people who keep them. We couldn’t do this without you.');
+  });
+
+  it('is at the foot of the guide and in the plain copy of the app’s page, with a link to each calendar', () => {
+    const guide = guidePage(day(thu(4)));
+    const plain = homeStatic(day(thu(4)));
+    for (const c of CALENDARS) {
+      expect(guide.slice(guide.indexOf('<footer>'))).toContain(`<a href="${c.url}" rel="noopener">`);
+      expect(plain).toContain(`<a href="${c.url}" rel="noopener">`);
+    }
+    expect(guide).toContain('<h2>With thanks</h2>');
   });
 });
