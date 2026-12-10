@@ -6,6 +6,7 @@ import { loadEvents, SOURCES } from '../core/events';
 import { inSeasonAt, openIntervals } from '../core/hours';
 import { AURORA_KP, fetchLive, headline, kpFor, warningFor, type Live as LiveNow } from '../core/live';
 import { moonPhase } from '../core/moon';
+import { fetchJson } from '../core/net';
 import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
 import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } from '../core/history';
@@ -167,9 +168,12 @@ export function App() {
     setLog(next);
   };
 
+  // One timer for whatever toast is up: a second message gets its own full time, not the rest of the first one's.
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const say = (message: string) => {
     setToast(message);
-    setTimeout(() => setToast(''), 4500);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 4500);
   };
 
   // Look outside and at the calendar while the person is choosing.
@@ -189,14 +193,8 @@ export function App() {
       : ask().then((x) => { if (x) saveForecast(x); got(x ?? (age < 6 * HOUR ? kept : null)); });
     // Alerts, air and the like arrive when they arrive. Nothing waits for them.
     fetchLive(city.center).then((x) => { liveNow.current = x; setWeatherTick((n) => n + 1); });
-    const e = fetch('./events.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => { events.current = loadEvents(json, Date.now()); setWeatherTick((n) => n + 1); })
-      .catch(() => undefined);
-    const n = fetch('./nearby.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => void (nearby.current = loadNearby(json)))
-      .catch(() => undefined);
+    const e = fetchJson('./events.json', (json) => loadEvents(json, Date.now())).then((x) => { events.current = x ?? []; setWeatherTick((n) => n + 1); });
+    const n = fetchJson('./nearby.json', loadNearby).then((x) => void (nearby.current = x ?? []));
     loaded.current = Promise.all([w, e, n]);
   }, []);
 
