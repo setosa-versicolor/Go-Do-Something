@@ -764,7 +764,7 @@ export function App() {
         <section class="thanks" aria-labelledby="thanks">
           <h2 id="thanks">With thanks</h2>
           <p>{thanks().map((x) => (typeof x === 'string' ? x : <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>))}</p>
-          <p>The map’s shapes and the places marked “from the map” are © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, the volunteers who map the world for everyone to use.</p>
+          <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, with thanks to the volunteers who make it.</p>
         </section>
         {sayLogOn() && <p>Data from your use of the app is used for continuous improvement but is not sold or given to others.</p>}
         {results && <p>“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.</p>}

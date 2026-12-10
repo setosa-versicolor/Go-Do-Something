@@ -124,6 +124,7 @@ footer { padding-top: 2rem; padding-bottom: 3rem; color: var(--muted); font-size
 .thanks { border-top: 1px solid var(--line); padding-top: 1.2rem; }
 .thanks h2 { margin: 0; font: 600 0.78rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; }
 .thanks p { color: var(--ink); font-size: 0.95rem; }
+.thanks a { white-space: nowrap; }
 `;
 
 /** The guide: every place on the list, by kind, and what's on that day. */

@@ -50,9 +50,9 @@ export const CALENDARS: { source: string; name: string; url: string }[] = [
 export function thanks(): (string | { name: string; url: string })[] {
   const names = CALENDARS.flatMap((c, i) => [i === 0 ? '' : i === CALENDARS.length - 1 ? ' and ' : ', ', { name: c.name, url: c.url }]).filter((x) => x !== '');
   return [
-    'Every event you see here comes from the calendars kept by ',
+    'Events come from the calendars of ',
     ...names,
-    '. The people behind them find what’s happening across the city, check the details and keep it all up to date, week after week, and we couldn’t show you what’s on without that work. Thank you. Their calendars list far more than we can fit here, so go and look.',
+    '. Thank you to the people who keep them. We couldn’t do this without you.',
   ];
 }
 

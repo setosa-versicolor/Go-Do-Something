@@ -182,7 +182,7 @@ A calendar that fails is skipped and reported; the others still publish. The qui
 
 To add a calendar: write a parser in `sources.ts`, test it against a real sample, name it in `SOURCES`, add it to `CALENDARS` with a link people can read it at, and list it in `scripts/fetch-events.ts`.
 
-**Thanks.** Every event shown is someone else's work: the people at these calendars find what's on, check it and keep it current. "With thanks" at the foot of the app, the guide and the plain copy of the page names each calendar, links to it, and says thank you (the words are `thanks()` in `src/core/events.ts`, so every page says the same). A test fails if a source in `SOURCES` has no entry in `CALENDARS`, so a new calendar can't arrive without its thanks.
+**Thanks.** Every event shown is someone else's work. "With thanks" at the foot of the app, the guide and the plain copy of the page names each calendar, links to it, and thanks the people who keep it, in two short sentences (the words are `thanks()` in `src/core/events.ts`, so every page says the same). A test fails if a source in `SOURCES` has no entry in `CALENDARS`, so a new calendar can't arrive without its thanks.
 
 Looked at and not used: Visit Madison's feed has dates but no times, so we can't honestly say when to turn up; the Wisconsin Union's own feed has titles only; Madtown Life mostly repeats Isthmus.
 
