@@ -1,1 +1,248 @@
-{}
+{
+  "arboretum": {
+    "checked": "2026-12-10",
+    "source": "https://arboretum.wisc.edu/visit/",
+    "hours": "daily 04:00-22:00",
+    "note": "Grounds 4 am to 10 pm. Visitor Center 9:30 to 4 weekdays, 12:30 to 4 weekends."
+  },
+  "old-fashioned": {
+    "checked": "2026-12-10",
+    "source": "https://theoldfashioned.com/",
+    "hours": "mo-th 11:00-21:00; fr 11:00-22:00; sa 10:00-22:00",
+    "note": "Closed Sundays."
+  },
+  "bradburys": {
+    "checked": "2026-12-10",
+    "source": "https://www.bradburyscoffee.com/",
+    "hours": "daily 07:00-17:00"
+  },
+  "olbrich-biergarten": {
+    "checked": "2026-12-10",
+    "source": "https://www.olbrichbiergarten.com/",
+    "hours": [
+      {
+        "season": "05-01..10-15",
+        "hours": "mo-th 16:00-21:00; fr 15:00-21:00; sa,su 12:00-21:00"
+      }
+    ],
+    "note": "Open until 10 pm with last call at 9, so 9 is the end here. Closed for the season until 2027; the site gives no dates, so the season is still our estimate."
+  },
+  "chazen": {
+    "checked": "2026-12-10",
+    "source": "https://chazen.wisc.edu/visit/",
+    "note": "Gallery hours. Closed on campus holidays, and for the winter from Dec 24, 2026 to Jan 10, 2027."
+  },
+  "babcock": {
+    "checked": "2026-12-10",
+    "source": "https://babcockdairystore.wisc.edu/",
+    "hours": "mo-fr 07:30-19:30; sa,su 11:00-16:00"
+  },
+  "childrens-museum": {
+    "checked": "2026-12-10",
+    "source": "https://madisonchildrensmuseum.org/visit/",
+    "hours": "we 09:00-16:00; th 09:00-20:00; fr-su 09:00-16:00",
+    "note": "Free Thursday nights, 4 to 8 pm."
+  },
+  "geology-museum": {
+    "checked": "2026-12-10",
+    "source": "https://museum.geoscience.wisc.edu/"
+  },
+  "weary-traveler": {
+    "checked": "2026-12-10",
+    "source": "https://www.wearytravelerfreehouse.com/",
+    "hours": "mo-fr 11:00-24:00; sa,su 10:00-24:00",
+    "note": "The bar stays open \"until sometime after that\"."
+  },
+  "pope-farm": {
+    "checked": "2026-12-10",
+    "source": "https://www.popefarmconservancy.org/",
+    "hours": "daily 00:00-24:00",
+    "note": "Sunrise to sunset every day; its daylight need does the rest."
+  },
+  "governors-island": {
+    "checked": "2026-12-10",
+    "source": "https://www.cityofmadison.com/parks/find-a-park",
+    "note": "City park hours, 4 am to 10 pm."
+  },
+  "vilas-zoo": {
+    "checked": "2026-12-10",
+    "source": "https://www.henryvilaszoo.gov/visit/",
+    "note": "Indoor exhibits and the Children’s Zoo 10 to 4."
+  },
+  "aldo-leopold-nature-center": {
+    "checked": "2026-12-10",
+    "source": "https://aldoleopoldnaturecenter.org/visit/",
+    "hours": "daily 00:00-24:00",
+    "note": "Trails dawn to dusk every day; its daylight need does the rest. The building is open 9 to 4 weekdays, 10 to 2 weekends."
+  },
+  "tibet-kitchen": {
+    "checked": "2026-12-10",
+    "source": "https://www.tibetkitchenmadison.com/"
+  },
+  "mmoca": {
+    "checked": "2026-12-10",
+    "source": "https://www.mmoca.org/plan-your-visit/",
+    "hours": "we 12:00-18:00; th 12:00-21:00; fr 12:00-18:00; sa 10:00-18:00; su 12:00-18:00"
+  },
+  "johnson-public-house": {
+    "checked": "2026-12-10",
+    "source": "https://www.johnsonpublichouse.com/",
+    "hours": "mo-th 07:00-20:00; fr 07:00-21:00; sa 08:00-21:00; su 08:00-18:00"
+  },
+  "madison-sourdough": {
+    "checked": "2026-12-10",
+    "source": "https://www.madisonsourdough.com/",
+    "hours": "daily 07:00-15:00",
+    "note": "Kitchen 8 to 2:30."
+  },
+  "fromagination": {
+    "checked": "2026-12-10",
+    "source": "https://fromagination.com/",
+    "hours": "mo 10:30-17:00; tu-fr 10:30-18:00; sa 09:00-18:00",
+    "note": "Closed Sundays."
+  },
+  "harmony-bar": {
+    "checked": "2026-12-10",
+    "source": "https://www.harmonybarandgrill.com/",
+    "hours": "su-th 11:00-24:00; fr,sa 11:00-02:00",
+    "note": "The grill closes at 9 Sunday to Tuesday, 10 Wednesday to Saturday."
+  },
+  "gennas": {
+    "checked": "2026-12-10",
+    "source": "https://www.gennaslounge.com/",
+    "hours": "daily 14:00-01:00",
+    "note": "Opens at 10 am on farmers’ market Saturdays."
+  },
+  "working-draft": {
+    "checked": "2026-12-10",
+    "source": "https://www.workingdraftbeer.com/",
+    "hours": "mo-th 15:00-22:00; fr,sa 12:00-23:00; su 12:00-19:00"
+  },
+  "merchant": {
+    "checked": "2026-12-10",
+    "source": "https://www.merchantmadison.com/",
+    "hours": "tu-th 16:00-22:00; fr 16:00-24:00; sa 09:00-14:00,16:00-24:00; su 09:00-14:00,16:00-22:00",
+    "note": "Closed Mondays. Late night on Friday and Saturday runs \"10 pm to close\", written here as midnight."
+  },
+  "plaza": {
+    "checked": "2026-12-10",
+    "source": "https://www.theplazatavern.com/",
+    "hours": "tu 12:00-21:00; we,th 12:00-02:00; fr,sa 12:00-02:30",
+    "note": "Bar hours. Closed Sunday and Monday."
+  },
+  "boulders": {
+    "checked": "2026-12-10",
+    "source": "https://www.bouldersgym.com/",
+    "hours": "mo-sa 09:00-22:00; su 09:00-18:00",
+    "note": "Members only from 7 to 9 am."
+  },
+  "vitense": {
+    "checked": "2026-12-10",
+    "source": "https://www.vitense.com/",
+    "hours": "su 08:00-22:00; mo-th 08:30-22:30; fr 08:30-23:00; sa 08:00-23:00"
+  },
+  "barretts-bagels": {
+    "checked": "2026-12-10",
+    "source": "https://www.barrettsbagels.com/home",
+    "note": "Friday to Sunday from 7 am \"until we sell out\"; noon is our guess."
+  },
+  "louisiannes": {
+    "checked": "2026-12-10",
+    "source": "https://louisiannes.com/",
+    "note": "Tuesday to Saturday from 5 pm \"to close\"; 9 is our guess."
+  },
+  "cafe-hollander-hilldale": {
+    "checked": "2026-12-10",
+    "source": "https://cafehollander.com/menus/hilldale",
+    "note": "From 8 am every day \"to close\"; 11 is our guess."
+  },
+  "ice-age-junction": {
+    "checked": "2026-12-10",
+    "source": "https://www.danecountyparks.com/about/rules",
+    "hours": "daily 05:00-22:00",
+    "note": "Dane County parks hours, unless posted otherwise."
+  },
+  "token-creek-park": {
+    "checked": "2026-12-10",
+    "source": "https://www.danecountyparks.com/about/rules",
+    "note": "Dane County parks hours, unless posted otherwise."
+  },
+  "capitol": {
+    "checked": "2026-12-10",
+    "source": "https://doa.wi.gov/Pages/CapitolTours/TourVisit-Info.aspx",
+    "note": "Building hours. Closes at 4 on state and federal holidays."
+  },
+  "craftsman-table-tap": {
+    "checked": "2026-12-10",
+    "source": "https://www.craftsmantableandtap.com/location/craftsman-table-and-tap/"
+  },
+  "crescendo-hilldale": {
+    "checked": "2026-12-10",
+    "source": "https://crescendomadison.com/pages/locations",
+    "hours": "daily 07:00-18:00"
+  },
+  "montys": {
+    "checked": "2026-12-10",
+    "source": "https://www.montysblueplatediner.com/location/montys-blue-plate-diner/",
+    "hours": "daily 07:30-21:00"
+  },
+  "mint-mark": {
+    "checked": "2026-12-10",
+    "source": "https://www.mintmarkmadison.com/new-page",
+    "hours": "mo-th 16:30-21:00; fr 11:00-14:00,16:30-22:00; sa 09:30-14:00,16:30-22:00; su 09:30-14:00,16:30-21:00"
+  },
+  "great-dane-hilldale": {
+    "checked": "2026-12-10",
+    "source": "https://www.greatdanepub.com/hilldale-closure/",
+    "closed": true,
+    "note": "The Hilldale pub closed on November 8, 2025."
+  },
+  "el-hornito": {
+    "checked": "2026-12-10",
+    "source": "https://www.elhornito.co/",
+    "hours": "tu-sa 08:00-16:00; su 08:00-13:00"
+  },
+  "gibs": {
+    "checked": "2026-12-10",
+    "source": "https://www.gibs.bar/",
+    "hours": "su,mo 16:00-22:00; tu-th 16:00-24:00; fr,sa 16:00-02:00",
+    "note": "First floor. Upstairs is open Friday and Saturday, 6 pm to 1 am."
+  },
+  "mickeys": {
+    "checked": "2026-12-10",
+    "source": "https://www.mickeysmadison.com/",
+    "hours": "mo-fr 11:30-02:00; sa,su 09:00-02:00",
+    "note": "\"Until bar time\". The kitchen closes at 10."
+  },
+  "michelangelos": {
+    "checked": "2026-12-10",
+    "source": "https://www.michelangeloscoffeehouse.com/",
+    "hours": "daily 08:00-20:00",
+    "note": "Opens at 7 on farmers’ market Saturdays, and late for State Street events."
+  },
+  "bartaco-hilldale": {
+    "checked": "2026-12-10",
+    "source": "https://bartaco.com/location/madison/",
+    "hours": "mo-sa 11:00-22:00; su 11:00-21:00"
+  },
+  "central-library": {
+    "checked": "2026-12-10",
+    "source": "https://www.madisonpubliclibrary.org/locations/central-library",
+    "hours": [
+      {
+        "season": "05-26..09-06",
+        "hours": "mo-th 09:00-21:00; fr 09:00-18:00; sa 09:00-17:00"
+      },
+      {
+        "hours": "mo-th 09:00-21:00; fr 09:00-18:00; sa 09:00-17:00; su 13:00-17:00"
+      }
+    ],
+    "note": "Open Sundays from Labor Day to Memorial Day; the season here is those dates, roughly. The children’s room closes at 6."
+  },
+  "monona-terrace": {
+    "checked": "2026-12-10",
+    "source": "https://www.mononaterrace.com/",
+    "hours": "su-th 08:00-22:00; fr,sa 08:00-24:00",
+    "note": "Rooftop hours. Closed in bad weather."
+  }
+}
