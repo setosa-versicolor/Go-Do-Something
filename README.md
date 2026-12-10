@@ -80,7 +80,7 @@ The small things that follow the real day live in `src/ui/scene-life.ts`. None o
 
 To look at any of these on a day that isn't having them, add `?scene=` with any of `market`, `gameday`, `arena`, `holiday`, `aurora`, `sunset`, `shelf`, `cold`, `windy`, `calm`, `full`, `new`, separated by commas. With `?debug`, the model is on the window: `model.visit(east, north)` flies the camera to a spot.
 
-The model stops drawing while the tab is hidden or the model is scrolled out of view.
+The model stops drawing while the tab is hidden or the model is scrolled out of view. It draws at the screen's own resolution (up to 2x) and, if frames keep coming at under about 25 a second, steps down to 1.5x and then 1x rather than judder.
 
 A beacon is only as good as the coordinate behind it. Places in the list were located from memory and are right to within a few blocks, not to the door; events are placed by their venue, or by the coordinates their feed supplies. A test fails if any place or venue lands in a lake, which is how one bad coordinate was already caught. Anything beyond about 12 miles is dropped before it gets here, and the detailed part of the model reaches a little past the edge of town.
 
