@@ -75,6 +75,8 @@ interface View {
   result: Result;
   options: Option[];
   label: string;
+  /** For a typed request, the phrases the parser understood: shown under the heading, so a miss can be rephrased. */
+  heard?: string[];
 }
 
 export function App() {
@@ -226,7 +228,7 @@ export function App() {
     const tile = intent.today && q.mood && fmtDay(start, now, tz) !== 'today' ? "What's on" : MOODS.find((m) => m[2] === q.mood)?.[0] ?? (q.mood ? moodLabel : null) ?? undefined;
     const hours = durationMin % 60 === 0 ? `${durationMin / 60} hour${durationMin === 60 ? '' : 's'}` : `${durationMin} minutes`;
     setActive(null);
-    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), hours].join(' · ') });
+    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), hours].join(' · '), heard: q.text ? intent.heard : undefined });
     setExcluded([]);
     // What was typed, once per phrase (not again on "deal three more"): the words and what came of them, nothing else.
     if (q.text && said.current !== q.text) {
@@ -554,6 +556,7 @@ export function App() {
               <em>{view.label}</em>
             </h1>
           )}
+          {results && view.heard && view.heard.length > 0 && <p class="heard">Heard: {view.heard.join(' · ')}</p>}
         </div>
         <svg class="shore" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 34 C 150 6, 300 58, 450 32 S 750 8, 900 34 S 1100 54, 1200 26 V60 H0 Z" />
