@@ -98,6 +98,12 @@ export function startOfDay(t: number, tz: string): number {
   return fromLocal(l.y, l.mo, l.d, 0, tz);
 }
 
+/** Midnight at the end of the local day containing `t`. */
+export function endOfDay(t: number, tz: string): number {
+  const next = localDatePlus(t, 1, tz);
+  return fromLocal(next.y, next.mo, next.d, 0, tz);
+}
+
 /** Calendar date `n` days after the local date of `t`. */
 export function localDatePlus(t: number, n: number, tz: string): { y: number; mo: number; d: number; dow: number } {
   const l = toLocal(t, tz);

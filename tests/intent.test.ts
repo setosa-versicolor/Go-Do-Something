@@ -74,6 +74,13 @@ describe('intent', () => {
     for (const say of ['ice skating', 'a spa day', 'yoga']) expect(parseIntent(say).lost, say).toBe(true);
   });
 
+  it('hears "any time today" as the whole day, not as a time', () => {
+    expect(parseIntent('somewhere to eat later today')).toMatchObject({ anytime: true, start: undefined });
+    expect(parseIntent('a show, any time today').heard).toContain('any time today');
+    expect(parseIntent('live music anytime').anytime).toBe(true);
+    expect(parseIntent('live music tonight').anytime).toBe(false);
+  });
+
   it('is empty, not lost, when nothing is said', () => {
     expect(parseIntent('')).toMatchObject({ moods: {}, lost: false, heard: [] });
   });

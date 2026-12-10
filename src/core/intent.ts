@@ -32,6 +32,8 @@ export interface Intent {
   today: boolean;
   /** Asked for something that needs snow on the ground (sledding, skiing). Said out loud when there isn't any. */
   snow: boolean;
+  /** "Any time today", "later today": the outing can be whenever things are on that day, not only from now. */
+  anytime: boolean;
   /** A vibe id from vibes.ts. A lean, never a wall. */
   vibe?: string;
   durationMin?: number;
@@ -132,7 +134,7 @@ function parseStart(text: string, heard: string[]): StartHint | undefined {
 
 export function parseIntent(raw: string): Intent {
   const text = raw.toLowerCase().replace(/[’]/g, "'").trim();
-  const intent: Intent = { moods: {}, kinds: [], withKids: false, cheap: false, inside: false, outside: false, surprise: false, today: false, snow: false, heard: [], lost: false };
+  const intent: Intent = { moods: {}, kinds: [], withKids: false, cheap: false, inside: false, outside: false, surprise: false, today: false, snow: false, anytime: false, heard: [], lost: false };
   for (const e of LEXICON) {
     const m = e.re.exec(text);
     if (!m) continue;
@@ -142,6 +144,11 @@ export function parseIntent(raw: string): Intent {
     for (const [mood, w] of Object.entries(e.moods ?? {}) as [Mood, number][]) {
       intent.moods[mood] = Math.max(intent.moods[mood] ?? 0, w);
     }
+  }
+  const anytime = /\b(any ?time( today)?|later today|sometime today|whenever today|rest of the day)\b/.exec(text);
+  if (anytime) {
+    intent.anytime = true;
+    intent.heard.push(anytime[0]);
   }
   intent.durationMin = parseDuration(text, intent.heard);
   intent.start = parseStart(text, intent.heard);

@@ -13,7 +13,7 @@ import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } f
 import { parseIntent, resolveStart } from '../core/intent';
 import { match, statusLine, TUNING, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
-import { DAY, HOUR, MIN, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
+import { DAY, HOUR, MIN, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
 import { GROUP, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
 import type { Diorama, Live, Pin, Pose, SkyInput } from './scene';
@@ -35,7 +35,13 @@ const BLOCKED = /iPhone|iPad|iPod/.test(navigator.userAgent)
     : 'Location is turned off for this site. Click the icon beside the address, allow Location, then reload.';
 
 const DURATIONS: [number, string, string][] = [[60, 'An hour', 'in and out'], [120, 'Two hours', 'room to linger'], [180, 'Three hours', 'a proper outing'], [300, 'Half the day', 'no rush at all']];
-const STARTS: [string, string][] = [['now', 'now'], ['tonight', 'tonight'], ['tomorrow morning', 'tomorrow morning'], ['saturday morning', 'Saturday morning'], ['pick', 'at a time I pick…']];
+/** What's on, with no time named ("now" is a time): the day is what's meant. */
+function wantsDay(words: string): boolean {
+  const intent = parseIntent(words);
+  return intent.today && !intent.start && !/\bnow\b/i.test(words);
+}
+
+const STARTS: [string, string][] = [['now', 'now'], ['anytime', 'any time today'], ['tonight', 'tonight'], ['tomorrow morning', 'tomorrow morning'], ['saturday morning', 'Saturday morning'], ['pick', 'at a time I pick…']];
 const MODES: [Mode, string][] = [['walk', 'on foot'], ['bike', 'by bike'], ['drive', 'by car']];
 const THINKING = ["Checking what's open…", 'Looking at the sky…', 'Leaving out the obvious…'];
 const COUNT = ['Nothing', 'One', 'Two', 'Three'];
@@ -86,6 +92,8 @@ export function App() {
   const [text, setText] = useState('');
   const [duration, setDuration] = useState(120);
   const [startKey, setStartKey] = useState('now');
+  /** "Any time today" was chosen for them (asking what's on), not by them: undone if they ask for something else. */
+  const autoAnytime = useRef(false);
   const [custom, setCustom] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>(loadMode);
   // Where travel is measured from: '' is the city center, 'me' is the device, anything else is a named area.
@@ -219,16 +227,19 @@ export function App() {
     const picked = startKey === 'pick' ? custom : null;
     // Words win over the controls: "tomorrow morning" typed beats "now" selected.
     const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz));
+    // "Any time today": whenever things are on that day, not only from now. Asking what's on, without a time, means that.
+    const anytime = !picked && (intent.anytime || (startKey === 'anytime' && !intent.start) || (startKey === 'now' && wantsDay(q.text)));
+    const latest = anytime ? endOfDay(start, tz) : undefined;
     const options = [...places, ...events.current.filter((e) => e.when!.end > now)];
     const durationMin = intent.durationMin ?? q.duration;
-    const req: Request = { now, start, durationMin, origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles };
+    const req: Request = { now, start, durationMin, ...(latest && latest > start ? { latest } : {}), origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles };
     const w = world(options, now);
     const result = match(req, w);
     // "Local today" asked about tomorrow is still what's on, just not today.
     const tile = intent.today && q.mood && fmtDay(start, now, tz) !== 'today' ? "What's on" : MOODS.find((m) => m[2] === q.mood)?.[0] ?? (q.mood ? moodLabel : null) ?? undefined;
     const hours = durationMin % 60 === 0 ? `${durationMin / 60} hour${durationMin === 60 ? '' : 's'}` : `${durationMin} minutes`;
     setActive(null);
-    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), hours].join(' · '), heard: q.text ? intent.heard : undefined });
+    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), req.latest && !q.text ? 'any time' : null, hours].filter(Boolean).join(' · '), heard: q.text ? intent.heard : undefined });
     setExcluded([]);
     // What was typed, once per phrase (not again on "deal three more"): the words and what came of them, nothing else.
     if (q.text && said.current !== q.text) {
@@ -300,8 +311,20 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
+  /** Asking what's on, with no time named, means the whole day: the start choice moves to "any time today" to say so. */
+  const startFor = (words: string) => {
+    if (wantsDay(words) && startKey === 'now') {
+      setStartKey('anytime');
+      autoAnytime.current = true;
+    } else if (!wantsDay(words) && startKey === 'anytime' && autoAnytime.current) {
+      setStartKey('now');
+      autoAnytime.current = false;
+    }
+  };
+
   /** `label` names a choice that isn't a tile (the "right now" banner), for the heading over the picks. */
   const chooseMood = (words: string, label: string | null = null) => {
+    startFor(words);
     setMood(words);
     setMoodLabel(label);
     setNowOpen(false);
@@ -315,6 +338,7 @@ export function App() {
     if (!typed) return;
     setMood('');
     setText(typed);
+    startFor(typed);
     // If they already said how long, don't ask again.
     if (parseIntent(typed).durationMin) reveal({ mood: '', text: typed, duration, shuffles });
     else go('time');
@@ -552,7 +576,8 @@ export function App() {
           {stage === 'thinking' && <h1 tabIndex={-1} class="pulse" aria-live="polite">{THINKING[line]}</h1>}
           {results && r && (
             <h1 tabIndex={-1}>
-              {r.picks.length === 0 ? (/Stay in\./.test(r.note ?? '') ? 'Not just now.' : /^Nothing close/.test(r.note ?? '') ? 'Nothing close enough.' : /Nothing on /.test(r.note ?? '') ? 'Nothing on just then.' : 'Nothing honest to offer.') : `${COUNT[r.picks.length]} for your ${partOfDay(toLocal(view.req.start, tz).h)}.`}
+              {r.picks.length === 0 ? (/Stay in\./.test(r.note ?? '') ? 'Not just now.' : /^Nothing close/.test(r.note ?? '') ? 'Nothing close enough.' : /Nothing on /.test(r.note ?? '') ? (view.req.latest ? `Nothing on ${fmtDay(view.req.start, view.req.now, tz)}.` : 'Nothing on just then.') : 'Nothing honest to offer.')
+                : view.req.latest ? `${COUNT[r.picks.length]} for ${fmtDay(view.req.start, view.req.now, tz)}.` : `${COUNT[r.picks.length]} for your ${partOfDay(toLocal(view.req.start, tz).h)}.`}
               <em>{view.label}</em>
             </h1>
           )}
@@ -610,7 +635,7 @@ export function App() {
           <h2 class="q">The details <span>change any of them</span></h2>
           <p class="sentence">
             Starting{' '}
-            <select aria-label="Starting when" value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
+            <select aria-label="Starting when" value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); autoAnytime.current = false; if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
               {STARTS.map(([v, l]) => <option value={v}>{l}</option>)}
             </select>
             , getting there{' '}
