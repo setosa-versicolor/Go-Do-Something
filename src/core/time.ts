@@ -35,8 +35,8 @@ function formatter(tz: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** The wall-clock reading in `tz` at instant `t`. */
-export function toLocal(t: number, tz: string): Local {
+/** The wall-clock reading in `tz` at instant `t`, asked of Intl. Slow: a few microseconds a call. */
+function readClock(t: number, tz: string): Local {
   const out: Record<string, string> = {};
   for (const p of formatter(tz).formatToParts(new Date(t))) out[p.type] = p.value;
   return {
@@ -49,10 +49,32 @@ export function toLocal(t: number, tz: string): Local {
   };
 }
 
+// A zone's offset from UTC only changes at a transition, and every transition in use falls on a quarter
+// hour of UTC (offsets are whole quarter hours, and clocks change on the hour or half hour). So the offset
+// is asked of Intl once per quarter hour and kept; everything else is arithmetic. The matcher reads the
+// clock thousands of times a deal, and this was most of its time.
+const QUARTER = 15 * MIN;
+const offsets = new Map<string, Map<number, number>>();
+
 function offsetAt(t: number, tz: string): number {
-  const l = toLocal(t, tz);
-  const asUtc = Date.UTC(l.y, l.mo - 1, l.d, l.h, l.mi);
-  return asUtc - Math.floor(t / MIN) * MIN;
+  const block = Math.floor(t / QUARTER);
+  let byBlock = offsets.get(tz);
+  if (!byBlock) offsets.set(tz, (byBlock = new Map()));
+  let offset = byBlock.get(block);
+  if (offset === undefined) {
+    const at = block * QUARTER;
+    const l = readClock(at, tz);
+    offset = Date.UTC(l.y, l.mo - 1, l.d, l.h, l.mi) - at;
+    if (byBlock.size > 100_000) byBlock.clear(); // years of quarter hours; never reached in the app
+    byBlock.set(block, offset);
+  }
+  return offset;
+}
+
+/** The wall-clock reading in `tz` at instant `t`. */
+export function toLocal(t: number, tz: string): Local {
+  const u = new Date(Math.floor(t / MIN) * MIN + offsetAt(t, tz));
+  return { y: u.getUTCFullYear(), mo: u.getUTCMonth() + 1, d: u.getUTCDate(), h: u.getUTCHours(), mi: u.getUTCMinutes(), dow: u.getUTCDay() };
 }
 
 /**

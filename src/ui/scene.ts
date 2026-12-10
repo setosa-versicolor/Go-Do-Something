@@ -345,7 +345,15 @@ const GROUND: Record<number, string> = { 1: '#8f8b70', 2: '#8f8b70', 3: '#8e9063
 
 export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: Callbacks, calm: boolean): Diorama {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Resolution follows what the device can keep up with. It starts at the screen's own (up to 2x) and, if frames
+  // keep coming slowly, steps down once or twice: a slightly softer model beats a juddering one and a hot phone.
+  // Only when clearly struggling (under about 25 frames a second), so a phone holding itself to 30 is left alone.
+  const fullRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const ratios = [fullRatio, Math.min(fullRatio, 1.5), Math.min(fullRatio, 1)].filter((r, i, all) => all.indexOf(r) === i);
+  let ratioStep = 0;
+  const gaps: number[] = [];
+  let paceFrom = 0;
+  renderer.setPixelRatio(fullRatio);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.25, 220);
   scene.fog = new THREE.Fog('#cfe6f2', 11, 44);
@@ -2328,11 +2336,14 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const white = new THREE.Color('#ffffff');
   const probe = new THREE.Vector3();
 
+  // Keyed on the ratio too: setPixelRatio resizes the canvas itself, which would otherwise look like no change.
+  let sizedFor = '';
   const resize = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
-    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
+    if (sizedFor !== `${w}x${h}@${renderer.getPixelRatio()}`) {
+      sizedFor = `${w}x${h}@${renderer.getPixelRatio()}`;
       renderer.setSize(w, h, false);
       const pr = renderer.getPixelRatio();
       target.setSize(Math.round(w * pr), Math.round(h * pr));
@@ -2350,8 +2361,20 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     raf = requestAnimationFrame(frame);
     // Nothing is drawn while the tab is hidden or the model is scrolled out of view.
     if (document.hidden || !inView) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const gap = now - last;
+    const dt = Math.min(0.05, gap / 1000);
     last = now;
+    // Judge the pace over a few seconds of frames actually drawn, once the first draw's shader compiles are behind
+    // us. (Coming back to the tab or scrolling the model into view restarts the clock, so that gap isn't counted.)
+    if (drawn > 8 && ratioStep < ratios.length - 1) {
+      if (gaps.length === 0) paceFrom = now;
+      gaps.push(gap);
+      if (gaps.length >= 10 && now - paceFrom > 3000) {
+        const median = gaps.sort((a, b) => a - b)[gaps.length >> 1]!;
+        gaps.length = 0;
+        if (median > 40) renderer.setPixelRatio(ratios[++ratioStep]!);
+      }
+    }
     clock += dt;
     resize();
     const ease = calm ? 1 : 1 - Math.exp(-dt * 2.4);
@@ -2892,6 +2915,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (inView) last = performance.now();
   });
   watcher?.observe(canvas);
+  const onVisible = () => { if (!document.hidden) last = performance.now(); };
+  document.addEventListener('visibilitychange', onVisible);
   raf = requestAnimationFrame(frame);
 
   // ------------------------------------------------------------ the handle
@@ -3004,6 +3029,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     dispose() {
       cancelAnimationFrame(raf);
       watcher?.disconnect();
+      document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('touchmove', onTouchMove);
       stopPlow();

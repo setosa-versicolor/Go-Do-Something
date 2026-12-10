@@ -95,6 +95,8 @@ describe('the collector', () => {
     const get = (token?: string) => handle(new Request('https://collector.example/export?since=2026-11-01T00:00Z', { headers: token ? { Authorization: `Bearer ${token}` } : {} }), env, now);
     expect((await get()).status).toBe(401);
     expect((await get('wrong')).status).toBe(401);
+    // Close is not enough: a start of it, the whole of it and more, or one letter off.
+    for (const near of ['secre', 'secrets', 'secreT', 'xsecret']) expect((await get(near)).status).toBe(401);
     const ok = await get('secret');
     expect(ok.status).toBe(200);
     expect((await ok.json()).rows).toEqual([{ hour: '2026-11-16T19:00Z', text: 'date night', heard: 'date|night', lost: 0, picks: null, minutes: null }]);

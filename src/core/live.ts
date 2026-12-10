@@ -5,6 +5,7 @@
 
 import type { LatLng } from './geo';
 import { moonNearFull } from './moon';
+import { fetchJson } from './net';
 import type { Sun } from './sun';
 import { HOUR, MIN, fmtTime } from './time';
 import { conditionsFor, hourAt, skyLook, type Weather } from './weather';
@@ -70,15 +71,7 @@ export function parseKp(json: unknown): Live['kp'] {
 }
 
 export async function fetchLive(at: LatLng): Promise<Live> {
-  const get = async <T>(url: string, parse: (json: unknown) => T | null): Promise<T | null> => {
-    try {
-      const res = await fetch(url);
-      return res.ok ? parse(await res.json()) : null;
-    } catch {
-      return null;
-    }
-  };
-  const [alerts, air, kp] = await Promise.all([get(alertsUrl(at), parseAlerts), get(airUrl(at), parseAir), get(KP_URL, parseKp)]);
+  const [alerts, air, kp] = await Promise.all([fetchJson(alertsUrl(at), parseAlerts), fetchJson(airUrl(at), parseAir), fetchJson(KP_URL, parseKp)]);
   return { alerts, air, kp };
 }
 

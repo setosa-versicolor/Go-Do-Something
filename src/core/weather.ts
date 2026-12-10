@@ -1,6 +1,7 @@
 // Weather from Open-Meteo (free, no key, called straight from the browser).
 
 import type { LatLng } from './geo';
+import { fetchJson } from './net';
 import { HOUR } from './time';
 
 export interface WeatherHour {
@@ -91,13 +92,7 @@ export function parseOpenMeteo(json: unknown, fetchedAt: number): Weather | null
 }
 
 export async function fetchWeather(at: LatLng, now: number): Promise<Weather | null> {
-  try {
-    const res = await fetch(weatherUrl(at));
-    if (!res.ok) return null;
-    return parseOpenMeteo(await res.json(), now);
-  } catch {
-    return null;
-  }
+  return fetchJson(weatherUrl(at), (json) => parseOpenMeteo(json, now));
 }
 
 function skyOf(h: WeatherHour): Sky {
