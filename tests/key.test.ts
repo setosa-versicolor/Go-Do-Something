@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyEvents, lookOf, whenLong, whenShort } from '../src/core/key';
+import { keyEvents, lookOf, sportOf, whenLong, whenShort } from '../src/core/key';
 import { HOUR, MIN } from '../src/core/time';
 import { places } from '../src/cities/madison';
 import type { Option } from '../src/core/types';
@@ -30,6 +30,25 @@ describe('how a thing on today is drawn', () => {
     expect(lookOf(ev('a', 12))).toBe('music');
     expect(lookOf(ev('a', 12, { category: 'talk' }))).toBe('talk');
     expect(lookOf(ev('a', 12, { category: 'trail', setting: 'out' }))).toBe('outdoors');
+  });
+
+  it('knows a game from a show, and which ball it is played with', () => {
+    // The feed files a game under shows, as "Game at" the arena.
+    const hockey = ev('a', 19, { category: 'show', name: "UW Men's Hockey vs. Michigan", what: 'Game at Kohl Center' });
+    expect(lookOf(hockey)).toBe('game');
+    expect(sportOf(hockey)).toBe('hockey');
+    expect(sportOf(ev('a', 19, { category: 'show', name: 'Badgers Basketball', what: 'Game at Kohl Center' }))).toBe('basketball');
+    expect(sportOf(ev('a', 19, { category: 'show', name: 'Forward Madison FC', what: 'Show at Breese Stevens Field' }))).toBe('soccer');
+    // A minor-league team whose listing reads like a show, but starts "vs.".
+    const capitols = ev('a', 19, { category: 'show', name: 'Madison Capitols', what: 'Show at Wings Arena', story: 'vs. Green Bay Gamblers' });
+    expect(lookOf(capitols)).toBe('game');
+    expect(sportOf(capitols)).toBe('other');
+    expect(keyEvents([capitols], thu(13), TZ)[0]).toMatchObject({ look: 'game', sport: 'other' });
+    // Not a game: a DJ night billed as one act "vs." another, or a play.
+    expect(lookOf(ev('a', 21, { category: 'music', name: 'Funk Night', story: 'vs. the world' }))).toBe('music');
+    expect(lookOf(ev('a', 19, { category: 'show', name: 'A Christmas Carol', what: 'Show at Overture Center' }))).toBe('show');
+    expect(sportOf(ev('a', 19, { category: 'show', name: 'A Christmas Carol' }))).toBeNull();
+    expect(keyEvents([ev('carol', 19, { category: 'show' })], thu(13), TZ)[0]!.sport).toBeUndefined();
   });
 });
 

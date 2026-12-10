@@ -4,19 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="You have a free evening. Make the most of it. Three good ideas for Madison, WI, right now." />
+    <meta name="description" content="Things to do in Madison, WI right now: three good ideas picked for the hour, the weather and who’s coming, and today’s fairs, markets, games and shows on a map of the lakes." />
+    <link rel="canonical" href="https://dosomethingmadison.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Do Something Madison" />
+    <meta property="og:url" content="https://dosomethingmadison.com/" />
+    <meta property="og:title" content="Do Something Madison: things to do in Madison, WI, right now" />
+    <meta property="og:description" content="Three good ideas for right now, picked for the hour, the weather and who’s coming, and what’s on today, on a map of the lakes." />
+    <meta property="og:image" content="https://dosomethingmadison.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A model of Madison between Lake Mendota and Lake Monona, with the Capitol in the middle." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Do Something Madison","alternateName":["Do Something","dosomethingmadison.com"],"url":"https://dosomethingmadison.com/","description":"Things to do in Madison, WI right now: three good ideas for the hour, the weather and who’s coming, and what’s on today."}</script>
     <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#121819" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <title>Do Something · Madison</title>
+    <title>Things to Do in Madison, WI Today · Do Something Madison</title>
     <meta name="apple-mobile-web-app-title" content="Do Something" />
     <meta name="application-name" content="Do Something · Madison" />
     <script>
       // Apply a saved theme before first paint.
       try { var t = localStorage.getItem('gds:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+      // The plain page in #app (written by scripts/pages.ts) is for readers without script; with it, the app takes over.
+      document.documentElement.classList.add('js');
     </script>
   </head>
   <body>
@@ -84,6 +98,12 @@
       @keyframes boot-ring { from { transform: scale(1); opacity: 0.75; } to { transform: scale(5); opacity: 0; } }
       @keyframes boot-glint { 0% { stroke-dashoffset: 100; opacity: 0; } 8%, 85% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
       @keyframes boot-say { 0% { opacity: 0; transform: translateY(0.3em); } 4%, 29% { opacity: 1; transform: none; } 33%, 100% { opacity: 0; transform: translateY(-0.2em); } }
+    </style>
+    <style>
+      .js #app > .static, :root:not(.js) #boot { display: none; }
+      .static { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+      .static .today { padding-left: 1.2rem; }
+      .static .today span { margin-right: 0.5rem; }
     </style>
     <div id="app"></div>
     <script type="module" src="/src/ui/main.tsx"></script>

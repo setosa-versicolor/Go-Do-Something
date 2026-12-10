@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dosomethingmadison.com/sitemap.xml

@@ -9,7 +9,9 @@ import { endOfDay, fmtDay, fmtTime, MIN, toLocal } from './time';
 import type { Option } from './types';
 
 /** How a thing is drawn on the map, and the icon beside it in the row. */
-export type Look = 'fair' | 'market' | 'music' | 'show' | 'kids' | 'talk' | 'outdoors' | 'other';
+export type Look = 'fair' | 'market' | 'game' | 'music' | 'show' | 'kids' | 'talk' | 'outdoors' | 'other';
+/** For a game, which ball the map bounces over it. */
+export type Sport = 'hockey' | 'basketball' | 'football' | 'soccer' | 'baseball' | 'volleyball' | 'other';
 
 export interface KeyEvent {
   option: Option;
@@ -17,16 +19,45 @@ export interface KeyEvent {
   start: number;
   end: number;
   look: Look;
+  sport?: Sport;
 }
+
+const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', game: 'Game', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
+const SPORT_WORD: Record<Sport, string> = { hockey: 'Hockey', basketball: 'Basketball', football: 'Football', soccer: 'Soccer', baseball: 'Baseball', volleyball: 'Volleyball', other: 'Game' };
+/** What kind of thing it is, in a word or two: "Market", "Hockey". */
+export const kindWord = (k: Pick<KeyEvent, 'look' | 'sport'>) => (k.sport ? SPORT_WORD[k.sport] : LOOK_WORD[k.look]);
 
 /** A fair or a festival out of doors: what the person who wondered what that street fair was would have wanted to know. */
 const FAIR = /\b(fairs?|festivals?|fest|carnival|parade|block party|street party)\b/i;
 
 const DANCE = /\b(danc\w*|dj|salsa|swing|tango|polka|contra|bachata|milonga|disco)\b/i;
 
+const SPORTS: [Sport, RegExp][] = [
+  ['hockey', /\bhockey\b/i],
+  ['basketball', /\bbasketball\b/i],
+  ['football', /\bfootball\b/i],
+  ['soccer', /\b(soccer|fc)\b/i],
+  ['baseball', /\b(baseball|softball)\b/i],
+  ['volleyball', /\bvolleyball\b/i],
+  ['other', /\b(roller derby|wrestling|lacrosse|rugby|gymnastics|swim meet|track meet)\b/i],
+];
+
+/**
+ * A game is something played, not performed: the feed calls it one ("Game at Kohl Center"), it names a sport, or
+ * it is listed as one side against another ("vs. Green Bay").
+ */
+export function sportOf(o: Option): Sport | null {
+  if (o.category !== 'show') return null;
+  const words = `${o.name} ${o.what} ${o.story}`;
+  const named = SPORTS.find(([, re]) => re.test(words));
+  if (named) return named[0];
+  return /^Game at\b/.test(o.what) || /^vs\.?\s/i.test(o.story) ? 'other' : null;
+}
+
 export function lookOf(o: Option): Look {
   if (o.setting !== 'in' && FAIR.test(`${o.name} ${o.what}`)) return 'fair';
   if (o.category === 'market') return 'market';
+  if (sportOf(o)) return 'game';
   // Balloons only for what is put on for children: "play" also covers dance nights and trivia.
   if (o.kids === 2 && (o.category === 'play' || o.category === 'show')) return 'kids';
   if (o.category === 'music' || (o.category === 'play' && DANCE.test(`${o.name} ${o.what}`))) return 'music';
@@ -37,7 +68,7 @@ export function lookOf(o: Option): Look {
 }
 
 /** How much worth pointing out each kind is, before the particulars. */
-const WEIGHT: Record<Look, number> = { fair: 6, market: 4.5, show: 3.5, kids: 3, outdoors: 3, music: 2.5, talk: 2, other: 1.5 };
+const WEIGHT: Record<Look, number> = { fair: 6, market: 4.5, game: 3.5, show: 3.5, kids: 3, outdoors: 3, music: 2.5, talk: 2, other: 1.5 };
 
 function weight(k: KeyEvent): number {
   const o = k.option;
@@ -46,6 +77,11 @@ function weight(k: KeyEvent): number {
   if (o.oneOff) w += 1; // only today
   if (o.setting !== 'in') w += 1; // the kind of thing you'd see from the street
   return w + (o.gem ?? 0.5) * 2;
+}
+
+function keyed(option: Option, start: number, end: number): KeyEvent {
+  const look = lookOf(option);
+  return look === 'game' ? { option, start, end, look, sport: sportOf(option) ?? 'other' } : { option, start, end, look };
 }
 
 /** No more than this many of one kind while there are other kinds to show. */
@@ -62,11 +98,11 @@ export function keyEvents(options: Option[], now: number, tz: string, max = 8): 
     if (o.when) {
       const { start, end } = o.when;
       const makeable = (o.dropIn ? end - 30 * MIN : start + TUNING.lateGraceMin * MIN) > now;
-      if (makeable && start < until) all.push({ option: o, start, end, look: lookOf(o) });
+      if (makeable && start < until) all.push(keyed(o, start, end));
     } else if (o.category === 'market' && happening(o)) {
       // A market on the list, on one of its days: from when it opens.
       const open = openIntervals(o, now, until, tz).find(([, e]) => e - 30 * MIN > now);
-      if (open) all.push({ option: o, start: open[0], end: open[1], look: lookOf(o) });
+      if (open) all.push(keyed(o, open[0], open[1]));
     }
   }
   const ranked = all.map((k) => ({ k, w: weight(k) })).sort((a, b) => b.w - a.w || a.k.start - b.k.start || a.k.option.id.localeCompare(b.k.option.id));

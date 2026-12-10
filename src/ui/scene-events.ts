@@ -8,13 +8,15 @@
 // one on screen, within a fingertip, so nobody has to hit something small on a map that won't hold still.
 
 import * as THREE from 'three';
-import type { Look } from '../core/key';
+import type { Look, Sport } from '../core/key';
 
 export interface Mark {
   /** Miles east and north of the city center. */
   east: number;
   north: number;
   look: Look;
+  /** For a game: which ball. */
+  sport?: Sport;
   /** The ring on the ground. */
   color: string;
 }
@@ -44,7 +46,7 @@ export interface Marks {
 
 /** Where each toy is, from the ground up, at size 1: a tap is matched to that, not to the empty air above a tent. */
 const EXTENT: Record<Look, [number, number]> = {
-  music: [0.04, 0.55], market: [0, 0.2], fair: [0, 0.42], show: [0.1, 0.48], kids: [0.1, 0.5], talk: [0.2, 0.42], outdoors: [0, 0.45], other: [0.18, 0.42],
+  music: [0.04, 0.55], market: [0, 0.2], game: [0, 0.48], fair: [0, 0.42], show: [0.1, 0.48], kids: [0.1, 0.5], talk: [0.2, 0.42], outdoors: [0, 0.45], other: [0.18, 0.42],
 };
 /** How near a tap must land, in CSS pixels. */
 const REACH_PX = 30;
@@ -165,6 +167,142 @@ function starTexture() {
   });
 }
 
+/** The ball for each sport, and for hockey a puck under crossed sticks; a trophy for anything else played. */
+function ballTexture(sport: Sport) {
+  return texture(128, 128, (x) => {
+    const ball = (fill: string) => {
+      const p = new Path2D();
+      p.arc(64, 64, 50, 0, Math.PI * 2);
+      outlined(x, p, fill);
+    };
+    const seam = (draw: () => void, color = DARK, width = 5) => {
+      x.save();
+      x.beginPath();
+      x.arc(64, 64, 49, 0, Math.PI * 2);
+      x.clip();
+      x.beginPath();
+      draw();
+      x.strokeStyle = color;
+      x.lineWidth = width;
+      x.stroke();
+      x.restore();
+    };
+    if (sport === 'basketball') {
+      ball('#e8762b');
+      seam(() => {
+        x.moveTo(64, 10); x.lineTo(64, 118);
+        x.moveTo(10, 64); x.lineTo(118, 64);
+        x.moveTo(28, 22); x.quadraticCurveTo(52, 64, 28, 106);
+        x.moveTo(100, 22); x.quadraticCurveTo(76, 64, 100, 106);
+      });
+    } else if (sport === 'football') {
+      x.save();
+      x.translate(64, 64);
+      x.rotate(-0.6);
+      const p = new Path2D();
+      p.ellipse(0, 0, 56, 34, 0, 0, Math.PI * 2);
+      outlined(x, p, '#8a4a24');
+      x.strokeStyle = '#ffffff';
+      x.lineWidth = 5;
+      x.beginPath();
+      x.moveTo(-18, 0); x.lineTo(18, 0);
+      for (let i = -12; i <= 12; i += 8) { x.moveTo(i, -6); x.lineTo(i, 6); }
+      x.moveTo(-40, -22); x.quadraticCurveTo(-46, 0, -40, 22);
+      x.moveTo(40, -22); x.quadraticCurveTo(46, 0, 40, 22);
+      x.stroke();
+      x.restore();
+    } else if (sport === 'soccer') {
+      ball('#ffffff');
+      const patch = (cx: number, cy: number, r: number, turn: number) => {
+        x.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = turn + (i * Math.PI * 2) / 5;
+          x[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a));
+        }
+        x.closePath();
+        x.fill();
+      };
+      x.save();
+      x.beginPath();
+      x.arc(64, 64, 49, 0, Math.PI * 2);
+      x.clip();
+      x.fillStyle = DARK;
+      patch(64, 64, 16, -Math.PI / 2);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + Math.PI / 5 + (i * Math.PI * 2) / 5;
+        patch(64 + 48 * Math.cos(a), 64 + 48 * Math.sin(a), 15, a);
+      }
+      x.restore();
+    } else if (sport === 'baseball') {
+      ball('#ffffff');
+      seam(() => {
+        x.moveTo(30, 18); x.quadraticCurveTo(58, 64, 30, 110);
+        x.moveTo(98, 18); x.quadraticCurveTo(70, 64, 98, 110);
+      }, '#d23a3a', 4);
+      seam(() => {
+        for (let t = 0.12; t < 0.9; t += 0.1) {
+          for (const [ax, bx] of [[30, 58], [98, 70]] as const) {
+            const y = 18 + t * 92;
+            const cx = ax + (bx - ax) * 2 * t * (1 - t) * 1.0;
+            x.moveTo(cx - 6, y - 3); x.lineTo(cx + 6, y + 3);
+          }
+        }
+      }, '#d23a3a', 3);
+    } else if (sport === 'volleyball') {
+      ball('#ffffff');
+      x.save();
+      x.beginPath();
+      x.arc(64, 64, 49, 0, Math.PI * 2);
+      x.clip();
+      x.fillStyle = '#ffd23f';
+      x.beginPath(); x.moveTo(64, 64); x.quadraticCurveTo(20, 40, 30, 10); x.lineTo(110, 10); x.quadraticCurveTo(80, 40, 64, 64); x.fill();
+      x.fillStyle = '#3d6fa8';
+      x.beginPath(); x.moveTo(64, 64); x.quadraticCurveTo(110, 70, 118, 118); x.lineTo(60, 120); x.quadraticCurveTo(70, 90, 64, 64); x.fill();
+      x.restore();
+      seam(() => {
+        x.moveTo(64, 64); x.quadraticCurveTo(20, 40, 30, 10);
+        x.moveTo(64, 64); x.quadraticCurveTo(80, 40, 110, 10);
+        x.moveTo(64, 64); x.quadraticCurveTo(110, 70, 118, 118);
+        x.moveTo(64, 64); x.quadraticCurveTo(70, 90, 60, 120);
+        x.moveTo(64, 64); x.quadraticCurveTo(30, 80, 8, 70);
+      }, DARK, 4);
+    } else if (sport === 'hockey') {
+      // Two sticks crossed over a puck.
+      for (const s of [-1, 1]) {
+        const stick = new Path2D();
+        stick.moveTo(64 - s * 44, 12);
+        stick.lineTo(64 + s * 30, 92);
+        stick.lineTo(64 + s * 52, 92);
+        stick.lineTo(64 + s * 52, 104);
+        stick.lineTo(64 + s * 24, 104);
+        stick.lineTo(64 - s * 56, 18);
+        stick.closePath();
+        outlined(x, stick, s < 0 ? '#c8a26a' : '#e9d7b4', 7);
+      }
+      const puck = new Path2D();
+      puck.ellipse(64, 104, 22, 9, 0, 0, Math.PI * 2);
+      puck.rect(42, 96, 44, 8);
+      puck.ellipse(64, 96, 22, 9, 0, 0, Math.PI * 2);
+      outlined(x, puck, '#1d1f24', 6);
+    } else {
+      // A trophy.
+      const cup = new Path2D();
+      cup.moveTo(34, 16); cup.lineTo(94, 16); cup.quadraticCurveTo(94, 70, 64, 76); cup.quadraticCurveTo(34, 70, 34, 16); cup.closePath();
+      cup.rect(58, 74, 12, 20);
+      cup.rect(40, 94, 48, 14);
+      outlined(x, cup, '#f0c33c');
+      x.strokeStyle = DARK;
+      x.lineWidth = 9;
+      x.beginPath(); x.arc(30, 34, 13, Math.PI * 0.45, Math.PI * 1.55); x.stroke();
+      x.beginPath(); x.arc(98, 34, 13, -Math.PI * 0.55, Math.PI * 0.55); x.stroke();
+      x.strokeStyle = '#f0c33c';
+      x.lineWidth = 4;
+      x.beginPath(); x.arc(30, 34, 13, Math.PI * 0.45, Math.PI * 1.55); x.stroke();
+      x.beginPath(); x.arc(98, 34, 13, -Math.PI * 0.55, Math.PI * 0.55); x.stroke();
+    }
+  });
+}
+
 /** Stripes running down from the peak of a tent: the cone's u runs round it. */
 function stripeTexture(color: string) {
   const t = texture(64, 8, (x) => {
@@ -188,6 +326,12 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
   const masks = masksTexture();
   const bubbles = [0, 1, 2].map(bubbleTexture);
   const star = starTexture();
+  const balls = new Map<Sport, THREE.Texture>();
+  const ballFor = (sport: Sport) => {
+    let t = balls.get(sport);
+    if (!t) balls.set(sport, (t = ballTexture(sport)));
+    return t;
+  };
   const stripes = STRIPES.map(stripeTexture);
   const shared = [...notes, masks, ...bubbles, star, ...stripes];
 
@@ -204,7 +348,47 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
     return s;
   };
 
-  const build: Record<Look, (g: THREE.Group, seed: number) => Built['move']> = {
+  const build: Record<Look, (g: THREE.Group, seed: number, mark: Mark) => Built['move']> = {
+    game(g, seed, mark) {
+      // The ball bounces (a puck and sticks rock instead: pucks don't bounce) over a crowd doing the wave.
+      const sport = mark.sport ?? 'other';
+      const ball = sprite(ballFor(sport));
+      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false, fog: false }));
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.022;
+      const colors = [['#c5050c', '#ffffff'], ['#1d3f8f', '#ffd23f'], ['#0b6b3a', '#ffffff']][seed % 3]!;
+      const fans = Array.from({ length: 9 }, (_, i) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 4), toy(colors[i % 2]!));
+        const a = Math.PI * (0.15 + (i / 8) * 0.7);
+        m.position.set(Math.cos(a) * 0.13, 0.017, -Math.sin(a) * 0.09);
+        g.add(m);
+        return { m, a };
+      });
+      g.add(shadow, ball);
+      const bounces = sport !== 'hockey' && sport !== 'other';
+      return (t) => {
+        if (bounces) {
+          // Squash at the bottom, stretch on the way up.
+          const u = calm ? 0.5 : (t * 1.4) % 1;
+          const hop = 4 * u * (1 - u);
+          const squash = calm ? 1 : hop < 0.12 ? 0.8 + hop * 1.6 : 1;
+          ball.position.set(0, 0.11 + hop * 0.26, 0);
+          ball.scale.set(0.2 / squash, 0.2 * squash, 1);
+          ball.material.rotation = calm ? 0 : -t * 2.2;
+          shadow.scale.setScalar(1.2 - hop * 0.6);
+        } else {
+          ball.position.set(0, 0.3 + (calm ? 0 : Math.sin(t * 2) * 0.015), 0);
+          ball.scale.set(0.24, 0.24, 1);
+          ball.material.rotation = calm ? 0 : Math.sin(t * 1.5) * 0.18;
+          shadow.visible = false;
+        }
+        for (const [i, f] of fans.entries()) {
+          // The wave goes round the stands.
+          const lift = calm ? 0 : Math.max(0, Math.sin(t * 3.2 - i * 0.7)) ** 3 * 0.035;
+          f.m.position.y = 0.017 + lift;
+        }
+      };
+    },
     music(g, seed) {
       const flock = Array.from({ length: 5 }, (_, i) => {
         const s = sprite(notes[i % 2]!, NOTE_COLORS[(i + seed) % NOTE_COLORS.length]);
@@ -430,7 +614,7 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
         dot.position.y = 0.021;
         const holder = new THREE.Group();
         holder.scale.setScalar(calm ? 1 : 0.001); // grows in
-        const move = build[m.look](holder, i);
+        const move = build[m.look](holder, i, m);
         g.add(ring, dot, holder);
         scene.add(g);
         return { g, toy: holder, ring, dot, move, seed: i * 1.37, look: m.look };
@@ -492,6 +676,7 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
       ringGeo.dispose();
       dotGeo.dispose();
       for (const t of shared) t.dispose();
+      for (const t of balls.values()) t.dispose();
     },
   };
 }
