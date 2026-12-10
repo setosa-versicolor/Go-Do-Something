@@ -14,7 +14,7 @@ import { edgeDistance } from '../core/geo';
 import type { CityShape, Landmark } from '../core/types';
 import { addLife } from './scene-life';
 import { addMarks } from './scene-events';
-import type { Look as EventLook } from '../core/key';
+import type { Look as EventLook, Sport } from '../core/key';
 import { createRipples, RING_SPEED, type Dab } from './scene-water';
 
 export interface SkyInput {
@@ -76,6 +76,7 @@ export interface Live {
   label: string;
   color: string;
   look: EventLook;
+  sport?: Sport;
 }
 
 export type Pose = 'mood' | 'time' | 'thinking' | 'results' | 'intro';

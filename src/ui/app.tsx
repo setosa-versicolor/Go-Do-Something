@@ -11,7 +11,7 @@ import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
 import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } from '../core/history';
 import { parseIntent, resolveStart } from '../core/intent';
-import { keyEvents, whenLong, whenShort, type KeyEvent, type Look } from '../core/key';
+import { keyEvents, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
 import { match, statusLine, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
 import { DAY, HOUR, MIN, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
@@ -75,7 +75,7 @@ const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<Sky
 };
 const PIN_COLOR: Record<string, string> = { outdoors: '#2fa58a', consume: '#e08a3c', mind: '#8a6fd0', lively: '#e0567a' };
 /** The key events of the day: the ring on the map and the icon in the row share a colour. */
-const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
+const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', game: '#3f9a45', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
 const KEY_SHOWS: [KeyShow, string][] = [['ribbon', 'Show key events'], ['details', 'Show key event details'], ['off', 'Don’t show key events']];
 
 /** The shore under the map, in the header's 1200 × 60 box: three cubic curves, each from where the last one ended. */
@@ -95,7 +95,9 @@ const SHORE_LINE: [number, number][] = SHORE.flatMap(([a, b, c, d], k) =>
   }),
 );
 
-const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
+const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', game: 'Game', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
+const SPORT_WORD: Record<Sport, string> = { hockey: 'Hockey', basketball: 'Basketball', football: 'Football', soccer: 'Soccer', baseball: 'Baseball', volleyball: 'Volleyball', other: 'Game' };
+const kindWord = (k: KeyEvent) => (k.sport ? SPORT_WORD[k.sport] : LOOK_WORD[k.look]);
 
 type Stage = 'mood' | 'time' | 'thinking' | 'results';
 
@@ -548,7 +550,7 @@ export function App() {
   const choose = (id: string) => setOnToday(id === onToday ? null : id);
   const live: Live[] = onMap.map((k) => {
     const label = `${whenShort(k, skyTime, tz)} · ${k.option.name}`;
-    return { ...offsetMiles(city.center, k.option), color: LOOK_COLOR[k.look], look: k.look, label: label.length > 34 ? `${label.slice(0, 33)}…` : label };
+    return { ...offsetMiles(city.center, k.option), color: LOOK_COLOR[k.look], look: k.look, sport: k.sport, label: label.length > 34 ? `${label.slice(0, 33)}…` : label };
   });
   const now = Date.now();
   const checkIn = pendingCheckIn(log, now);
@@ -635,7 +637,7 @@ export function App() {
               {keyShow === 'details' && <div class="pills evs">
                 {key.map((k) => (
                   <button class="ev" style={{ '--c': LOOK_COLOR[k.look] }} aria-pressed={onToday === k.option.id} onClick={() => choose(k.option.id)}>
-                    <LookIcon look={k.look} />
+                    <LookIcon look={k.look} sport={k.sport} />
                     <span class="t">{whenShort(k, now, tz)}</span>
                     <span class="n">{k.option.name}</span>
                     <span class="v">{k.option.venue ?? k.option.hood}</span>
@@ -971,8 +973,20 @@ function Ribbon(props: { events: KeyEvent[]; chosen: string | null; now: number;
 }
 
 /** The icon for a kind of key event, in the row under the map: the same thing the map draws over it. */
-function LookIcon({ look }: { look: Look }) {
+/** What a game is played with, for its icon; a trophy when the sport isn't named. */
+const SPORT_ICON: Record<Sport, ComponentChildren> = {
+  hockey: <><path d="M5 3l9 14h4.5M19 3l-9 14H5.5" /><ellipse class="fill" cx="12" cy="20.4" rx="3.4" ry="1.5" /></>,
+  basketball: <><circle cx="12" cy="12" r="8.75" /><path d="M12 3.25v17.5M3.25 12h17.5M6.4 5.3c2.6 3.6 2.6 9.8 0 13.4M17.6 5.3c-2.6 3.6-2.6 9.8 0 13.4" /></>,
+  football: <><ellipse cx="12" cy="12" rx="9.6" ry="5.6" transform="rotate(-40 12 12)" /><path d="M9.6 13.9l4.8-3.8M10.5 11.7l1.5 1.9M12 10.4l1.5 1.9" /></>,
+  soccer: <><circle cx="12" cy="12" r="8.75" /><path class="fill" d="M12 8.4l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" /><path d="M12 8.4V3.3M15.3 10.8l4.6-1.5M14 14.7l2.8 3.9M10 14.7l-2.8 3.9M8.7 10.8 4.1 9.3" /></>,
+  baseball: <><circle cx="12" cy="12" r="8.75" /><path d="M7.2 4.7c2.4 4.2 2.4 10.4 0 14.6M16.8 4.7c-2.4 4.2-2.4 10.4 0 14.6" /></>,
+  volleyball: <><circle cx="12" cy="12" r="8.75" /><path d="M12 12c0-4 1.9-6.9 5.2-8.2M12 12c-3.4 2-6.9 2.1-9.6.6M12 12c3.4 2 5.2 5 5.3 8" /></>,
+  other: <><path class="fill" d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" /><path d="M12 13v4M8.5 20.5h7M9.5 17.5h5M7 5.5H4.5c0 2.8 1.1 4.4 3 4.8M17 5.5h2.5c0 2.8-1.1 4.4-3 4.8" /></>,
+};
+
+function LookIcon({ look, sport }: { look: Look; sport?: Sport }) {
   const shapes: Record<Look, ComponentChildren> = {
+    game: SPORT_ICON[sport ?? 'other'],
     music: <path class="fill" d="M9.5 18.5a3 3 0 1 1-2-2.83V3h2.2c.4 2.6 5.3 3.6 4.8 8.2-1-1.7-2.9-2.4-5-2.5z" />,
     market: <><path class="fill" d="M2.5 10 12 3.5l9.5 6.5z" /><path d="M5 10v9h14v-9M9.5 19v-5h5v5" /></>,
     fair: <><circle cx="12" cy="10" r="6.5" /><path d="M12 3.5v13M5.5 10h13M7.4 5.4l9.2 9.2M16.6 5.4l-9.2 9.2M8 21.5l4-11.5 4 11.5" /></>,
@@ -995,7 +1009,7 @@ function OnToday(props: { k: KeyEvent; now: number; mode: Mode; origin: LatLng |
   return (
     <article ref={ref} class="ev-card" style={{ '--c': LOOK_COLOR[k.look] }}>
       <button type="button" class="close" aria-label="Close" onClick={props.onClose}>×</button>
-      <p class="kicker"><LookIcon look={k.look} />{LOOK_WORD[k.look]} · {o.hood}</p>
+      <p class="kicker"><LookIcon look={k.look} sport={k.sport} />{kindWord(k)} · {o.hood}</p>
       <h3>{o.name}</h3>
       <p class="when">{whenLong(k, props.now, tz)}</p>
       <p class="what">{o.what}</p>
