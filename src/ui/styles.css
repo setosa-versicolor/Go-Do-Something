@@ -165,6 +165,38 @@ button { cursor: pointer; }
   .tiles { gap: 0.8rem; }
 }
 
+/* ------------------------------------------------------------ on today: the key events, under the map */
+.ontoday { margin-bottom: 0.4rem; }
+.evs { gap: 0.5rem; padding-bottom: 0.3rem; }
+.ev {
+  flex: none; width: 10.5rem; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 0.45rem; align-items: center; align-content: start;
+  text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.55rem 0.7rem 0.6rem;
+  box-shadow: 0 1px 2px rgb(40 30 10 / 0.05); transition: border-color 0.15s, transform 0.15s;
+}
+.ev:active { transform: scale(0.97); }
+.ev .look { grid-row: 1; width: 1.3rem; height: 1.3rem; }
+.ev .t { grid-row: 1; font: 700 0.82rem var(--sans); color: var(--c); }
+.ev .n { grid-column: 1 / -1; margin-top: 0.3rem; font: 600 0.98rem/1.2 var(--serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ev .v { grid-column: 1 / -1; margin-top: 0.15rem; color: var(--muted); font-size: 0.78rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev[aria-pressed='true'] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), var(--shadow); }
+.look { color: var(--c); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.look .fill { fill: currentColor; }
+.look .cut { stroke: none; }
+.look .dots { stroke-width: 2.6; }
+.ev-card { position: relative; background: var(--card); border: 1px solid var(--c); border-radius: 16px; padding: 0.9rem 1rem 1rem; margin: 0.3rem 0 1.2rem; box-shadow: var(--shadow); animation: ev-rise 0.25s ease-out; }
+.ev-card .kicker { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding-right: 2rem; font: 700 0.7rem var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--c); }
+.ev-card .kicker .look { width: 1.1rem; height: 1.1rem; }
+.ev-card h3 { font: 600 1.35rem/1.15 var(--serif); margin: 0.35rem 0 0; text-wrap: balance; }
+.ev-card .when { margin: 0.4rem 0 0; font-weight: 600; color: var(--accent); }
+.ev-card .what { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.92rem; }
+.ev-card .story { margin: 0.6rem 0 0; font-size: 0.92rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ev-card .close { position: absolute; top: 0.45rem; right: 0.5rem; width: 2.4rem; height: 2.4rem; border: 0; background: none; color: var(--muted); font-size: 1.5rem; line-height: 1; border-radius: 50%; }
+.ev-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; margin-top: 0.9rem; }
+.ev-actions .primary { flex: 1 1 100%; }
+.ev-actions button.link[aria-pressed='true'] { font-weight: 700; }
+@keyframes ev-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ev-card { animation: none; } }
+
 /* ------------------------------------------------------------ the rest */
 .checkin, .shared { background: var(--card); border: 1px solid var(--accent); border-radius: 16px; padding: 0.9rem 1rem; margin-bottom: 1.2rem; }
 .checkin p { margin: 0 0 0.6rem; font-family: var(--serif); font-size: 1.05rem; }

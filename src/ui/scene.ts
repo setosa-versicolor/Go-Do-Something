@@ -13,6 +13,8 @@ import { createDrift, createFish, type Drift } from './scene-ice';
 import { edgeDistance } from '../core/geo';
 import type { CityShape, Landmark } from '../core/types';
 import { addLife } from './scene-life';
+import { addMarks } from './scene-events';
+import type { Look as EventLook } from '../core/key';
 import { createRipples, RING_SPEED, type Dab } from './scene-water';
 
 export interface SkyInput {
@@ -66,12 +68,14 @@ export interface Pin {
   minutes?: number;
 }
 
-/** Something on tonight: a searchlight over its venue on the opening scene. */
+/** One of the day's key events: a little scene of its kind over its venue on the opening view. */
 export interface Live {
   east: number;
   north: number;
+  /** Over it while it's chosen. */
   label: string;
   color: string;
+  look: EventLook;
 }
 
 export type Pose = 'mood' | 'time' | 'thinking' | 'results' | 'intro';
@@ -86,6 +90,8 @@ export interface Diorama {
   /** Where the person is starting from, for the routes out to each pick. */
   setHome(home: { east: number; north: number } | null): void;
   setLive(spots: Live[]): void;
+  /** One of the key events was chosen (in the row under the map, or by tapping it): go and look, name it. Null to come back. */
+  chooseLive(index: number | null): void;
   focus(index: number | null): void;
   /** Fly over to a spot (miles east and north of the center) for a few seconds, as tapping a landmark does. */
   visit(east: number, north: number, seconds?: number): void;
@@ -96,6 +102,8 @@ export interface Diorama {
 
 interface Callbacks {
   onPin(index: number): void;
+  /** A key event was tapped on the model. */
+  onLive(index: number): void;
   onBalloon(): void;
   onTouch(): void;
   /** The first frames are on screen: shaders compiled, the town drawn. */
@@ -1989,11 +1997,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     });
   };
 
-  // Tonight: a searchlight over every venue with something on in the next few hours.
-  interface Beam { g: THREE.Group; cone: THREE.Mesh; hit: THREE.Mesh; i: number }
-  let beams: Beam[] = [];
-  const coneGeo = new THREE.CylinderGeometry(0.075, 0.008, 1.7, 10, 1, true);
-  coneGeo.translate(0, 0.85, 0);
+  // The day's key events, each a small scene of its kind.
+  const marks = addMarks(scene, calm);
+  let lives: Live[] = [];
+  let liveChosen: number | null = null;
+  const marksShown = () => pose === 'mood' || pose === 'time' || pose === 'intro';
 
   // ------------------------------------------------------------ camera rig
 
@@ -2168,6 +2176,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     fling.phi = Math.max(-2, Math.min(2, fling.phi));
     down = null;
     if (!wasTap) return;
+    // A key event first: found by how near it is on screen, not by hitting its shape.
+    const live = marksShown() ? marks.pick(e.clientX, e.clientY, canvas, camera) : null;
+    if (live !== null) {
+      cb.onTouch();
+      cb.onLive(live);
+      return;
+    }
     aim(e.clientX, e.clientY);
     const hit = ray.intersectObjects(pinHits, false)[0] ?? ray.intersectObjects(tappable, false)[0];
     if (!hit) return;
@@ -2773,11 +2788,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const youSize = reach() * 0.05;
     youTag.sprite.scale.set(youSize * 5.33, youSize, 1);
 
-    // Searchlights sweep; brighter after dark.
-    for (const b of beams) {
-      b.g.visible = pose === 'mood' || pose === 'time' || pose === 'intro';
-      b.cone.rotation.set(Math.sin(clock * 0.5 + b.i * 1.7) * 0.22, 0, Math.cos(clock * 0.4 + b.i * 2.3) * 0.22);
-      (b.cone.material as THREE.MeshBasicMaterial).opacity = 0.05 + look.glow * 0.24;
+    // The key events: notes rise, wheels turn, balloons bob. They keep their size on screen as the camera moves.
+    marks.tick({ dt, clock, glow: look.glow, camera, size: Math.max(0.9, Math.min(3.6, reach() / 3.6)), shown: marksShown() });
+    if (liveChosen !== null) {
+      const top = marks.top(liveChosen);
+      if (top) nameTag.sprite.position.copy(top);
     }
 
     // Beacons rise, breathe, and the chosen one stands taller.
@@ -2990,27 +3005,27 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       layRoutes();
     },
     setLive(spots) {
-      for (const b of beams) {
-        scene.remove(b.g);
-        const at = tappable.indexOf(b.hit);
-        if (at >= 0) tappable.splice(at, 1);
+      lives = spots;
+      marks.set(spots);
+      if (liveChosen !== null) {
+        liveChosen = null;
+        visit = null;
+        nameLife = Math.min(nameLife, 0.4);
       }
-      beams = spots.map((s, i) => {
-        const g = new THREE.Group();
-        g.position.set(s.east, 0, -s.north);
-        const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(s.color).lerp(new THREE.Color('#fff2cc'), 0.55), transparent: true, opacity: 0.1, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-        const lamp = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: s.color, fog: false }));
-        lamp.scale.setScalar(0.45);
-        lamp.position.y = 0.03;
-        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), unseen());
-        hit.position.y = 0.35;
-        hit.userData.tap = () => say(s.label, new THREE.Vector3(s.east, 1.0, -s.north));
-        g.add(cone, lamp, hit);
-        g.visible = pose === 'mood' || pose === 'time' || pose === 'intro';
-        tappable.push(hit);
-        scene.add(g);
-        return { g, cone, hit, i };
-      });
+    },
+    chooseLive(index) {
+      const s = index === null ? undefined : lives[index];
+      marks.choose(s ? index : null);
+      if (s) {
+        liveChosen = index;
+        visit = { x: s.east, z: -s.north, until: Infinity };
+        say(s.label, marks.top(index!) ?? new THREE.Vector3(s.east, 0.6, -s.north));
+        nameLife = Infinity;
+      } else if (liveChosen !== null) {
+        liveChosen = null;
+        visit = null;
+        nameLife = Math.min(nameLife, 0.4);
+      }
     },
     visit(east, north, seconds = 6.5) {
       visit = { x: east, z: -north, until: clock + seconds };
@@ -3028,6 +3043,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     },
     dispose() {
       cancelAnimationFrame(raf);
+      marks.dispose();
       watcher?.disconnect();
       document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('pointerdown', onDown);
