@@ -239,8 +239,52 @@ export function App() {
     }
   };
 
+  // Each step is an entry in the browser's history, so the phone's back gesture steps back through them instead of
+  // leaving the app. The address doesn't change: a step is only worth coming back to during this visit.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const dealing = useRef(0); // which deal is in progress; going back abandons it
+  const go = (next: Stage) => {
+    setStage(next);
+    if (history.state?.gds !== next) history.pushState({ gds: next }, '');
+  };
+  useEffect(() => {
+    history.replaceState({ gds: 'mood' }, '');
+    const onPop = (e: PopStateEvent) => {
+      dealing.current++;
+      setSheet(false);
+      setVibeOpen(false);
+      const want = (e.state as { gds?: Stage } | null)?.gds ?? 'mood';
+      setStage(want === 'results' && !viewRef.current ? 'mood' : want === 'thinking' ? 'mood' : want);
+    };
+    // A shared link opened in a tab where the app is already running.
+    const onHash = () => {
+      const id = /^#\/p\/(.+)$/.exec(location.hash)?.[1];
+      if (!id) return;
+      history.replaceState({ gds: 'mood' }, '');
+      setShared(id);
+      setStage('mood');
+      window.scrollTo(0, 0);
+    };
+    addEventListener('popstate', onPop);
+    addEventListener('hashchange', onHash);
+    return () => {
+      removeEventListener('popstate', onPop);
+      removeEventListener('hashchange', onHash);
+    };
+  }, []);
+
+  // When the step changes, the button that was pressed is gone. Put focus on the new step's heading, so a keyboard
+  // or screen reader carries on from there instead of from the top of the page.
+  const firstStage = useRef(true);
+  useEffect(() => {
+    if (firstStage.current) return void (firstStage.current = false);
+    document.querySelector<HTMLElement>('.sky-inner h1')?.focus({ preventScroll: true });
+  }, [stage]);
+
   /** The beat between asking and the reveal: real work, kept short. */
   const reveal = async (q: { mood: string; text: string; duration: number; shuffles: number }) => {
+    const deal = ++dealing.current;
     setStage('thinking');
     setLine(0);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -248,8 +292,9 @@ export function App() {
     const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
     await Promise.all([pause(calm ? 200 : 1700), Promise.race([loaded.current, pause(2500)])]);
     clearInterval(ticker);
+    if (deal !== dealing.current) return; // they went back while it was dealing
     ask(q);
-    setStage('results');
+    go('results');
     window.scrollTo(0, 0);
   };
 
@@ -259,7 +304,7 @@ export function App() {
     setMoodLabel(label);
     setNowOpen(false);
     setText('');
-    setStage('time');
+    go('time');
   };
 
   const submitText = (e: Event) => {
@@ -270,7 +315,7 @@ export function App() {
     setText(typed);
     // If they already said how long, don't ask again.
     if (parseIntent(typed).durationMin) reveal({ mood: '', text: typed, duration, shuffles });
-    else setStage('time');
+    else go('time');
   };
 
   const chooseDuration = (minutes: number) => {
@@ -328,7 +373,7 @@ export function App() {
   };
 
   const memory = useMemo(() => summarize(log, view?.options ?? places, Date.now()), [log, view]);
-  const byId = (id: string) => (view?.options ?? places).find((o) => o.id === id) ?? nearby.current.find((o) => o.id === id);
+  const byId = (id: string) => (view?.options ?? places).find((o) => o.id === id) ?? events.current.find((o) => o.id === id) ?? nearby.current.find((o) => o.id === id);
 
   const toggleSave = (id: string) => {
     if (memory.saved.includes(id)) return record(id, 'unsave');
@@ -478,7 +523,7 @@ export function App() {
         <div class="orb" aria-hidden="true" style={{ left: `${10 + 80 * sky.progress}%`, top: `${62 - Math.sin(Math.PI * sky.progress) * 44}%` }} />
         <div class="sky-inner">
           <p class="brand">
-            <button class="plain" onClick={() => setStage('mood')} aria-label={`Do Something, ${city.name}: start over`}>Do Something · {city.name}</button>
+            <button class="plain" onClick={() => go('mood')} aria-label={`Do Something, ${city.name}: start over`}>Do Something · {city.name}</button>
             {head ? (
               <button type="button" class={`moment ${head.tone}${nowSeen ? ' seen' : ''}`} aria-expanded={nowOpen} aria-controls="now-panel"
                 onClick={() => { setNowOpen(!nowOpen); setNowSeen(true); }}>
@@ -500,11 +545,11 @@ export function App() {
             </div>
           )}
           {stage === 'mood' && !intro && <button type="button" class="help" onClick={() => setIntro(true)} aria-label="How this works">?</button>}
-          {stage === 'mood' && <h1>You have a free {part}.<em>Make the most of it.</em></h1>}
-          {stage === 'time' && <h1>How long have you got?</h1>}
-          {stage === 'thinking' && <h1 class="pulse" aria-live="polite">{THINKING[line]}</h1>}
+          {stage === 'mood' && <h1 tabIndex={-1}>You have a free {part}.<em>Make the most of it.</em></h1>}
+          {stage === 'time' && <h1 tabIndex={-1}>How long have you got?</h1>}
+          {stage === 'thinking' && <h1 tabIndex={-1} class="pulse" aria-live="polite">{THINKING[line]}</h1>}
           {results && r && (
-            <h1>
+            <h1 tabIndex={-1}>
               {r.picks.length === 0 ? (/Stay in\./.test(r.note ?? '') ? 'Not just now.' : /^Nothing close/.test(r.note ?? '') ? 'Nothing close enough.' : /Nothing on /.test(r.note ?? '') ? 'Nothing on just then.' : 'Nothing honest to offer.') : `${COUNT[r.picks.length]} for your ${partOfDay(toLocal(view.req.start, tz).h)}.`}
               <em>{view.label}</em>
             </h1>
@@ -528,7 +573,8 @@ export function App() {
               </div>
             </section>
           )}
-          {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} onClose={() => { history.replaceState(null, '', location.pathname + location.search); setShared(null); }} />}
+          {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(shared))} onSave={() => toggleSave(decodeURIComponent(shared))}
+            onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); }} />}
           <h2 class="q">Who's coming? <span>optional</span></h2>
           <div class="pills" role="group" aria-label="Who's coming">
             {COMPANY.map(([label]) => (
@@ -599,7 +645,7 @@ export function App() {
               </button>
             ))}
           </div>
-          <p class="back"><button class="link" onClick={() => setStage('mood')}>← Back</button></p>
+          <p class="back"><button class="link" onClick={() => (history.state?.gds === 'time' ? history.back() : go('mood'))}>← Back</button></p>
         </main>
       )}
 
@@ -624,7 +670,7 @@ export function App() {
           {r.picks.length > 1 && <p class="hint">Swipe for the others</p>}
           <p class="after">
             {r.picks.length > 0 && <button class="ghost" onClick={again}>Deal three more</button>}
-            <button class="ghost" onClick={() => setStage('mood')}>Start over</button>
+            <button class="ghost" onClick={() => go('mood')}>Start over</button>
           </p>
           {debug && <Debug result={r} />}
         </main>
@@ -652,13 +698,19 @@ export function App() {
           <ul class="list">
             {memory.saved.map((id) => {
               const o = byId(id);
+              // An event that has been and gone still holds its place on the list until it's let go.
               return o ? (
                 <li>
                   <div><strong>{o.name}</strong><span>{o.what}</span></div>
-                  <a class="link" href={directionsUrl(o.name, city.label, mode, origin ?? undefined)} target="_blank" rel="noopener" onClick={() => record(id, 'go')}>Directions</a>
+                  <a class="link" href={directionsUrl(o.venue ?? o.name, city.label, mode, origin ?? undefined)} target="_blank" rel="noopener" onClick={() => record(id, 'go')}>Directions</a>
                   <button class="link" onClick={() => record(id, 'unsave')}>Remove</button>
                 </li>
-              ) : null;
+              ) : (
+                <li>
+                  <div><strong>No longer on</strong><span>Something you saved has ended or left the list.</span></div>
+                  <button class="link" onClick={() => record(id, 'unsave')}>Remove</button>
+                </li>
+              );
             })}
           </ul>
           <h2>Where you've been</h2>
@@ -793,7 +845,7 @@ function Card(props: {
 }
 
 /** A suggestion a friend sent. Judged by the same matcher, for right now. */
-function Shared(props: { id: string; options: Option[]; weather: Weather | null; mode: Mode; onClose: () => void }) {
+function Shared(props: { id: string; options: Option[]; weather: Weather | null; mode: Mode; saved: boolean; onSave: () => void; onClose: () => void }) {
   const o = props.options.find((x) => x.id === decodeURIComponent(props.id));
   const now = Date.now();
   if (!o) {
@@ -812,6 +864,7 @@ function Shared(props: { id: string; options: Option[]; weather: Weather | null;
       {o.nudge && <p class="nudge"><span>Do this</span>{o.nudge}</p>}
       <div class="actions">
         <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode)} target="_blank" rel="noopener">Directions</a>
+        <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? 'Saved' : 'Save'}</button>
         <button onClick={props.onClose}>Close</button>
       </div>
     </section>
