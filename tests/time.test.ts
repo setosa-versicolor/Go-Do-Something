@@ -14,8 +14,11 @@ describe('city time, regardless of where the code runs', () => {
     // toLocal keeps each zone's offset per quarter hour rather than asking Intl every time. Check it against Intl
     // directly: every minute either side of each DST change in the city, and a sweep of a year in zones with odd
     // offsets (India's half hour, Nepal's three quarters, Chatham's quarter-hour DST, Lord Howe's half-hour DST).
+    // One formatter per zone: making one is the slow part, and this sweep reads tens of thousands of times.
+    const formats = new Map<string, Intl.DateTimeFormat>();
     const read = (t: number, tz: string) => {
-      const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short' });
+      let f = formats.get(tz);
+      if (!f) formats.set(tz, (f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short' })));
       const p = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
       return { y: Number(p.year), mo: Number(p.month), d: Number(p.day), h: Number(p.hour) % 24, mi: Number(p.minute), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday!) };
     };
