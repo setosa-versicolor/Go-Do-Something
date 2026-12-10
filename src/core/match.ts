@@ -13,7 +13,7 @@ import type { Memory } from './history';
 import { inSeason, inSeasonAt, openIntervals, parseHours } from './hours';
 import type { Intent } from './intent';
 import { sunFor, type Sun } from './sun';
-import { DAY, HOUR, MIN, fmtTime, toLocal } from './time';
+import { DAY, HOUR, MIN, endOfDay, fmtTime, toLocal } from './time';
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -29,6 +29,12 @@ export interface Request {
   now: number;
   start: number;
   durationMin: number;
+  /**
+   * "Any time today": the outing may begin at any point from `start` until this instant, so each option is timed
+   * to when it's on (the 7 pm gig, the bar that opens at four) rather than to `start`. `durationMin` is then how
+   * long the outing lasts, not a window that opens now.
+   */
+  latest?: number;
   origin: LatLng;
   mode: Mode;
   intent: Intent;
@@ -127,6 +133,8 @@ export const TUNING = {
 };
 
 const W = TUNING.weight;
+/** Inches on the ground before anything that needs snow is worth the trip. */
+const SLEDDING_SNOW_IN = 3;
 
 // ---------------------------------------------------------------- stage 1: assess
 
@@ -190,9 +198,11 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
     return reject(id, 'far', `${travelMin} min each way is too much of your time`);
   }
 
-  const arrive = req.start + travelMin * MIN;
-  const leaveBy = req.start + req.durationMin * MIN - travelMin * MIN;
   const [minStay, idealStay] = opt.minutes;
+  const start = req.latest ? leaveFor(opt, req, travelMin, minStay, tz) : req.start;
+  if (start > (req.latest ?? Infinity)) return reject(id, 'late', 'not on until after that');
+  const arrive = start + travelMin * MIN;
+  const leaveBy = start + req.durationMin * MIN - travelMin * MIN;
   let begin: number;
   let until: number;
 
@@ -201,7 +211,7 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
     begin = opt.when.start;
     until = opt.when.end;
     if (begin < arrive - TUNING.lateGraceMin * MIN) return reject(id, 'missed', "you'd miss the start");
-    if (begin > req.start + (req.durationMin * MIN) / 2) return reject(id, 'late', 'starts too late for your window');
+    if (begin > start + (req.durationMin * MIN) / 2) return reject(id, 'late', 'starts after the time you have');
     if (until > leaveBy + TUNING.overrunMin * MIN) return reject(id, 'short', 'runs longer than you have');
   } else {
     if (!inSeasonAt(opt, arrive, tz)) return reject(id, 'season', 'out of season');
@@ -230,7 +240,7 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   if (opt.needs?.includes('snow')) {
     // We only send someone sledding if we can see snow on the ground.
     if (!conditions.known) return reject(id, 'unconfirmed', "can't confirm there's snow");
-    if (conditions.snowIn < 3) return reject(id, 'weather', 'not enough snow');
+    if (conditions.snowIn < SLEDDING_SNOW_IN) return reject(id, 'weather', 'not enough snow');
   }
   if (conditions.known) {
     if (opt.setting === 'out') {
@@ -379,6 +389,22 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
     waits: begin > arrive + MIN, score, parts, conditions, moments, moodFit,
     ...(stretch ? { stretch } : {}),
   };
+}
+
+/**
+ * With any time until `req.latest` on offer, when to set out for this option: in time for a show's start, with a
+ * few minutes in hand, or as soon as it's open for long enough to be worth going. Never before `req.start`. If it
+ * isn't on at all in that time, `req.start`, and the usual checks say why.
+ */
+function leaveFor(opt: Option, req: Request, travelMin: number, minStay: number, tz: string): number {
+  const travel = travelMin * MIN;
+  if (opt.when && !opt.dropIn) return Math.max(req.start, opt.when.start - travel - 15 * MIN);
+  const from = req.start + travel;
+  for (const [open, close] of openIntervals(opt, from, req.latest! + travel, tz)) {
+    const there = Math.max(open, from);
+    if (close - there >= minStay * MIN && inSeasonAt(opt, there, tz)) return Math.max(req.start, there - travel);
+  }
+  return req.start;
 }
 
 // ---------------------------------------------------------------- stage 3: choose
@@ -616,9 +642,43 @@ const GATE_WORDS: Record<Gate, string> = {
   dismissed: 'you passed on', disliked: "you didn't love", today: "aren't on that day", mood: "don't match what you asked for",
   kids: "aren't for kids", price: "aren't cheap", inside: 'are outdoors', far: 'are too far for the time you have',
   season: 'are out of season', closed: 'are closed then', short: "wouldn't leave you enough time",
-  missed: 'have already started', late: 'start too late', dark: 'need daylight', weather: "don't suit the weather",
+  missed: 'have already started', late: 'start after the time you have', dark: 'need daylight', weather: "don't suit the weather",
   unconfirmed: "can't be confirmed",
 };
+
+/** What a kind of place is called, in the plural, at the start of a sentence. */
+const KIND_WORDS: Record<Category, string> = {
+  park: 'Parks', trail: 'Trails', water: 'The beaches and boat rentals', garden: 'Gardens', view: 'Lookouts',
+  cafe: 'Cafes', bar: 'Bars', food: 'Places to eat', treat: 'Sweet shops',
+  museum: 'Museums', bookstore: 'Bookstores', library: 'Libraries', talk: 'Talks', oddity: 'Oddities',
+  music: 'Gigs', show: 'Shows', market: 'Markets', play: 'Places to play',
+};
+
+/**
+ * They named the thing ("coffee", "swimming", "sledding") and none of it can be done just then, so the picks
+ * are the nearest fits instead. Say so, and say why, rather than let a park pass for a sledding hill.
+ */
+function missedFor(picks: Candidate[], rejected: Rejection[], req: Request, world: World, conditions: Conditions): string | null {
+  const { intent } = req;
+  if (picks.length === 0 || intent.today) return null;
+  const why = (ids: Set<string>) => {
+    const counts = new Map<Gate, number>();
+    for (const r of rejected) if (ids.has(r.id) && r.gate !== 'dismissed' && r.gate !== 'disliked') counts.set(r.gate, (counts.get(r.gate) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  // Asked of the sky, not of the picks: a park that is also a sledding hill is still only a park without snow.
+  if (intent.snow && !conditions.known) return "I can't see the forecast just now, so I can't promise there's snow on the ground. Here's what else fits.";
+  if (intent.snow && conditions.snowIn < SLEDDING_SNOW_IN) return "There isn't enough snow on the ground for that, so here's what else fits.";
+  const named = intent.kinds;
+  const fits = (o: Option) => named.includes(o.category) || (o.kind === 'event' && named.some((k) => GROUP[k] === GROUP[o.category]));
+  if (named.length === 0 || picks.some((p) => fits(p.option))) return null;
+  const gate = why(new Set(world.options.filter((o) => named.includes(o.category)).map((o) => o.id)));
+  return gate ? `${KIND_WORDS[named[0]!]} ${GATE_WORDS[gate]}, so here's what else fits.` : null;
+}
+
+/** "are closed then" for one: "is closed then". */
+const singular = (words: string) =>
+  words.replace(/^(are|aren't|don't|have|start|need)\b/, (w) => ({ are: 'is', "aren't": "isn't", "don't": "doesn't", have: 'has', start: 'starts', need: 'needs' })[w]!);
 
 function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world: World): string | null {
   const { intent } = req;
@@ -626,12 +686,16 @@ function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world:
   if (picks.length >= 3) return lost || null;
   // Things that simply aren't what was asked for are not a reason; only count those when nothing else explains it.
   // Nor are the ordinary places a "what's on" request never meant.
-  const relevant = rejected.filter((r) => r.gate !== 'dismissed' && r.gate !== 'mood' && r.gate !== 'today');
-  const counted = relevant.length ? relevant : rejected.filter((r) => r.gate !== 'dismissed' && r.gate !== 'today');
+  // Only what is on that day counts: a gig next week is not why nothing is on this afternoon.
+  const dayEnd = endOfDay(Math.max(req.latest ?? 0, req.start + req.durationMin * MIN), world.city.tz);
+  const thatDay = new Set(world.options.filter((o) => !o.when || o.when.start < dayEnd).map((o) => o.id));
+  const onDay = rejected.filter((r) => thatDay.has(r.id));
+  const relevant = onDay.filter((r) => r.gate !== 'dismissed' && r.gate !== 'mood' && r.gate !== 'today');
+  const counted = relevant.length ? relevant : onDay.filter((r) => r.gate !== 'dismissed' && r.gate !== 'today');
   const counts = new Map<Gate, number>();
   for (const r of counted) counts.set(r.gate, (counts.get(r.gate) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
-  const because = top.map(([g, n]) => `${n} ${GATE_WORDS[g]}`).join(', and ');
+  const because = top.map(([g, n]) => `${n} ${n === 1 ? singular(GATE_WORDS[g]) : GATE_WORDS[g]}`).join(', and ');
   if (picks.length === 0) {
     if (top[0]?.[0] === 'far') {
       // Say how far we were willing to look, and what the nearest miss was, so the fix is obvious.
@@ -648,7 +712,9 @@ function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world:
     }
     if (intent.today) {
       const known = because ? `Of the events and markets I know about, ${because}.` : "I don't know of an event or a market then.";
-      return `${lost}Nothing on in the time you have. ${known} More time, or a later start, would open things up.`;
+      return req.latest
+        ? `${lost}Nothing on for the rest of the day. ${known}`
+        : `${lost}Nothing on in the time you have. ${known} More time, or "any time today", would open things up.`;
     }
     const tip = top[0]?.[0] === 'mood' ? 'Try fewer words, or just ask for a surprise.' : 'A different start time would open things up.';
     return `${lost}Nothing honest to suggest for that. Of the places I know, ${because || 'none fit'}. ${tip}`;
@@ -662,7 +728,7 @@ function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world:
 /** What to say above the picks when a warning or the air shaped them. */
 function alertFor(req: Request, world: World): string | null {
   const from = req.start;
-  const to = req.start + req.durationMin * MIN;
+  const to = (req.latest ?? req.start) + req.durationMin * MIN;
   const warn = warningFor(world.live, from, to);
   if (warn) return `${alertLine(warn.alert, world.city.tz)} Nothing here needs you to be outdoors.`;
   const air = airFor(world.live, from, to);
@@ -723,15 +789,18 @@ export function match(req: Request, world: World): Result {
     .sort((a, b) => Number(Boolean(a.stretch)) - Number(Boolean(b.stretch)));
   const allStretch = picks.length > 0 && picks.every((p) => p.stretch);
   const strip = ({ conditions: _c, moments: _m, moodFit: _f, ...pick }: Candidate): Pick => pick;
+  const missed = missedFor(picks, rejected, req, world, conditions);
+  const note = borrowed
+    ? own === 0
+      ? 'Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.'
+      : `Only ${own === 1 ? 'one' : 'two'} from my own list ${own === 1 ? 'fits' : 'fit'}, so the rest ${borrowed === 1 ? 'comes' : 'come'} from the map: open and nearby, but not vouched for.`
+    : allStretch
+      // Already said, and better, by what was missed.
+      ? missed ? null : `Nothing that is quite what you asked for fits right now, so ${picks.length === 1 ? 'this is' : 'these are'} the nearest I have. Each says where it departs.`
+      : noteFor(picks, rejected, req, world);
   return {
     picks: picks.map(strip),
-    note: borrowed
-      ? own === 0
-        ? 'Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.'
-        : `Only ${own === 1 ? 'one' : 'two'} from my own list ${own === 1 ? 'fits' : 'fit'}, so the rest ${borrowed === 1 ? 'comes' : 'come'} from the map: open and nearby, but not vouched for.`
-      : allStretch
-        ? `Nothing that is quite what you asked for fits right now, so ${picks.length === 1 ? 'this is' : 'these are'} the nearest I have. Each says where it departs.`
-        : noteFor(picks, rejected, req, world),
+    note: [missed, note].filter(Boolean).join(' ') || null,
     alert: alertFor(req, world),
     conditions,
     sun,
@@ -749,7 +818,7 @@ export function statusLine(pick: Pick, now: number, tz: string): string {
   const closes = (pick.until - pick.begin) / MIN > 20 * 60 ? 'all day' : `until ${fmtTime(pick.until, tz)}`;
   if (pick.waits) return cap(`${usually}opens at ${fmtTime(pick.begin, tz)}, ${closes}`);
   const soon = pick.until - pick.begin < 60 * MIN ? ` (${Math.round((pick.until - pick.begin) / MIN)} min after you arrive)` : '';
-  return cap(`${usually}open ${future ? 'then, ' : ''}${closes}${soon}`);
+  return cap(`${usually}open ${future ? `at ${fmtTime(pick.begin, tz)}, ` : ''}${closes}${soon}`);
 }
 
 // ---------------------------------------------------------------- small deterministic helpers

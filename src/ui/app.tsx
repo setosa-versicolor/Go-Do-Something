@@ -13,7 +13,7 @@ import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } f
 import { parseIntent, resolveStart } from '../core/intent';
 import { match, statusLine, TUNING, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
-import { DAY, HOUR, MIN, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
+import { DAY, HOUR, MIN, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
 import { GROUP, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
 import type { Diorama, Live, Pin, Pose, SkyInput } from './scene';
@@ -35,7 +35,13 @@ const BLOCKED = /iPhone|iPad|iPod/.test(navigator.userAgent)
     : 'Location is turned off for this site. Click the icon beside the address, allow Location, then reload.';
 
 const DURATIONS: [number, string, string][] = [[60, 'An hour', 'in and out'], [120, 'Two hours', 'room to linger'], [180, 'Three hours', 'a proper outing'], [300, 'Half the day', 'no rush at all']];
-const STARTS: [string, string][] = [['now', 'now'], ['tonight', 'tonight'], ['tomorrow morning', 'tomorrow morning'], ['saturday morning', 'Saturday morning'], ['pick', 'at a time I pick…']];
+/** What's on, with no time named ("now" is a time): the day is what's meant. */
+function wantsDay(words: string): boolean {
+  const intent = parseIntent(words);
+  return intent.today && !intent.start && !/\bnow\b/i.test(words);
+}
+
+const STARTS: [string, string][] = [['now', 'now'], ['anytime', 'any time today'], ['tonight', 'tonight'], ['tomorrow morning', 'tomorrow morning'], ['saturday morning', 'Saturday morning'], ['pick', 'at a time I pick…']];
 const MODES: [Mode, string][] = [['walk', 'on foot'], ['bike', 'by bike'], ['drive', 'by car']];
 const THINKING = ["Checking what's open…", 'Looking at the sky…', 'Leaving out the obvious…'];
 const COUNT = ['Nothing', 'One', 'Two', 'Three'];
@@ -75,6 +81,8 @@ interface View {
   result: Result;
   options: Option[];
   label: string;
+  /** For a typed request, the phrases the parser understood: shown under the heading, so a miss can be rephrased. */
+  heard?: string[];
 }
 
 export function App() {
@@ -84,6 +92,8 @@ export function App() {
   const [text, setText] = useState('');
   const [duration, setDuration] = useState(120);
   const [startKey, setStartKey] = useState('now');
+  /** "Any time today" was chosen for them (asking what's on), not by them: undone if they ask for something else. */
+  const autoAnytime = useRef(false);
   const [custom, setCustom] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>(loadMode);
   // Where travel is measured from: '' is the city center, 'me' is the device, anything else is a named area.
@@ -217,16 +227,19 @@ export function App() {
     const picked = startKey === 'pick' ? custom : null;
     // Words win over the controls: "tomorrow morning" typed beats "now" selected.
     const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz));
+    // "Any time today": whenever things are on that day, not only from now. Asking what's on, without a time, means that.
+    const anytime = !picked && (intent.anytime || (startKey === 'anytime' && !intent.start) || (startKey === 'now' && wantsDay(q.text)));
+    const latest = anytime ? endOfDay(start, tz) : undefined;
     const options = [...places, ...events.current.filter((e) => e.when!.end > now)];
     const durationMin = intent.durationMin ?? q.duration;
-    const req: Request = { now, start, durationMin, origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles };
+    const req: Request = { now, start, durationMin, ...(latest && latest > start ? { latest } : {}), origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles };
     const w = world(options, now);
     const result = match(req, w);
     // "Local today" asked about tomorrow is still what's on, just not today.
     const tile = intent.today && q.mood && fmtDay(start, now, tz) !== 'today' ? "What's on" : MOODS.find((m) => m[2] === q.mood)?.[0] ?? (q.mood ? moodLabel : null) ?? undefined;
     const hours = durationMin % 60 === 0 ? `${durationMin / 60} hour${durationMin === 60 ? '' : 's'}` : `${durationMin} minutes`;
     setActive(null);
-    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), hours].join(' · ') });
+    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), req.latest && !q.text ? 'any time' : null, hours].filter(Boolean).join(' · '), heard: q.text ? intent.heard : undefined });
     setExcluded([]);
     // What was typed, once per phrase (not again on "deal three more"): the words and what came of them, nothing else.
     if (q.text && said.current !== q.text) {
@@ -239,8 +252,52 @@ export function App() {
     }
   };
 
+  // Each step is an entry in the browser's history, so the phone's back gesture steps back through them instead of
+  // leaving the app. The address doesn't change: a step is only worth coming back to during this visit.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const dealing = useRef(0); // which deal is in progress; going back abandons it
+  const go = (next: Stage) => {
+    setStage(next);
+    if (history.state?.gds !== next) history.pushState({ gds: next }, '');
+  };
+  useEffect(() => {
+    history.replaceState({ gds: 'mood' }, '');
+    const onPop = (e: PopStateEvent) => {
+      dealing.current++;
+      setSheet(false);
+      setVibeOpen(false);
+      const want = (e.state as { gds?: Stage } | null)?.gds ?? 'mood';
+      setStage(want === 'results' && !viewRef.current ? 'mood' : want === 'thinking' ? 'mood' : want);
+    };
+    // A shared link opened in a tab where the app is already running.
+    const onHash = () => {
+      const id = /^#\/p\/(.+)$/.exec(location.hash)?.[1];
+      if (!id) return;
+      history.replaceState({ gds: 'mood' }, '');
+      setShared(id);
+      setStage('mood');
+      window.scrollTo(0, 0);
+    };
+    addEventListener('popstate', onPop);
+    addEventListener('hashchange', onHash);
+    return () => {
+      removeEventListener('popstate', onPop);
+      removeEventListener('hashchange', onHash);
+    };
+  }, []);
+
+  // When the step changes, the button that was pressed is gone. Put focus on the new step's heading, so a keyboard
+  // or screen reader carries on from there instead of from the top of the page.
+  const firstStage = useRef(true);
+  useEffect(() => {
+    if (firstStage.current) return void (firstStage.current = false);
+    document.querySelector<HTMLElement>('.sky-inner h1')?.focus({ preventScroll: true });
+  }, [stage]);
+
   /** The beat between asking and the reveal: real work, kept short. */
   const reveal = async (q: { mood: string; text: string; duration: number; shuffles: number }) => {
+    const deal = ++dealing.current;
     setStage('thinking');
     setLine(0);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -248,18 +305,31 @@ export function App() {
     const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
     await Promise.all([pause(calm ? 200 : 1700), Promise.race([loaded.current, pause(2500)])]);
     clearInterval(ticker);
+    if (deal !== dealing.current) return; // they went back while it was dealing
     ask(q);
-    setStage('results');
+    go('results');
     window.scrollTo(0, 0);
+  };
+
+  /** Asking what's on, with no time named, means the whole day: the start choice moves to "any time today" to say so. */
+  const startFor = (words: string) => {
+    if (wantsDay(words) && startKey === 'now') {
+      setStartKey('anytime');
+      autoAnytime.current = true;
+    } else if (!wantsDay(words) && startKey === 'anytime' && autoAnytime.current) {
+      setStartKey('now');
+      autoAnytime.current = false;
+    }
   };
 
   /** `label` names a choice that isn't a tile (the "right now" banner), for the heading over the picks. */
   const chooseMood = (words: string, label: string | null = null) => {
+    startFor(words);
     setMood(words);
     setMoodLabel(label);
     setNowOpen(false);
     setText('');
-    setStage('time');
+    go('time');
   };
 
   const submitText = (e: Event) => {
@@ -268,9 +338,10 @@ export function App() {
     if (!typed) return;
     setMood('');
     setText(typed);
+    startFor(typed);
     // If they already said how long, don't ask again.
     if (parseIntent(typed).durationMin) reveal({ mood: '', text: typed, duration, shuffles });
-    else setStage('time');
+    else go('time');
   };
 
   const chooseDuration = (minutes: number) => {
@@ -328,7 +399,7 @@ export function App() {
   };
 
   const memory = useMemo(() => summarize(log, view?.options ?? places, Date.now()), [log, view]);
-  const byId = (id: string) => (view?.options ?? places).find((o) => o.id === id) ?? nearby.current.find((o) => o.id === id);
+  const byId = (id: string) => (view?.options ?? places).find((o) => o.id === id) ?? events.current.find((o) => o.id === id) ?? nearby.current.find((o) => o.id === id);
 
   const toggleSave = (id: string) => {
     if (memory.saved.includes(id)) return record(id, 'unsave');
@@ -478,7 +549,7 @@ export function App() {
         <div class="orb" aria-hidden="true" style={{ left: `${10 + 80 * sky.progress}%`, top: `${62 - Math.sin(Math.PI * sky.progress) * 44}%` }} />
         <div class="sky-inner">
           <p class="brand">
-            <button class="plain" onClick={() => setStage('mood')} aria-label={`Do Something, ${city.name}: start over`}>Do Something · {city.name}</button>
+            <button class="plain" onClick={() => go('mood')} aria-label={`Do Something, ${city.name}: start over`}>Do Something · {city.name}</button>
             {head ? (
               <button type="button" class={`moment ${head.tone}${nowSeen ? ' seen' : ''}`} aria-expanded={nowOpen} aria-controls="now-panel"
                 onClick={() => { setNowOpen(!nowOpen); setNowSeen(true); }}>
@@ -500,15 +571,17 @@ export function App() {
             </div>
           )}
           {stage === 'mood' && !intro && <button type="button" class="help" onClick={() => setIntro(true)} aria-label="How this works">?</button>}
-          {stage === 'mood' && <h1>You have a free {part}.<em>Make the most of it.</em></h1>}
-          {stage === 'time' && <h1>How long have you got?</h1>}
-          {stage === 'thinking' && <h1 class="pulse" aria-live="polite">{THINKING[line]}</h1>}
+          {stage === 'mood' && <h1 tabIndex={-1}>You have a free {part}.<em>Make the most of it.</em></h1>}
+          {stage === 'time' && <h1 tabIndex={-1}>How long have you got?</h1>}
+          {stage === 'thinking' && <h1 tabIndex={-1} class="pulse" aria-live="polite">{THINKING[line]}</h1>}
           {results && r && (
-            <h1>
-              {r.picks.length === 0 ? (/Stay in\./.test(r.note ?? '') ? 'Not just now.' : /^Nothing close/.test(r.note ?? '') ? 'Nothing close enough.' : /Nothing on /.test(r.note ?? '') ? 'Nothing on just then.' : 'Nothing honest to offer.') : `${COUNT[r.picks.length]} for your ${partOfDay(toLocal(view.req.start, tz).h)}.`}
+            <h1 tabIndex={-1}>
+              {r.picks.length === 0 ? (/Stay in\./.test(r.note ?? '') ? 'Not just now.' : /^Nothing close/.test(r.note ?? '') ? 'Nothing close enough.' : /Nothing on /.test(r.note ?? '') ? (view.req.latest ? `Nothing on ${fmtDay(view.req.start, view.req.now, tz)}.` : 'Nothing on just then.') : 'Nothing honest to offer.')
+                : view.req.latest ? `${COUNT[r.picks.length]} for ${fmtDay(view.req.start, view.req.now, tz)}.` : `${COUNT[r.picks.length]} for your ${partOfDay(toLocal(view.req.start, tz).h)}.`}
               <em>{view.label}</em>
             </h1>
           )}
+          {results && view.heard && view.heard.length > 0 && <p class="heard">Heard: {view.heard.join(' · ')}</p>}
         </div>
         <svg class="shore" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 34 C 150 6, 300 58, 450 32 S 750 8, 900 34 S 1100 54, 1200 26 V60 H0 Z" />
@@ -528,7 +601,8 @@ export function App() {
               </div>
             </section>
           )}
-          {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} onClose={() => { history.replaceState(null, '', location.pathname + location.search); setShared(null); }} />}
+          {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(shared))} onSave={() => toggleSave(decodeURIComponent(shared))}
+            onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); }} />}
           <h2 class="q">Who's coming? <span>optional</span></h2>
           <div class="pills" role="group" aria-label="Who's coming">
             {COMPANY.map(([label]) => (
@@ -561,7 +635,7 @@ export function App() {
           <h2 class="q">The details <span>change any of them</span></h2>
           <p class="sentence">
             Starting{' '}
-            <select aria-label="Starting when" value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
+            <select aria-label="Starting when" value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); autoAnytime.current = false; if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
               {STARTS.map(([v, l]) => <option value={v}>{l}</option>)}
             </select>
             , getting there{' '}
@@ -599,7 +673,7 @@ export function App() {
               </button>
             ))}
           </div>
-          <p class="back"><button class="link" onClick={() => setStage('mood')}>← Back</button></p>
+          <p class="back"><button class="link" onClick={() => (history.state?.gds === 'time' ? history.back() : go('mood'))}>← Back</button></p>
         </main>
       )}
 
@@ -624,7 +698,7 @@ export function App() {
           {r.picks.length > 1 && <p class="hint">Swipe for the others</p>}
           <p class="after">
             {r.picks.length > 0 && <button class="ghost" onClick={again}>Deal three more</button>}
-            <button class="ghost" onClick={() => setStage('mood')}>Start over</button>
+            <button class="ghost" onClick={() => go('mood')}>Start over</button>
           </p>
           {debug && <Debug result={r} />}
         </main>
@@ -652,13 +726,19 @@ export function App() {
           <ul class="list">
             {memory.saved.map((id) => {
               const o = byId(id);
+              // An event that has been and gone still holds its place on the list until it's let go.
               return o ? (
                 <li>
                   <div><strong>{o.name}</strong><span>{o.what}</span></div>
-                  <a class="link" href={directionsUrl(o.name, city.label, mode, origin ?? undefined)} target="_blank" rel="noopener" onClick={() => record(id, 'go')}>Directions</a>
+                  <a class="link" href={directionsUrl(o.venue ?? o.name, city.label, mode, origin ?? undefined)} target="_blank" rel="noopener" onClick={() => record(id, 'go')}>Directions</a>
                   <button class="link" onClick={() => record(id, 'unsave')}>Remove</button>
                 </li>
-              ) : null;
+              ) : (
+                <li>
+                  <div><strong>No longer on</strong><span>Something you saved has ended or left the list.</span></div>
+                  <button class="link" onClick={() => record(id, 'unsave')}>Remove</button>
+                </li>
+              );
             })}
           </ul>
           <h2>Where you've been</h2>
@@ -793,7 +873,7 @@ function Card(props: {
 }
 
 /** A suggestion a friend sent. Judged by the same matcher, for right now. */
-function Shared(props: { id: string; options: Option[]; weather: Weather | null; mode: Mode; onClose: () => void }) {
+function Shared(props: { id: string; options: Option[]; weather: Weather | null; mode: Mode; saved: boolean; onSave: () => void; onClose: () => void }) {
   const o = props.options.find((x) => x.id === decodeURIComponent(props.id));
   const now = Date.now();
   if (!o) {
@@ -812,6 +892,7 @@ function Shared(props: { id: string; options: Option[]; weather: Weather | null;
       {o.nudge && <p class="nudge"><span>Do this</span>{o.nudge}</p>}
       <div class="actions">
         <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode)} target="_blank" rel="noopener">Directions</a>
+        <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? 'Saved' : 'Save'}</button>
         <button onClick={props.onClose}>Close</button>
       </div>
     </section>

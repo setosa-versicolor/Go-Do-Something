@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseIntent } from '../src/core/intent';
-import { happening, match } from '../src/core/match';
+import { happening, match, statusLine } from '../src/core/match';
 import { loadNearby } from '../src/core/nearby';
 import { MIN } from '../src/core/time';
 import { places } from '../src/cities/madison';
-import { at, option, request, world } from './helpers';
+import { at, option, request, TZ, world } from './helpers';
 
 // "Local today": only what is specifically on that day. Dated events, and
 // markets while they are open. Everything else on the list is always there.
@@ -89,10 +89,10 @@ describe('matching "local today"', () => {
     const late = match(request(wed6, 'local today', { durationMin: 60 }), world({ options: [...places, show('gig', 21)], fallback: map }));
     expect(late.picks).toEqual([]);
     expect(late.note).toMatch(/^Nothing on in the time you have\./);
-    expect(late.note).toMatch(/More time, or a later start/);
+    expect(late.note).toMatch(/More time, or "any time today"/);
     expect(late.note).not.toMatch(/aren't on that day/);
     const none = match(request(wed6, 'local today'), world({ options: [option({ id: 'cafe' })] }));
-    expect(none.note).toBe("Nothing on in the time you have. I don't know of an event or a market then. More time, or a later start, would open things up.");
+    expect(none.note).toBe(`Nothing on in the time you have. I don't know of an event or a market then. More time, or "any time today", would open things up.`);
   });
 
   it('changes nothing for an ordinary request', () => {
@@ -102,6 +102,37 @@ describe('matching "local today"', () => {
       expect(r.picks, say).toHaveLength(3);
       expect(r.picks.some((p) => !happening(p.option)), say).toBe(true);
     }
+  });
+});
+
+describe('"any time today"', () => {
+  // What the person saw: early afternoon, three hours, and everything on tonight ruled out as starting too late.
+  const lunch = at(2026, 11, 11, 13, 30);
+  const tonight = at(2026, 11, 12, 0);
+  const anyTime = (say: string, over = {}) => request(lunch, say, { durationMin: 180, latest: tonight, ...over });
+  const show = (id: string, h: number) =>
+    option({ id, kind: 'event', category: 'music', dropIn: false, rules: undefined, minutes: [60, 120], moods: { lively: 1 }, venue: `${id} hall`, lat: 43.0747 + h * 0.0004, when: { start: at(2026, 11, 11, h), end: at(2026, 11, 11, h) + 120 * MIN } });
+
+  it('finds what is on this evening, timed to when it starts', () => {
+    const options = [...places, show('jam', 17), show('gig', 19)];
+    expect(match(request(lunch, 'local today', { durationMin: 180 }), world({ options })).picks).toEqual([]);
+    const r = match(anyTime('local today'), world({ options }));
+    expect(ids(r)).toEqual(expect.arrayContaining(['jam', 'gig']));
+    for (const p of r.picks) expect(p.begin, p.option.id).toBe(p.option.when!.start);
+  });
+
+  it('times a place to when it opens, and says when that is', () => {
+    const bar = option({ id: 'bar', category: 'bar', moods: { drink: 1 }, rules: [{ hours: 'daily 16:00-23:00' }] });
+    const r = match(anyTime('drinks'), world({ options: [bar] }));
+    expect(ids(r)).toEqual(['bar']);
+    expect(statusLine(r.picks[0]!, lunch, TZ)).toBe('Open at 4 pm, until 11 pm');
+  });
+
+  it('still leaves out what is past the end of the day, and doesn\'t count it as a reason', () => {
+    const r = match(anyTime('local today'), world({ options: [...places, show('next-week', 19 + 24 * 7)] }));
+    expect(r.picks).toEqual([]);
+    // The markets on the list are counted (one is shut on Wednesdays, one out of season); next week's show is not.
+    expect(r.note).toBe('Nothing on for the rest of the day. Of the events and markets I know about, 1 is closed then, and 1 is out of season.');
   });
 });
 

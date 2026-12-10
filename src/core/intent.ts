@@ -30,6 +30,10 @@ export interface Intent {
   surprise: boolean;
   /** Only what is specifically on that day: dated events and markets. A wall, unlike moods. */
   today: boolean;
+  /** Asked for something that needs snow on the ground (sledding, skiing). Said out loud when there isn't any. */
+  snow: boolean;
+  /** "Any time today", "later today": the outing can be whenever things are on that day, not only from now. */
+  anytime: boolean;
   /** A vibe id from vibes.ts. A lean, never a wall. */
   vibe?: string;
   durationMin?: number;
@@ -44,33 +48,42 @@ interface Entry {
   re: RegExp;
   moods?: Partial<Record<Mood, number>>;
   kinds?: Category[];
-  flag?: 'withKids' | 'cheap' | 'inside' | 'outside' | 'surprise' | 'today';
+  flag?: 'withKids' | 'cheap' | 'inside' | 'outside' | 'surprise' | 'today' | 'snow';
 }
 
 // Order doesn't matter; every entry is tried. Keep phrases human, not clever.
 const LEXICON: Entry[] = [
   { re: /\b(think|clear my head|quiet|alone|solo|by myself|peace|calm|reflect|decompress|read(ing)?|journal|write|writing|sad|stressed|overwhelmed|restless)\b/, moods: { think: 1 } },
   { re: /\b(date|romantic|anniversary|girlfriend|boyfriend|wife|husband|partner|impress)\b/, moods: { date: 1 } },
-  { re: /\b(kids?|child(ren)?|toddlers?|family|son|daughter|nephew|niece|little ones?)\b/, moods: { kids: 1 }, flag: 'withKids' },
+  { re: /\b(kids?|child(ren)?|toddlers?|teens?|teenagers?|family|son|daughter|nephew|niece|little ones?)\b/, moods: { kids: 1 }, flag: 'withKids' },
   { re: /\b(visit(ing|or|ors)?|in town|out[- ]of[- ]town(ers?)?|guests?|parents|show (them|him|her) (around|madison)|tourist|first time)\b/, moods: { showoff: 1 } },
-  { re: /\b(burn (off )?energy|walk|hike|run|bike|ride|paddle|kayak|swim|exercise|active|move|stretch my legs|sled(ding)?|ski)\b/, moods: { move: 1 } },
-  { re: /\b(hungry|eat|food|lunch|dinner|breakfast|brunch|bite|snack|starving)\b/, moods: { eat: 1 }, kinds: ['food', 'market'] },
-  { re: /\b(drinks?|beer|cocktails?|bar|wine|pint|nightcap|brewery|nightcap)\b/, moods: { drink: 1 }, kinds: ['bar'] },
+  // Every way of saying it: "hike", "hikes", "hiking". (The words are matched whole, so each form must be listed.)
+  { re: /\b(burn (off )?energy|walk(s|ing)?|hik(e|es|ing)|run(s|ning)?|jog(ging)?|bik(e|es|ing)|cycl(e|ing)|ride|paddl(e|ing)|paddleboard(ing)?|kayak(s|ing)?|canoe(s|ing)?|swim(ming)?|exercise|active|move|stretch my legs|sled(s|ding)?|ski(s|ing)?|snowshoe(s|ing)?)\b/, moods: { move: 1 } },
+  { re: /\b(sled(s|ding)?|ski(s|ing)?|snowshoe(s|ing)?)\b/, flag: 'snow' },
+  { re: /\b(beach(es)?|swim(ming)?|kayak(s|ing)?|canoe(s|ing)?|paddl(e|ing)|paddleboard(ing)?|on the water)\b/, moods: { nature: 1 }, kinds: ['water'] },
+  { re: /\b(hungry|eat(s|ing)?|food|lunch|dinner|supper|breakfast|brunch|bite|snacks?|starving|pizza|tacos?|burgers?|sushi|ramen|noodles|dumplings|sandwich(es)?|bbq|barbecue|fish fry|(cheese )?curds)\b/, moods: { eat: 1 }, kinds: ['food', 'market'] },
+  { re: /\b(drinks?|drinking|beers?|cocktails?|bars?|wine|pints?|nightcap|brewery|breweries|brewpub|taproom|cider|happy hour)\b/, moods: { drink: 1 }, kinds: ['bar'] },
   { re: /\b(coffee|cafe|café|tea|espresso|caffeine)\b/, moods: { cozy: 0.7, think: 0.5 }, kinds: ['cafe'] },
   { re: /\b(ice cream|dessert|sweet|treat|donuts?|pastry)\b/, moods: { eat: 0.8 }, kinds: ['treat'] },
   { re: /\b(learn|museum|art|history|science|culture|books?|bookstore|library|lecture|curious|nerd(y)?|ideas|gallery|exhibit\w*|talk|reading)\b/, moods: { learn: 1 }, kinds: ['museum', 'bookstore', 'library', 'talk'] },
-  { re: /\b(outside|outdoors?|nature|fresh air|trees|woods|lake|water|park|sun(ny|shine)?|sunset|sunrise|birds?|stars)\b/, moods: { nature: 1 } },
+  { re: /\b(outside|outdoors?|nature|fresh air|trees|woods|lakes?|water|parks?|sun(ny|shine)?|sunset|sunrise|birds?|birding|stars|stargaz\w*|picnic|flowers)\b/, moods: { nature: 1 } },
+  { re: /\b(views?|lookout|overlook|skyline|vista)\b/, moods: { nature: 1 }, kinds: ['view'] },
+  { re: /\b(gardens?|botanical|flowers)\b/, moods: { nature: 1 }, kinds: ['garden'] },
+  { re: /\b(zoo|animals)\b/, moods: { kids: 0.6, nature: 0.6 }, kinds: ['play'] },
+  { re: /\b(farmers'? markets?|markets?)\b/, moods: { eat: 0.6, lively: 0.4 }, kinds: ['market'] },
   { re: /\b(rain(y|ing)?|cold|freezing|snow(y|ing)?|cozy|warm up|hide|shelter|gloomy|grey|gray)\b/, moods: { cozy: 1 } },
   { re: /\b(inside|indoors?|rain(y|ing)?|storm(y|ing)?)\b/, flag: 'inside' },
   { re: /\b(outside|outdoors?|fresh air|open air|al fresco)\b/, flag: 'outside' },
-  { re: /\b(friends?|group|people|music|live|show|concert|dance|loud|fun|party|social|celebrat\w+|birthday|crowd)\b/, moods: { lively: 1 } },
-  { re: /\b(music|concert|band|jazz|show|comedy|theat(er|re)|film|movie|stage)\b/, moods: { lively: 1 }, kinds: ['music', 'show'] },
-  { re: /\b(play|games?|arcade|pinball|bowling|mini ?golf|climb(ing)?)\b/, moods: { lively: 0.6, move: 0.5 }, kinds: ['play'] },
-  { re: /\b(weird|odd|strange|different|unusual|hidden|secret|never been|new to me|bored)\b/, moods: { odd: 1 } },
+  { re: /\b(friends?|group|people|music|live|show|concert|danc(e|es|ing)|loud|fun|party|social|celebrat\w+|birthday|crowd|night ?life|go(ing)? out|karaoke|trivia|open mic|dj)\b/, moods: { lively: 1 } },
+  { re: /\b(music|concerts?|bands?|jazz|shows?|comedy|theat(er|re)|films?|movies?|stage|open mic)\b/, moods: { lively: 1 }, kinds: ['music', 'show'] },
+  { re: /\b(play|games?|arcade|pinball|bowling|mini ?golf|climb(ing)?|bouldering|billiards|darts|shuffleboard|board games)\b/, moods: { lively: 0.6, move: 0.5 }, kinds: ['play'] },
+  { re: /\b(weird|odd|strange|different|unusual|hidden|secret|never been|new to me|something new|bored)\b/, moods: { odd: 1 } },
+  { re: /\b(relax(ing)?|chill|unwind|low[- ]key|laid[- ]back|mellow|study(ing)?|homework|laptop|somewhere to work|work remotely)\b/, moods: { think: 0.7, cozy: 0.6 } },
+  { re: /\b(architecture|landmarks?|frank lloyd wright)\b/, moods: { learn: 1, showoff: 0.6 } },
   // "a free evening" is about time, not money.
   { re: /\b(cheap|free(?! (hour|time|evening|afternoon|morning|day|night|weekend|minute|sat|sun|mon|tue|wed|thu|fri)\w*)|broke|no money|budget|inexpensive)\b/, flag: 'cheap' },
   // "Local today": what's on, not what's always there.
-  { re: /\b(local today|what'?s on|what is on|happening|going on|events?)\b/, flag: 'today' },
+  { re: /\b(local today|what'?s on|what is on|happening|going on|events?|festivals?|fairs?)\b/, flag: 'today' },
   { re: /\b(surprise( me)?|anything|whatever|dealer'?s choice|you pick|don'?t care|no idea)\b/, flag: 'surprise' },
 ];
 
@@ -121,7 +134,7 @@ function parseStart(text: string, heard: string[]): StartHint | undefined {
 
 export function parseIntent(raw: string): Intent {
   const text = raw.toLowerCase().replace(/[’]/g, "'").trim();
-  const intent: Intent = { moods: {}, kinds: [], withKids: false, cheap: false, inside: false, outside: false, surprise: false, today: false, heard: [], lost: false };
+  const intent: Intent = { moods: {}, kinds: [], withKids: false, cheap: false, inside: false, outside: false, surprise: false, today: false, snow: false, anytime: false, heard: [], lost: false };
   for (const e of LEXICON) {
     const m = e.re.exec(text);
     if (!m) continue;
@@ -132,12 +145,18 @@ export function parseIntent(raw: string): Intent {
       intent.moods[mood] = Math.max(intent.moods[mood] ?? 0, w);
     }
   }
+  const anytime = /\b(any ?time( today)?|later today|sometime today|whenever today|rest of the day)\b/.exec(text);
+  if (anytime) {
+    intent.anytime = true;
+    intent.heard.push(anytime[0]);
+  }
   intent.durationMin = parseDuration(text, intent.heard);
   intent.start = parseStart(text, intent.heard);
   // "Surprise me" wins over any accidental mood words.
   if (intent.surprise) {
     intent.moods = {};
     intent.kinds = [];
+    intent.snow = false;
   }
   // Asking for both at once is a contradiction; trust neither as a wall.
   if (intent.inside && intent.outside) intent.inside = intent.outside = false;
