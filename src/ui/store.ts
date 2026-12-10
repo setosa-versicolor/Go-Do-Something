@@ -10,7 +10,8 @@ const MODE = 'gds:mode';
 const START = 'gds:start';
 const THEME = 'gds:theme';
 const INTRO = 'gds:intro';
-const BEAMS = 'gds:beams';
+const BEAMS = 'gds:beams'; // the old on/off switch, read once to carry its choice over
+const KEY_SHOW = 'gds:key-events';
 const FORECAST = 'gds:forecast';
 
 function read<T>(key: string, fallback: T): T {
@@ -50,9 +51,20 @@ export const saveStart = (name: string) => write(START, name);
 export const seenIntro = (): boolean => read<boolean>(INTRO, false) === true;
 export const markIntroSeen = () => write(INTRO, true);
 
-/** Whether to stand a light over tonight's events on the model. Off unless switched on. */
-export const loadBeams = (): boolean => read<boolean>(BEAMS, false) === true;
-export const saveBeams = (on: boolean) => write(BEAMS, on);
+/**
+ * How the day's key events show on the opening screen: a ribbon of colours along the shore under the map (the
+ * default), every one on the map with a row of cards under it, or not at all.
+ */
+export type KeyShow = 'ribbon' | 'details' | 'off';
+export function loadKeyShow(): KeyShow {
+  const v = read<string>(KEY_SHOW, '');
+  if (v === 'ribbon' || v === 'details' || v === 'off') return v;
+  // Before there were three choices there was a switch, off unless turned on. Whoever touched it chose: on was the
+  // full view, and off stays off. Everyone else gets the new default.
+  const was = read<boolean | null>(BEAMS, null);
+  return was === true ? 'details' : was === false ? 'off' : 'ribbon';
+}
+export const saveKeyShow = (v: KeyShow) => write(KEY_SHOW, v);
 
 export type Theme = 'auto' | 'light' | 'dark';
 export function loadTheme(): Theme {

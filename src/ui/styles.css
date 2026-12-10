@@ -40,7 +40,8 @@ button { cursor: pointer; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; }
 
 /* ------------------------------------------------------------ the sky */
-.sky { position: relative; color: var(--sky-ink); background: var(--sky); overflow: hidden; transition: filter 0.6s; }
+/* clip, not hidden: a hidden box can still be scrolled, and focusing a block of the ribbon at its edge would nudge it. */
+.sky { position: relative; color: var(--sky-ink); background: var(--sky); overflow: hidden; overflow: clip; transition: filter 0.6s; }
 .sky.night  { --sky: linear-gradient(#070b1f, #141b45 55%, #2b2d63); --sky-ink: #f4f0e6; --orb: #e9e6d8; --glow: rgb(233 230 216 / 0.25); }
 .sky.dawn   { --sky: linear-gradient(#2c3a6b, #a9647f 55%, #eea27a); --sky-ink: #fff9ef; --orb: #ffe2b8; --glow: rgb(255 214 160 / 0.5); }
 .sky.day    { --sky: linear-gradient(#5f9fd0, #a5cde4 60%, #dfe9e0); --sky-ink: #0f2230; --orb: #fff6cf; --glow: rgb(255 246 207 / 0.7); }
@@ -196,6 +197,18 @@ button { cursor: pointer; }
 .ev-actions button.link[aria-pressed='true'] { font-weight: 700; }
 @keyframes ev-rise { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .ev-card { animation: none; } }
+
+/* ---- the ribbon: the day's key events as colours along the shore ---- */
+.ribbon { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2.6rem; z-index: 2; display: block; overflow: visible; pointer-events: none; }
+.ribbon path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ribbon .hit { stroke: transparent; stroke-width: 36px; pointer-events: stroke; cursor: pointer; }
+.ribbon .band { stroke: var(--c); stroke-width: 8px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); transition: stroke-width 0.2s; animation: ribbon-in 0.5s calc(0.4s + var(--i) * 80ms) backwards; }
+.ribbon g[aria-pressed='true'] .band { stroke-width: 14px; }
+@media (hover: hover) { .ribbon g:hover .band { stroke-width: 11px; } }
+.ribbon g:focus { outline: none; }
+.ribbon g:focus-visible .band { stroke-width: 14px; stroke-dasharray: none; filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 1px #fff); }
+@keyframes ribbon-in { from { opacity: 0; stroke-width: 0; } }
+@media (prefers-reduced-motion: reduce) { .ribbon .band { animation: none; transition: none; } }
 
 /* ------------------------------------------------------------ the rest */
 .checkin, .shared { background: var(--card); border: 1px solid var(--accent); border-radius: 16px; padding: 0.9rem 1rem; margin-bottom: 1.2rem; }
@@ -415,14 +428,12 @@ footer p { margin: 0.8rem 0 0; }
    dashes are measured in screen pixels, so on a wide screen the line is longer than any fixed dash.) */
 @keyframes intro-swash { from { clip-path: inset(-1em 102% -1em -1em); } to { clip-path: inset(-1em -1em -1em -1em); } }
 
-/* ---- a small switch ---- */
-.switch { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0 0.2rem; font-size: 0.9rem; color: var(--muted); cursor: pointer; width: fit-content; }
-.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch .track { position: relative; width: 2.3rem; height: 1.3rem; border-radius: 999px; background: var(--line); transition: background 0.2s; flex: none; }
-.switch .track::after { content: ''; position: absolute; top: 0.15rem; left: 0.15rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: transform 0.2s; }
-.switch input:checked + .track { background: var(--accent); }
-.switch input:checked + .track::after { transform: translateX(1rem); }
-.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ---- key events: three choices ---- */
+.keyshow { border: 0; padding: 0; margin: 1rem 0 0.2rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.keyshow legend { padding: 0; margin-bottom: 0.3rem; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.keyshow label { display: flex; align-items: center; gap: 0.55rem; min-height: 2.2rem; font-size: 0.9rem; cursor: pointer; width: fit-content; }
+.keyshow input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); }
+.keyshow label:has(input:checked) { color: var(--ink); }
 
 /* While the model is still being drawn: three soft dots, nothing else. */
 .intro-wait { display: flex; gap: 0.55rem; align-self: center; margin-top: -4rem; }

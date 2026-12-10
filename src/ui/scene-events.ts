@@ -429,6 +429,7 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
         dot.rotation.x = -Math.PI / 2;
         dot.position.y = 0.021;
         const holder = new THREE.Group();
+        holder.scale.setScalar(calm ? 1 : 0.001); // grows in
         const move = build[m.look](holder, i);
         g.add(ring, dot, holder);
         scene.add(g);
