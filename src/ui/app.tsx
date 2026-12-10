@@ -22,7 +22,7 @@ import { partOfDay, skyAt } from './sky';
 import { Intro } from './intro';
 import { logSay, sayLogOn } from './say-log';
 import { VibeIcon, vibeLabel, VibeSheet } from './vibe';
-import { forgetEverything, loadForecast, loadLog, loadBeams, loadMode, loadStart, loadTheme, markIntroSeen, saveForecast, saveLog, saveBeams, saveMode, saveStart, saveTheme, seenIntro, type Theme } from './store';
+import { forgetEverything, loadForecast, loadLog, loadKeyShow, loadMode, loadStart, loadTheme, markIntroSeen, saveForecast, saveLog, saveKeyShow, saveMode, saveStart, saveTheme, seenIntro, type KeyShow, type Theme } from './store';
 
 const tz = city.tz;
 
@@ -76,6 +76,25 @@ const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<Sky
 const PIN_COLOR: Record<string, string> = { outdoors: '#2fa58a', consume: '#e08a3c', mind: '#8a6fd0', lively: '#e0567a' };
 /** The key events of the day: the ring on the map and the icon in the row share a colour. */
 const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
+const KEY_SHOWS: [KeyShow, string][] = [['ribbon', 'Show key events'], ['details', 'Show key event details'], ['off', 'Don’t show key events']];
+
+/** The shore under the map, in the header's 1200 × 60 box: three cubic curves, each from where the last one ended. */
+const SHORE: [number, number][][] = [
+  [[0, 34], [150, 6], [300, 58], [450, 32]],
+  [[450, 32], [600, 6], [750, 8], [900, 34]],
+  [[900, 34], [1050, 60], [1100, 54], [1200, 26]],
+];
+const SHORE_PATH = `M${SHORE[0]![0]!.join(' ')} ${SHORE.map((c) => `C${c.slice(1).map((p) => p.join(' ')).join(', ')}`).join(' ')}`;
+/** Points along the shore, left to right, in the same box. */
+const SHORE_LINE: [number, number][] = SHORE.flatMap(([a, b, c, d], k) =>
+  Array.from({ length: k === SHORE.length - 1 ? 41 : 40 }, (_, i) => {
+    const t = i / 40;
+    const u = 1 - t;
+    const at = (n: 0 | 1) => u * u * u * a![n] + 3 * u * u * t * b![n] + 3 * u * t * t * c![n] + t * t * t * d![n];
+    return [at(0), at(1)] as [number, number];
+  }),
+);
+
 const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
 
 type Stage = 'mood' | 'time' | 'thinking' | 'results';
@@ -115,7 +134,7 @@ export function App() {
   const [sheet, setSheet] = useState(false);
   // The introduction plays on the first visit, and again from the "?" button.
   const [intro, setIntro] = useState(() => !seenIntro() && !/^#\/p\//.test(location.hash));
-  const [beams, setBeams] = useState(loadBeams);
+  const [keyShow, setKeyShow] = useState<KeyShow>(loadKeyShow);
   /** The key event open under the map, by id. */
   const [onToday, setOnToday] = useState<string | null>(null);
   // Gone from the opening screen, it's let go: coming back starts from the whole town again.
@@ -520,14 +539,17 @@ export function App() {
       }))
     : [];
   const home = results ? offsetMiles(city.center, view.req.origin) : null;
-  // The key events of the day, on the opening scene and in a row under it.
-  const key: KeyEvent[] = !results && beams && !intro ? keyEvents([...places, ...events.current], skyTime, tz) : [];
-  const live: Live[] = key.map((k) => {
+  // The key events of the day. As a ribbon along the shore, only the one chosen stands on the map; with the
+  // details, every one does, and a row of them sits under it.
+  const key: KeyEvent[] = !results && keyShow !== 'off' && !intro ? keyEvents([...places, ...events.current], skyTime, tz) : [];
+  const chosenKey = stage === 'mood' ? key.find((k) => k.option.id === onToday) ?? null : null;
+  const onMap = keyShow === 'details' ? key : chosenKey ? [chosenKey] : [];
+  const chosenAt = chosenKey ? onMap.indexOf(chosenKey) : -1;
+  const choose = (id: string) => setOnToday(id === onToday ? null : id);
+  const live: Live[] = onMap.map((k) => {
     const label = `${whenShort(k, skyTime, tz)} · ${k.option.name}`;
     return { ...offsetMiles(city.center, k.option), color: LOOK_COLOR[k.look], look: k.look, label: label.length > 34 ? `${label.slice(0, 33)}…` : label };
   });
-  const chosenAt = stage === 'mood' ? key.findIndex((k) => k.option.id === onToday) : -1;
-  const chosenKey = chosenAt >= 0 ? key[chosenAt]! : null;
   const now = Date.now();
   const checkIn = pendingCheckIn(log, now);
   const checkInPlace = checkIn ? byId(checkIn) ?? places.find((p) => p.id === checkIn) : undefined;
@@ -547,7 +569,8 @@ export function App() {
     <div class={`page stage-${stage}${intro ? ' intro-on' : ''}${shown ? ' shown' : ''}`}>
       <header class={`sky ${sky.phase}${conditions.known && conditions.sky !== 'dry' ? ' grey' : ''}${results ? ' small' : ''}`}>
         <Scene onReady={() => setSceneReady(true)} onFail={() => setSceneFailed(true)} pose={intro ? (shown && sceneReady ? 'intro' : 'mood') : stage} sky={skyInput} pins={pins} home={home} live={live} chosen={chosenAt >= 0 ? chosenAt : null} active={active} onPin={onPin} onBalloon={onBalloon}
-          onLive={(i) => setOnToday(key[i] && key[i]!.option.id !== onToday ? key[i]!.option.id : null)} />
+          liveHint={keyShow === 'ribbon' && key.length > 0 ? 'Tap a colour along the shore to see what’s on today.' : null}
+          onLive={(i) => onMap[i] && choose(onMap[i]!.option.id)} />
         <div class="orb" aria-hidden="true" style={{ left: `${10 + 80 * sky.progress}%`, top: `${62 - Math.sin(Math.PI * sky.progress) * 44}%` }} />
         <div class="sky-inner">
           <p class="brand">
@@ -586,8 +609,9 @@ export function App() {
           {results && view.heard && view.heard.length > 0 && <p class="heard">Heard: {view.heard.join(' · ')}</p>}
         </div>
         <svg class="shore" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 34 C 150 6, 300 58, 450 32 S 750 8, 900 34 S 1100 54, 1200 26 V60 H0 Z" />
+          <path d={`${SHORE_PATH} V60 H0 Z`} />
         </svg>
+        {stage === 'mood' && keyShow === 'ribbon' && key.length > 0 && <Ribbon events={key} chosen={onToday} now={Date.now()} onChoose={choose} />}
         {intro && <Intro ready={shown} onDone={endIntro} />}
       </header>
 
@@ -605,19 +629,19 @@ export function App() {
           )}
           {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(shared))} onSave={() => toggleSave(decodeURIComponent(shared))}
             onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); }} />}
-          {key.length > 0 && (
+          {key.length > 0 && (keyShow === 'details' || chosenKey) && (
             <section class="ontoday" aria-label="On today">
-              <h2 class="q">On today <span>tap one to see it on the map</span></h2>
-              <div class="pills evs">
+              {keyShow === 'details' && <h2 class="q">On today <span>tap one to see it on the map</span></h2>}
+              {keyShow === 'details' && <div class="pills evs">
                 {key.map((k) => (
-                  <button class="ev" style={{ '--c': LOOK_COLOR[k.look] }} aria-pressed={onToday === k.option.id} onClick={() => setOnToday(onToday === k.option.id ? null : k.option.id)}>
+                  <button class="ev" style={{ '--c': LOOK_COLOR[k.look] }} aria-pressed={onToday === k.option.id} onClick={() => choose(k.option.id)}>
                     <LookIcon look={k.look} />
                     <span class="t">{whenShort(k, now, tz)}</span>
                     <span class="n">{k.option.name}</span>
                     <span class="v">{k.option.venue ?? k.option.hood}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
               {chosenKey && (
                 <OnToday k={chosenKey} now={now} mode={mode} origin={origin} saved={memory.saved.includes(chosenKey.option.id)}
                   onSave={() => toggleSave(chosenKey.option.id)} onGo={() => record(chosenKey.option.id, 'go')} onClose={() => setOnToday(null)} />
@@ -730,11 +754,12 @@ export function App() {
           <button class="link" onClick={() => setSheet(true)}>Saved ({memory.saved.length}/{MAX_SAVED}) · Been ({memory.went.size})</button>
           <button class="link" onClick={() => { const next: Theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; setTheme(next); saveTheme(next); }}>Theme: {theme}</button>
         </div>
-        <label class="switch">
-          <input type="checkbox" role="switch" checked={beams} onChange={(e) => { setBeams(e.currentTarget.checked); saveBeams(e.currentTarget.checked); }} />
-          <span class="track" aria-hidden="true" />
-          Show key events in Madison
-        </label>
+        <fieldset class="keyshow">
+          <legend>Key events in {city.name}</legend>
+          {KEY_SHOWS.map(([v, label]) => (
+            <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{label}</label>
+          ))}
+        </fieldset>
         <p>Map shapes and “from the map” places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors.</p>
         {sayLogOn() && <p>Data from your use of the app is used for continuous improvement but is not sold or given to others.</p>}
         {results && <p>“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.</p>}
@@ -786,7 +811,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * The 3D model behind the header. Loaded on demand; if it can't start (no
  * WebGL, an old phone), nothing is rendered and the painted sky stays.
  */
-function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; sky: SkyInput; pins: Pin[]; home: { east: number; north: number } | null; live: Live[]; chosen: number | null; active: number | null; onPin: (i: number) => void; onLive: (i: number) => void; onBalloon: () => void }) {
+function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; sky: SkyInput; pins: Pin[]; home: { east: number; north: number } | null; live: Live[]; chosen: number | null; liveHint?: string | null; active: number | null; onPin: (i: number) => void; onLive: (i: number) => void; onBalloon: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const model = useRef<Diorama | null>(null);
   const latest = useRef(props);
@@ -843,7 +868,7 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
           <button type="button" aria-label="Zoom out" onClick={() => model.current?.zoom(1 / 0.7)}>−</button>
         </div>
       )}
-      {ready && hint && <span class="scene-hint">{props.live.length ? 'Drag to look. Tap anything that’s on to see what it is.' : 'Drag to look around. Tap things.'}</span>}
+      {ready && hint && <span class="scene-hint">{props.liveHint ?? (props.live.length ? 'Drag to look. Tap anything that’s on to see what it is.' : 'Drag to look around. Tap things.')}</span>}
     </div>
   );
 }
@@ -893,6 +918,55 @@ function Card(props: {
         </div>
       </div>
     </article>
+  );
+}
+
+/**
+ * The day's key events as a ribbon of colours along the shore under the map, one block each, in the order of the
+ * day. Tapping one opens it under the map and takes the map there.
+ */
+function Ribbon(props: { events: KeyEvent[]; chosen: string | null; now: number; onChoose: (id: string) => void }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [[w, h], setBox] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => setBox([el.clientWidth, el.clientHeight]);
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  // In pixels, so the band is the same thickness everywhere; lifted a little, to sit on the map side of the edge.
+  const line = SHORE_LINE.map(([x, y]) => [(x / 1200) * w, (y / 60) * h - 4] as const);
+  const piece = (from: number, to: number) => {
+    const y = (x: number) => {
+      const j = Math.max(1, line.findIndex(([px]) => px >= x));
+      const [x0, y0] = line[j - 1]!;
+      const [x1, y1] = line[j] ?? line[j - 1]!;
+      return x1 === x0 ? y0 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    };
+    const inside = line.filter(([x]) => x > from && x < to);
+    return `M${from.toFixed(1)} ${y(from).toFixed(1)}${inside.map(([x, yy]) => ` L${x.toFixed(1)} ${yy.toFixed(1)}`).join('')} L${to.toFixed(1)} ${y(to).toFixed(1)}`;
+  };
+  const left = w * 0.05;
+  const each = (w * 0.9) / Math.max(1, props.events.length);
+  const gap = Math.min(10, each * 0.22);
+  return (
+    <svg ref={ref} class="ribbon" viewBox={`0 0 ${w || 1} ${h || 1}`} role="group" aria-label="Key events today">
+      {w > 0 && props.events.map((k, i) => {
+        const d = piece(left + i * each + gap / 2, left + (i + 1) * each - gap / 2);
+        const say = `${whenShort(k, props.now, tz)}: ${k.option.name}, ${k.option.venue ?? k.option.hood}`;
+        return (
+          <g key={k.option.id} role="button" tabindex={0} aria-pressed={props.chosen === k.option.id} aria-label={say} style={{ '--c': LOOK_COLOR[k.look], '--i': i }}
+            onClick={() => props.onChoose(k.option.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.onChoose(k.option.id); } }}>
+            <title>{say}</title>
+            <path class="hit" d={d} />
+            <path class="band" d={d} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
