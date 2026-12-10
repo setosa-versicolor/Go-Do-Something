@@ -6,7 +6,8 @@ import { PLACES_NORTH_EAST } from './places-north-east';
 import { PLACES_SOUTH } from './places-south';
 import { PLACES_WEST } from './places-west';
 
-const PLACES = [...CORE, ...PLACES_CENTRAL, ...PLACES_WEST, ...PLACES_NORTH_EAST, ...PLACES_SOUTH];
+/** Every curated place as written, before reviews. The review queue and the reviews test read this, not one file of it. */
+export const PLACES = [...CORE, ...PLACES_CENTRAL, ...PLACES_WEST, ...PLACES_NORTH_EAST, ...PLACES_SOUTH];
 import reviewData from './reviews.json';
 export { VENUES as venues } from './venues';
 export { shape } from './shape';
