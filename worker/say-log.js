@@ -17,6 +17,15 @@ const MAX_PER_HOUR = 600; // a flood stops here; real use is nowhere near it
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 
+/** Compared in time that doesn't depend on where the two first differ, so the token can't be guessed a character at a time. */
+function sameText(a, b) {
+  const x = new TextEncoder().encode(String(a));
+  const y = new TextEncoder().encode(String(b));
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < y.length; i++) diff |= (x[i] ?? 0) ^ y[i];
+  return diff === 0;
+}
+
 /** Trim what arrived to what we agreed to keep. Returns null if it isn't a typed request at all. */
 export function tidy(body) {
   if (!body || typeof body !== 'object' || typeof body.text !== 'string') return null;
@@ -57,7 +66,7 @@ export async function handle(request, env, now = Date.now()) {
 
   if (request.method === 'GET' && url.pathname === '/export') {
     const token = (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
-    if (!env.EXPORT_TOKEN || token !== env.EXPORT_TOKEN) return json({ error: 'the export token is missing or wrong' }, 401);
+    if (!env.EXPORT_TOKEN || !sameText(token, env.EXPORT_TOKEN)) return json({ error: 'the export token is missing or wrong' }, 401);
     const since = url.searchParams.get('since') ?? '2000-01-01T00:00Z';
     const { results } = await env.DB.prepare('SELECT hour, text, heard, lost, picks, minutes FROM says WHERE hour >= ? ORDER BY id DESC LIMIT 5000').bind(since).all();
     return json({ since, rows: results });
