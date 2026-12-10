@@ -180,7 +180,9 @@ Things only the owner of the domain can do:
 
 A calendar that fails is skipped and reported; the others still publish. The quickest way to get more events through is to add venues to `venues.ts`. Run `npm run events -- --dry --venues` to see every venue whose listings were dropped this week, busiest first, with the address and coordinates from its listing page, in a form that pastes straight into the file. About 180 venues are on file. In a week in November 2026, 164 of 322 Isthmus listings got through: most of the rest were filler (trivia, bingo, meetings), and the unknown venues left were mostly past 12 miles, churches or meditation centres. The rest are at venues left out on purpose (schools, churches, private homes, towns more than 12 miles out) or are filler.
 
-To add a calendar: write a parser in `sources.ts`, test it against a real sample, name it in `SOURCES`, and list it in `scripts/fetch-events.ts`.
+To add a calendar: write a parser in `sources.ts`, test it against a real sample, name it in `SOURCES`, add it to `CALENDARS` with a link people can read it at, and list it in `scripts/fetch-events.ts`.
+
+**Thanks.** Every event shown is someone else's work: the people at these calendars find what's on, check it and keep it current. "With thanks" at the foot of the app, the guide and the plain copy of the page names each calendar, links to it, and says thank you (the words are `thanks()` in `src/core/events.ts`, so every page says the same). A test fails if a source in `SOURCES` has no entry in `CALENDARS`, so a new calendar can't arrive without its thanks.
 
 Looked at and not used: Visit Madison's feed has dates but no times, so we can't honestly say when to turn up; the Wisconsin Union's own feed has titles only; Madtown Life mostly repeats Isthmus.
 

@@ -36,6 +36,26 @@ export const SOURCES: Record<string, string> = {
   osm: 'OpenStreetMap',
 };
 
+/** The calendars the day's events come from, each linked where people can read it, for the thanks at the foot of every page. */
+export const CALENDARS: { source: string; name: string; url: string }[] = [
+  { source: 'isthmus', name: 'Isthmus', url: 'https://isthmus.com/search/event/calendar-of-events/' },
+  { source: 'uw', name: 'UW–Madison', url: 'https://today.wisc.edu/events' },
+  { source: 'mcm', name: 'the Madison Children’s Museum', url: 'https://madisonchildrensmuseum.org/events/' },
+];
+
+/**
+ * The thanks, as words and links, so the app and the plain pages say the same thing. Every listing of
+ * what's on is someone else's work: finding the events, checking them, keeping them current.
+ */
+export function thanks(): (string | { name: string; url: string })[] {
+  const names = CALENDARS.flatMap((c, i) => [i === 0 ? '' : i === CALENDARS.length - 1 ? ' and ' : ', ', { name: c.name, url: c.url }]).filter((x) => x !== '');
+  return [
+    'Every event you see here comes from the calendars kept by ',
+    ...names,
+    '. The people behind them find what’s happening across the city, check the details and keep it all up to date, week after week, and we couldn’t show you what’s on without that work. Thank you. Their calendars list far more than we can fit here, so go and look.',
+  ];
+}
+
 /** How far from the city centre an event with only raw coordinates may be. */
 const MAX_MILES = 12;
 

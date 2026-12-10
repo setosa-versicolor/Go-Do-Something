@@ -224,6 +224,11 @@ button { cursor: pointer; }
 footer { width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); color: var(--muted); font-size: 0.8rem; }
 footer .row { justify-content: space-between; }
 footer p { margin: 0.8rem 0 0; }
+footer p a { color: var(--accent); }
+/* The calendars the events come from, and the mappers: thanked where everyone can see it. */
+.thanks { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.thanks h2 { margin: 0; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.thanks h2 + p { margin-top: 0.5rem; color: var(--ink); font-size: 0.88rem; line-height: 1.5; }
 
 .sheet { border: 0; padding: 0; background: var(--card); color: var(--ink); border-radius: 20px; width: min(32rem, calc(100vw - 1.5rem)); max-height: 85vh; }
 .sheet::backdrop { background: rgb(0 0 0 / 0.5); }

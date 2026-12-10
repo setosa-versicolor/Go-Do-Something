@@ -4,7 +4,7 @@
 // day; the same day's list inside the app's page, for anything that reads it
 // without running the script; and the sitemap. See scripts/pages.ts.
 
-import { SOURCES } from '../core/events';
+import { SOURCES, thanks } from '../core/events';
 import { keyEvents, kindWord, type KeyEvent } from '../core/key';
 import { fmtTime, startOfDay } from '../core/time';
 import type { Category, Option } from '../core/types';
@@ -68,6 +68,11 @@ function eventItem(k: KeyEvent, tz: string): string {
   return `<li><span class="t">${esc(hours(k, tz))}</span><span class="n">${name}${from}</span><span class="v">${esc(kindWord(k))} · ${esc(o.venue ?? o.hood)}</span></li>`;
 }
 
+/** The thanks to the calendars, as HTML. */
+function thanksHtml(): string {
+  return thanks().map((x) => (typeof x === 'string' ? esc(x) : `<a href="${esc(x.url)}" rel="noopener">${esc(x.name)}</a>`)).join('');
+}
+
 function eventList(list: KeyEvent[], tz: string): string {
   return `<ul class="today">\n${list.map((k) => eventItem(k, tz)).join('\n')}\n</ul>`;
 }
@@ -116,6 +121,9 @@ article .what { margin: 0; color: var(--muted); font-size: 0.95rem; }
 .nudge { font-style: italic; }
 .tags { color: var(--muted); font-size: 0.88rem; }
 footer { padding-top: 2rem; padding-bottom: 3rem; color: var(--muted); font-size: 0.85rem; }
+.thanks { border-top: 1px solid var(--line); padding-top: 1.2rem; }
+.thanks h2 { margin: 0; font: 600 0.78rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; }
+.thanks p { color: var(--ink); font-size: 0.95rem; }
 `;
 
 /** The guide: every place on the list, by kind, and what's on that day. */
@@ -173,7 +181,11 @@ ${list.length ? `<section id="today">\n<h2>On ${esc(day)}</h2>\n<p class="line">
 ${sections.map(({ s, items }) => `<section id="${s.id}">\n<h2>${esc(s.title)}</h2>\n<p class="line">${esc(s.line)}</p>\n${items.map(placeCard).join('\n')}\n</section>`).join('\n')}
 </main>
 <footer>
-<p>Written by hand. Hours change, so check before a long trip; the map shows what’s usually open right now. Events are from ${Object.values(SOURCES).filter((s) => s !== 'OpenStreetMap').join(', ')}. Updated ${esc(day)}.</p>
+<section class="thanks">
+<h2>With thanks</h2>
+<p>${thanksHtml()}</p>
+</section>
+<p>The places are written by hand. Hours change, so check before a long trip; the map shows what’s usually open right now. Updated ${esc(day)}.</p>
 <p><a href="../">Do Something · ${esc(city)}</a></p>
 </footer>
 </body>
@@ -190,6 +202,8 @@ export function homeStatic(o: { places: Option[]; events: Option[]; now: number;
 <p>Three good ideas for what to do in ${esc(city)}, picked for the hour, the weather and who’s coming, on a map of the lakes. The map and the picks need JavaScript.</p>
 ${list.length ? `<h2>On ${esc(dayName(now, tz))}</h2>\n${eventList(list, tz)}` : ''}
 <p><a href="${GUIDE}">All ${places.length} things to do in ${esc(city)}, by kind</a>: ${SECTIONS.map((s) => `<a href="${GUIDE}#${s.id}">${esc(s.title.toLowerCase())}</a>`).join(', ')}.</p>
+<h2>With thanks</h2>
+<p>${thanksHtml()}</p>
 </div>`;
 }
 
