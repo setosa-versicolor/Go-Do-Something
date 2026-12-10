@@ -30,6 +30,7 @@ A static site. No accounts, no API keys, and one optional collector (see "What p
 | Memory | `localStorage` | Stays on the device. Location is used in memory only and never stored. |
 | What people type | `worker/`, a Cloudflare Worker | Optional, and off until set up. The words typed in the "say it" box and what the app made of them. Nothing about who typed. |
 | Visit counts | Cloudflare Web Analytics | Added by Cloudflare at the edge (automatic setup), not by the app. See "Counting visits". |
+| Pages for search | `src/site/pages.ts`, written by `scripts/pages.ts` | Plain HTML after each build: the guide at `/things-to-do/`, the day's list inside the app's page, and the sitemap. See "Being found". |
 | Deploy | `.github/workflows/deploy.yml` | GitHub Pages, on push to `main` and every morning (to refresh events). Cost: nothing. |
 
 To turn on deploys: repo Settings → Pages → Source: GitHub Actions.
@@ -148,6 +149,21 @@ Past versions were wrong quietly. The rules now:
 - Live conditions cover the sky, the wind, the air and official warnings. Still missing: beach closures (the county's algae reports), lake ice, and whether the Terrace is actually open on a given day. Each needs a source scraped by the morning job, as events are.
 - The lakes' ice on the model is still a guess from the month and the temperature.
 
+## Being found
+
+The app draws everything with script, so a search engine that doesn't run it would see an empty page, and one that does sees a map. What a search for "things to do in Madison" can find:
+
+- **The guide**, `/things-to-do/`: every place on the list, grouped the way the tiles are (outside, art and ideas, markets, music and shows, play, something odd, coffee, food, drinks), each with what it is, where, its story and its nudge, and the day's key events with their times and links back to the calendars. Plain HTML with no script, written by `scripts/pages.ts` after `vite build` from the same places and the same `keyEvents` the app uses, so it is rebuilt with each morning's deploy. It lists the whole day it was built on, dated ("On Thursday, December 10"), so a mid-afternoon deploy doesn't drop the morning, and a missed morning shows yesterday's date rather than claiming today. The app's footer links to it.
+- **The app's page**: its title, description and canonical address name it for what it does; Open Graph and Twitter tags give a shared link a picture (`public/og.jpg`, the model at golden hour, 1200 × 630) and a line; structured data names the site. The build also writes the day's list and a link to every section of the guide into `#app`, for whatever reads the page without running script. With script, the inline script in the head marks the page, that copy stays hidden, and `main.tsx` clears it before the app draws. Without script, the loading screen is hidden instead and the copy is the page.
+- **`robots.txt`** (in `public/`) allows everything and names the sitemap; Cloudflare adds its content-signal comments to it as it serves it. **`sitemap.xml`** lists both pages, dated the day of the build.
+
+Things only the owner of the domain can do:
+
+1. **Google Search Console**: add `dosomethingmadison.com` as a Domain property, verify it with the TXT record it gives (in Cloudflare: DNS → Add record), then Sitemaps → submit `https://dosomethingmadison.com/sitemap.xml`, and URL inspection → Request indexing for `/` and `/things-to-do/`.
+2. **Bing Webmaster Tools**: import the site from Search Console. Bing also feeds DuckDuckGo and several AI search tools.
+3. **Cloudflare**: SSL/TLS → Edge Certificates → turn on *Always Use HTTPS*. Plain `http://` is served as-is today rather than redirected; the canonical tags keep the two from counting as two sites, but a redirect is cleaner.
+4. **Links in**: a ranking for a phrase this crowded comes mostly from other sites linking to this one. Local subreddits, neighbourhood newsletters and "things to do" roundups are where to ask.
+
 ## The events process
 
 `npm run events` (run by the deploy workflow every morning; add `-- --dry` to look without writing):
@@ -180,7 +196,7 @@ The "or say it" box is where the app finds out what it doesn't understand, so wh
 
 ## Counting visits
 
-Visits and page views over time come from Cloudflare Web Analytics, set up on the domain with Cloudflare's automatic setup: Cloudflare adds its cookieless beacon to the page as it serves it, so there is nothing for it in this repository. Read the numbers in the Cloudflare dashboard under Web Analytics. The site is one page that never reloads, so a visit is one page view; watch visits. Don't add a beacon snippet to the page as well, or visits are counted twice.
+Visits and page views over time come from Cloudflare Web Analytics, set up on the domain with Cloudflare's automatic setup: Cloudflare adds its cookieless beacon to the page as it serves it, so there is nothing for it in this repository. Read the numbers in the Cloudflare dashboard under Web Analytics. The app is one page that never reloads, so a visit there is one page view; watch visits. The guide at `/things-to-do/` is a page of its own. Don't add a beacon snippet to the page as well, or visits are counted twice.
 
 ## The tagging review
 

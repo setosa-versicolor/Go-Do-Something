@@ -22,6 +22,11 @@ export interface KeyEvent {
   sport?: Sport;
 }
 
+const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', game: 'Game', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
+const SPORT_WORD: Record<Sport, string> = { hockey: 'Hockey', basketball: 'Basketball', football: 'Football', soccer: 'Soccer', baseball: 'Baseball', volleyball: 'Volleyball', other: 'Game' };
+/** What kind of thing it is, in a word or two: "Market", "Hockey". */
+export const kindWord = (k: Pick<KeyEvent, 'look' | 'sport'>) => (k.sport ? SPORT_WORD[k.sport] : LOOK_WORD[k.look]);
+
 /** A fair or a festival out of doors: what the person who wondered what that street fair was would have wanted to know. */
 const FAIR = /\b(fairs?|festivals?|fest|carnival|parade|block party|street party)\b/i;
 

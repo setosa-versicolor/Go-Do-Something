@@ -11,7 +11,7 @@ import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
 import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } from '../core/history';
 import { parseIntent, resolveStart } from '../core/intent';
-import { keyEvents, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
+import { keyEvents, kindWord, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
 import { match, statusLine, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
 import { DAY, HOUR, MIN, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
@@ -19,6 +19,7 @@ import { GROUP, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
 import type { Diorama, Live, Pin, Pose, SkyInput } from './scene';
 import { partOfDay, skyAt } from './sky';
+import { GUIDE } from '../site/pages';
 import { Intro } from './intro';
 import { logSay, sayLogOn } from './say-log';
 import { VibeIcon, vibeLabel, VibeSheet } from './vibe';
@@ -95,9 +96,6 @@ const SHORE_LINE: [number, number][] = SHORE.flatMap(([a, b, c, d], k) =>
   }),
 );
 
-const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', game: 'Game', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
-const SPORT_WORD: Record<Sport, string> = { hockey: 'Hockey', basketball: 'Basketball', football: 'Football', soccer: 'Soccer', baseball: 'Baseball', volleyball: 'Volleyball', other: 'Game' };
-const kindWord = (k: KeyEvent) => (k.sport ? SPORT_WORD[k.sport] : LOOK_WORD[k.look]);
 
 type Stage = 'mood' | 'time' | 'thinking' | 'results';
 
@@ -762,6 +760,7 @@ export function App() {
             <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{label}</label>
           ))}
         </fieldset>
+        <p><a href={GUIDE}>All the things to do in {city.name}, by kind</a>, and what’s on today.</p>
         <p>Map shapes and “from the map” places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors.</p>
         {sayLogOn() && <p>Data from your use of the app is used for continuous improvement but is not sold or given to others.</p>}
         {results && <p>“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.</p>}
