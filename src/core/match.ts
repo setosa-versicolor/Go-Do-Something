@@ -127,6 +127,8 @@ export const TUNING = {
 };
 
 const W = TUNING.weight;
+/** Inches on the ground before anything that needs snow is worth the trip. */
+const SLEDDING_SNOW_IN = 3;
 
 // ---------------------------------------------------------------- stage 1: assess
 
@@ -230,7 +232,7 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   if (opt.needs?.includes('snow')) {
     // We only send someone sledding if we can see snow on the ground.
     if (!conditions.known) return reject(id, 'unconfirmed', "can't confirm there's snow");
-    if (conditions.snowIn < 3) return reject(id, 'weather', 'not enough snow');
+    if (conditions.snowIn < SLEDDING_SNOW_IN) return reject(id, 'weather', 'not enough snow');
   }
   if (conditions.known) {
     if (opt.setting === 'out') {
@@ -620,6 +622,36 @@ const GATE_WORDS: Record<Gate, string> = {
   unconfirmed: "can't be confirmed",
 };
 
+/** What a kind of place is called, in the plural, at the start of a sentence. */
+const KIND_WORDS: Record<Category, string> = {
+  park: 'Parks', trail: 'Trails', water: 'The beaches and boat rentals', garden: 'Gardens', view: 'Lookouts',
+  cafe: 'Cafes', bar: 'Bars', food: 'Places to eat', treat: 'Sweet shops',
+  museum: 'Museums', bookstore: 'Bookstores', library: 'Libraries', talk: 'Talks', oddity: 'Oddities',
+  music: 'Gigs', show: 'Shows', market: 'Markets', play: 'Places to play',
+};
+
+/**
+ * They named the thing ("coffee", "swimming", "sledding") and none of it can be done just then, so the picks
+ * are the nearest fits instead. Say so, and say why, rather than let a park pass for a sledding hill.
+ */
+function missedFor(picks: Candidate[], rejected: Rejection[], req: Request, world: World, conditions: Conditions): string | null {
+  const { intent } = req;
+  if (picks.length === 0 || intent.today) return null;
+  const why = (ids: Set<string>) => {
+    const counts = new Map<Gate, number>();
+    for (const r of rejected) if (ids.has(r.id) && r.gate !== 'dismissed' && r.gate !== 'disliked') counts.set(r.gate, (counts.get(r.gate) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  // Asked of the sky, not of the picks: a park that is also a sledding hill is still only a park without snow.
+  if (intent.snow && !conditions.known) return "I can't see the forecast just now, so I can't promise there's snow on the ground. Here's what else fits.";
+  if (intent.snow && conditions.snowIn < SLEDDING_SNOW_IN) return "There isn't enough snow on the ground for that, so here's what else fits.";
+  const named = intent.kinds;
+  const fits = (o: Option) => named.includes(o.category) || (o.kind === 'event' && named.some((k) => GROUP[k] === GROUP[o.category]));
+  if (named.length === 0 || picks.some((p) => fits(p.option))) return null;
+  const gate = why(new Set(world.options.filter((o) => named.includes(o.category)).map((o) => o.id)));
+  return gate ? `${KIND_WORDS[named[0]!]} ${GATE_WORDS[gate]}, so here's what else fits.` : null;
+}
+
 function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world: World): string | null {
   const { intent } = req;
   const lost = intent.lost ? "I didn't follow that, so here's what's good regardless. " : '';
@@ -723,15 +755,18 @@ export function match(req: Request, world: World): Result {
     .sort((a, b) => Number(Boolean(a.stretch)) - Number(Boolean(b.stretch)));
   const allStretch = picks.length > 0 && picks.every((p) => p.stretch);
   const strip = ({ conditions: _c, moments: _m, moodFit: _f, ...pick }: Candidate): Pick => pick;
+  const missed = missedFor(picks, rejected, req, world, conditions);
+  const note = borrowed
+    ? own === 0
+      ? 'Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.'
+      : `Only ${own === 1 ? 'one' : 'two'} from my own list ${own === 1 ? 'fits' : 'fit'}, so the rest ${borrowed === 1 ? 'comes' : 'come'} from the map: open and nearby, but not vouched for.`
+    : allStretch
+      // Already said, and better, by what was missed.
+      ? missed ? null : `Nothing that is quite what you asked for fits right now, so ${picks.length === 1 ? 'this is' : 'these are'} the nearest I have. Each says where it departs.`
+      : noteFor(picks, rejected, req, world);
   return {
     picks: picks.map(strip),
-    note: borrowed
-      ? own === 0
-        ? 'Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.'
-        : `Only ${own === 1 ? 'one' : 'two'} from my own list ${own === 1 ? 'fits' : 'fit'}, so the rest ${borrowed === 1 ? 'comes' : 'come'} from the map: open and nearby, but not vouched for.`
-      : allStretch
-        ? `Nothing that is quite what you asked for fits right now, so ${picks.length === 1 ? 'this is' : 'these are'} the nearest I have. Each says where it departs.`
-        : noteFor(picks, rejected, req, world),
+    note: [missed, note].filter(Boolean).join(' ') || null,
     alert: alertFor(req, world),
     conditions,
     sun,

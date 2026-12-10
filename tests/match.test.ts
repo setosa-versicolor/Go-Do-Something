@@ -559,3 +559,40 @@ describe('a stretch: something that departs from the request, knowingly', () => 
     expect(r.picks[1]!.reason).toMatch(/^Not quite what you asked for\. /);
   });
 });
+
+describe('when what was named cannot be done', () => {
+  // A café that closes at six, a bar open late, and a park. All open-ended moods, so something always fits.
+  const cafe = option({ id: 'cafe', category: 'cafe', moods: { cozy: 1, think: 1 }, rules: [{ hours: 'daily 07:00-18:00' }] });
+  const bar = option({ id: 'bar', category: 'bar', moods: { cozy: 1, drink: 1 }, kids: 0, rules: [{ hours: 'daily 16:00-02:00' }] });
+  const park = option({ id: 'park', category: 'park', setting: 'out', moods: { nature: 1, move: 1, kids: 1 }, rules: [{ hours: 'daily 04:00-23:00' }] });
+  const late = at(2026, 12, 11, 21);
+  const noon = at(2026, 12, 11, 12);
+
+  it('says why, rather than passing off the nearest fit as the thing', () => {
+    const r = match(request(late, 'coffee'), world({ options: [cafe, bar, park], weather: weatherOf(late, { tempF: 40 }) }));
+    expect(r.picks.map((p) => p.option.id)).not.toContain('cafe');
+    expect(r.note).toMatch(/^Cafes are closed then, so here's what else fits\./);
+  });
+
+  it('says nothing extra when the thing was there to be had', () => {
+    const r = match(request(noon, 'coffee'), world({ options: [cafe, bar, park], weather: weatherOf(noon, { tempF: 40 }) }));
+    expect(r.picks[0]!.option.id).toBe('cafe');
+    expect(r.note ?? '').not.toMatch(/what else fits/);
+  });
+
+  it('asks the sky whether there is snow for sledding, not the picks', () => {
+    const say = 'sledding with the kids';
+    const bare = match(request(noon, say), world({ options: [park], weather: weatherOf(noon, { tempF: 25, snowIn: 0 }) }));
+    expect(bare.picks.map((p) => p.option.id)).toEqual(['park']);
+    expect(bare.note).toMatch(/isn't enough snow on the ground/);
+    expect(match(request(noon, say), world({ options: [park], weather: weatherOf(noon, { tempF: 25, snowIn: 5 }) })).note ?? '').not.toMatch(/snow/);
+    expect(match(request(noon, say), world({ options: [park], weather: null })).note).toMatch(/can't promise there's snow/);
+  });
+
+  it('works on the real list: swimming in December', () => {
+    const t = at(2026, 12, 12, 13);
+    const r = match(request(t, 'swimming'), world({ weather: weatherOf(t, { tempF: 30 }) }));
+    expect(r.picks.length).toBeGreaterThan(0);
+    expect(r.note).toMatch(/^The beaches and boat rentals are out of season/);
+  });
+});

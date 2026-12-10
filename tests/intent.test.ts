@@ -46,6 +46,34 @@ describe('intent', () => {
     expect(parseIntent('surprise me with a bar').kinds).toEqual([]);
   });
 
+  it('hears every form of a word, not only the bare one', () => {
+    for (const [say, mood] of [['went hiking', 'move'], ['kayaking', 'move'], ['go swimming', 'move'], ['biking', 'move'], ['dancing', 'lively'], ['stargazing', 'nature']] as const) {
+      expect(parseIntent(say).moods[mood], say).toBeGreaterThan(0);
+    }
+  });
+
+  it('hears the everyday names for things the list has', () => {
+    expect(parseIntent('pizza and a beer').kinds).toEqual(['food', 'market', 'bar']);
+    expect(parseIntent('the beach').kinds).toEqual(['water']);
+    expect(parseIntent('somewhere with a view').kinds).toEqual(['view']);
+    expect(parseIntent('the farmers market').kinds).toContain('market');
+    expect(parseIntent('the zoo with my nephew')).toMatchObject({ withKids: true, kinds: ['play'] });
+    expect(parseIntent('happy hour').moods.drink).toBe(1);
+    expect(parseIntent('somewhere to study').moods.think).toBeGreaterThan(0);
+    expect(parseIntent('is there a festival').today).toBe(true);
+  });
+
+  it('knows sledding and skiing need snow, and a surprise forgets it', () => {
+    expect(parseIntent('sledding').snow).toBe(true);
+    expect(parseIntent('cross country skiing').snow).toBe(true);
+    expect(parseIntent('snowy afternoon').snow).toBe(false);
+    expect(parseIntent('surprise me, maybe sledding').snow).toBe(false);
+  });
+
+  it('still says it is lost on what the list does not carry, rather than guessing', () => {
+    for (const say of ['ice skating', 'a spa day', 'yoga']) expect(parseIntent(say).lost, say).toBe(true);
+  });
+
   it('is empty, not lost, when nothing is said', () => {
     expect(parseIntent('')).toMatchObject({ moods: {}, lost: false, heard: [] });
   });
