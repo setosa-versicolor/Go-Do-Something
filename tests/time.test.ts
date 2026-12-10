@@ -10,6 +10,23 @@ describe('city time, regardless of where the code runs', () => {
     expect(l).toMatchObject({ y: 2026, mo: 11, d: 11, h: 21, mi: 30, dow: 3 });
   });
 
+  it('reads the same clock as Intl, minute for minute, through every change of the clocks', () => {
+    // toLocal keeps each zone's offset per quarter hour rather than asking Intl every time. Check it against Intl
+    // directly: every minute either side of each DST change in the city, and a sweep of a year in zones with odd
+    // offsets (India's half hour, Nepal's three quarters, Chatham's quarter-hour DST, Lord Howe's half-hour DST).
+    const read = (t: number, tz: string) => {
+      const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short' });
+      const p = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+      return { y: Number(p.year), mo: Number(p.month), d: Number(p.day), h: Number(p.hour) % 24, mi: Number(p.minute), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday!) };
+    };
+    for (const change of [Date.UTC(2026, 2, 8, 8), Date.UTC(2026, 10, 1, 7)]) {
+      for (let t = change - 3 * HOUR; t <= change + 3 * HOUR; t += MIN + 7_000) expect(toLocal(t, TZ)).toEqual(read(t, TZ));
+    }
+    for (const tz of [TZ, 'Asia/Kolkata', 'Asia/Kathmandu', 'Pacific/Chatham', 'Australia/Lord_Howe', 'Europe/London', 'UTC']) {
+      for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 97 * MIN + 13_000) expect(toLocal(t, tz)).toEqual(read(t, tz));
+    }
+  });
+
   it('uses daylight time in summer', () => {
     expect(toLocal(Date.UTC(2026, 6, 4, 17, 0), TZ)).toMatchObject({ h: 12, d: 4, dow: 6 });
   });
