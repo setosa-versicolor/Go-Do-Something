@@ -19,10 +19,10 @@ describe('lake ice', () => {
 
   it('follows a recent call, lake by lake, and the lake that follows another', () => {
     const now = at(2026, 12, 20, 21);
-    // Wingra has closed; the big lakes are still open, a week after Wingra usually freezes.
-    expect(lakesUnderIce(file(now - 3_600_000, { 'Lake Mendota': 'open', 'Lake Monona': 'open', 'Lake Wingra': 'frozen' }), ice.lakes, now, TZ)).toEqual(['Lake Wingra']);
-    // Monona has closed, so Waubesa has too.
-    expect(lakesUnderIce(file(now, { 'Lake Mendota': 'open', 'Lake Monona': 'frozen', 'Lake Wingra': 'frozen' }), ice.lakes, now, TZ)).toEqual(['Lake Monona', 'Lake Wingra', 'Lake Waubesa']);
+    // Wingra has closed, so Waubesa has too; the big lakes are still open.
+    expect(lakesUnderIce(file(now - 3_600_000, { 'Lake Mendota': 'open', 'Lake Monona': 'open', 'Lake Wingra': 'frozen' }), ice.lakes, now, TZ)).toEqual(['Lake Wingra', 'Lake Waubesa']);
+    // Monona has closed while Wingra, oddly, is open: Waubesa goes with Wingra.
+    expect(lakesUnderIce(file(now, { 'Lake Mendota': 'open', 'Lake Monona': 'frozen', 'Lake Wingra': 'open' }), ice.lakes, now, TZ)).toEqual(['Lake Monona']);
     // A warm afternoon in January doesn't open a frozen lake, and a cold night in December doesn't close an open one.
     const jan = at(2027, 1, 20, 15);
     expect(lakesUnderIce(file(jan, { 'Lake Mendota': 'frozen', 'Lake Monona': 'frozen', 'Lake Wingra': 'frozen' }), ice.lakes, jan, TZ)).toHaveLength(4);
@@ -33,7 +33,7 @@ describe('lake ice', () => {
   it('falls back to each lake’s usual stretch of ice without a recent call', () => {
     const usual = (y: number, mo: number, d: number) => lakesUnderIce(null, ice.lakes, at(y, mo, d, 12), TZ);
     expect(usual(2026, 11, 20)).toEqual([]);
-    expect(usual(2026, 12, 15)).toEqual(['Lake Wingra']);
+    expect(usual(2026, 12, 15)).toEqual(['Lake Wingra', 'Lake Waubesa']);
     expect(usual(2026, 12, 31)).toEqual(['Lake Monona', 'Lake Wingra', 'Lake Waubesa']);
     expect(usual(2027, 2, 1)).toEqual(['Lake Mendota', 'Lake Monona', 'Lake Wingra', 'Lake Waubesa']);
     expect(usual(2027, 3, 23)).toEqual(['Lake Mendota']);

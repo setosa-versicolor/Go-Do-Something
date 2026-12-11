@@ -10,7 +10,7 @@ export const ICE: { source: string; lakes: LakeIce[] } = {
     { name: 'Lake Mendota', freeze: '01-03', thaw: '03-26' },
     { name: 'Lake Monona', freeze: '12-30', thaw: '03-22' },
     { name: 'Lake Wingra', freeze: '12-10', thaw: '03-20' },
-    // Not called by the office. Downstream of Monona on the Yahara, and freezes about when it does.
-    { name: 'Lake Waubesa', like: 'Lake Monona' },
+    // Not called by the office. Smaller and shallower than Monona, so it closes earlier: about when Wingra does.
+    { name: 'Lake Waubesa', like: 'Lake Wingra' },
   ],
 };
