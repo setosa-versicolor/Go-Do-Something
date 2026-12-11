@@ -1,8 +1,7 @@
 // What's due for a website check, most overdue first. `npm run review-queue`
 // (add --json for a scheduled reviewer to read).
 
-import { reviews } from '../src/cities/madison';
-import { PLACES } from '../src/cities/madison/places';
+import { PLACES, reviews } from '../src/cities/madison';
 import { reviewQueue } from '../src/core/reviews';
 
 const queue = reviewQueue(PLACES, reviews, Date.now());

@@ -50,9 +50,10 @@ function utc(s: unknown): number {
 /**
  * Any site running The Events Calendar (WordPress): /wp-json/tribe/events/v1/events.
  * We read the UTC fields, never the zoneless local ones. `fixed` is for a
- * venue's own calendar, where every event is at that venue.
+ * venue's own calendar: `venue` when every event is at that venue, `own`
+ * (implied by `venue`) when everything listed is the venue's own program.
  */
-export function parseTribe(json: unknown, source: string, fixed?: Pick<RawEvent, 'venue' | 'preset'>): RawEvent[] {
+export function parseTribe(json: unknown, source: string, fixed?: Partial<Pick<RawEvent, 'venue' | 'preset' | 'own' | 'lat' | 'lng' | 'hood' | 'placeId'>>): RawEvent[] {
   const events = (json as { events?: unknown } | null)?.events;
   if (!Array.isArray(events)) return [];
   const out: RawEvent[] = [];
@@ -65,6 +66,8 @@ export function parseTribe(json: unknown, source: string, fixed?: Pick<RawEvent,
       source, title: String(e.title ?? ''), description: `${e.description ?? ''} ${e.cost ?? ''}`, start,
       end: end > start ? end : undefined, venue, url: String(e.url ?? ''),
       tags: Array.isArray(e.categories) ? e.categories.map((c: any) => String(c?.name ?? '')) : [], preset: fixed?.preset,
+      ...(fixed?.own ?? fixed?.venue ? { own: true } : {}),
+      ...(fixed?.lat !== undefined && fixed.lng !== undefined ? { lat: fixed.lat, lng: fixed.lng, hood: fixed.hood, placeId: fixed.placeId } : {}),
     });
   }
   return out;

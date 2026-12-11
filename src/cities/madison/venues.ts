@@ -248,4 +248,15 @@ export const VENUES: Venue[] = [
   { match: 'fitchburg library', lat: 43.0012, lng: -89.4237, hood: 'Fitchburg' },
   { match: 'colonial club, sun prairie', lat: 43.183, lng: -89.2062, hood: 'Sun Prairie' },
   { match: 'ashley field', lat: 43.1808, lng: -89.2179, hood: 'Sun Prairie', usual: 'show' },
+
+  // Added 2026-12-10 from the --venues report: rooms at places already on the list, a coffeehouse and a hall
+  // that put on music, and Waunakee's Rotary Lights. (Not the Aldo Leopold Nature Center: its own calendar is
+  // read now, and carries its place. Adding it here would also keep Isthmus's listings there, which two labelled
+  // listings in tagging/golden.json say are tagged imperfectly: that's for the next tagging review.)
+  { match: 'lussier family heritage center', lat: 43.0276, lng: -89.3453, hood: 'South Side', placeId: 'lake-farm-park' },
+  { match: 'capital brewery', lat: 43.0949, lng: -89.5166, hood: 'Middleton', usual: 'music', bar: true, placeId: 'capital-brewery' },
+  { match: 'giant jones', lat: 43.0808, lng: -89.369, hood: 'Capitol East', usual: 'music', bar: true, placeId: 'giant-jones' },
+  { match: "mother fool's", lat: 43.082, lng: -89.3663, hood: 'Willy Street', usual: 'music' },
+  { match: 'middleton-cross plains area performing arts center', lat: 43.0983, lng: -89.5066, hood: 'Middleton', usual: 'show' },
+  { match: 'village park, waunakee', lat: 43.1919, lng: -89.4557, hood: 'Waunakee', usual: 'view' },
 ];

@@ -141,7 +141,7 @@ Past versions were wrong quietly. The rules now:
 
 ### Known gaps
 
-- The ~60 places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review).
+- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10, 2026, 45 of the 98 unchecked places were checked against their own websites. Of the 53 still due (`npm run review-queue`), most have sites that don't put their hours in the page (they load them with script, or only show today's), a few turn away automated readers (Olbrich, A Room of One's Own, Madison Boats), and the campus spots (the Terrace, the Rathskeller, the Sett) change hours by semester and close over winter break, which `reviews.json` can't say yet.
 - Coordinates are approximate (good to a few blocks). They're only used for travel estimates; directions search by name.
 - Travel times are straight-line estimates with a detour factor, not routing.
 - The target is 200+ places. Add them slowly.
@@ -168,9 +168,9 @@ Things only the owner of the domain can do:
 
 `npm run events` (run by the deploy workflow every morning; add `-- --dry` to look without writing):
 
-1. **Fetch** each calendar. Today: the Isthmus calendar (RSS), UW–Madison events by tag (JSON, which also carries the Wisconsin Union's films and concerts), and the Madison Children's Museum's own programs (JSON).
+1. **Fetch** each calendar. Today: the Isthmus calendar (RSS); UW–Madison's whole public calendar (JSON, read page by page until it passes the week; it carries the Badgers' home games and the Wisconsin Union's films and concerts); and the own programs of the Madison Children's Museum and the Aldo Leopold Nature Center (JSON).
 2. **Parse** with one small pure function per calendar in `src/core/sources.ts`.
-3. **Judge** every listing in `src/core/events.ts`. It's kept only if we know where it is (a venue in `src/cities/madison/venues.ts`, or coordinates from the feed within 12 miles), can tell what kind of thing it is, and it isn't filler, sold out, cancelled or an all-day notice. The run prints how many were dropped and why.
+3. **Judge** every listing in `src/core/events.ts`. It's kept only if we know where it is (a venue in `src/cities/madison/venues.ts`, or coordinates from the feed within 12 miles), can tell what kind of thing it is, and it isn't filler, sold out, cancelled or an all-day notice. The run prints how many were dropped and why. On a place's own calendar (`own`), only the title is read for filler: the nature center's hike says "no registration needed" and "bring your own snowshoes", words that mark a class on a city-wide calendar.
    Along the way each listing is tagged, from where it is and from its own words:
    - **Outdoors** (`setting: 'out'`, and a `nature` mood so it answers "outside") if its venue is marked `outdoor` in `venues.ts` (a park, the Square; from April to October only, since a park's winter listing is as likely in the shelter), if the listing says so ("outdoor", "on the Square", "weather permitting", "bring a lawn chair"), or if it is an outing or a spectacle by nature (a hike, a ski, a parade, fireworks). "Indoor" in the listing settles it the other way. An outdoor event then faces the same weather gates as a park: it isn't offered in the rain.
    - **For families** (`kids: 2`, and a `kids` mood) only if the listing says so in so many words ("family-friendly", "for kids", "children's concert", "all ages welcome"). A film *about* children doesn't count. "21+" makes it adults only; a bar that says nothing is too.
@@ -178,13 +178,13 @@ Things only the owner of the domain can do:
 4. **Dedupe**: same start time at the same spot is one event; the earlier calendar wins. Then **mark one-offs**: the Isthmus feed is read fifteen days ahead (eight are published), and anything that appears on one day only (not a run, not a weekly night) is `oneOff`.
 5. **Write** `public/events.json`. The app re-validates it and ignores it entirely if it's more than four days old.
 
-A calendar that fails is skipped and reported; the others still publish. The quickest way to get more events through is to add venues to `venues.ts`. Run `npm run events -- --dry --venues` to see every venue whose listings were dropped this week, busiest first, with the address and coordinates from its listing page, in a form that pastes straight into the file. About 180 venues are on file. In a week in November 2026, 164 of 322 Isthmus listings got through: most of the rest were filler (trivia, bingo, meetings), and the unknown venues left were mostly past 12 miles, churches or meditation centres. The rest are at venues left out on purpose (schools, churches, private homes, towns more than 12 miles out) or are filler.
+A calendar that fails is skipped and reported; the others still publish. The quickest way to get more events through is to add venues to `venues.ts`. Run `npm run events -- --dry --venues` to see every venue whose listings were dropped this week, busiest first, with the address and coordinates from its listing page, in a form that pastes straight into the file. About 180 venues are on file. In a week in November 2026, 164 of 322 Isthmus listings got through: most of the rest were filler (trivia, bingo, meetings), and the unknown venues left were mostly past 12 miles, churches or meditation centres. In the week of December 10, 2026: 301 of 562 Isthmus listings, 11 of 72 from UW–Madison (it was 3 when read by tag), and 23 of 24 from the Children's Museum. The rest are at venues left out on purpose (schools, churches, private homes, towns more than 12 miles out) or are filler.
 
 To add a calendar: write a parser in `sources.ts`, test it against a real sample, name it in `SOURCES`, add it to `CALENDARS` with a link people can read it at, and list it in `scripts/fetch-events.ts`.
 
 **Thanks.** Every event shown is someone else's work. "With thanks" at the foot of the app, the guide and the plain copy of the page names each calendar, links to it, and thanks the people who keep it, in two short sentences (the words are `thanks()` in `src/core/events.ts`, so every page says the same). A test fails if a source in `SOURCES` has no entry in `CALENDARS`, so a new calendar can't arrive without its thanks.
 
-Looked at and not used: Visit Madison's feed has dates but no times, so we can't honestly say when to turn up; the Wisconsin Union's own feed has titles only; Madtown Life mostly repeats Isthmus.
+Looked at and not used (December 2026): Visit Madison's feed has dates but no times, so we can't honestly say when to turn up; the Wisconsin Union's own feed has titles only; Madtown Life and the Barrymore mostly repeat Isthmus; Olbrich Gardens and Overture turn away automated readers, and we don't get around that; the zoo's export lists only Zoo Lights as one month-long event; the library, the city's parks, MMoCA and Monona Terrace have no feed to read; the Madison Symphony lists most concerts without times; Forward Madison FC's calendar is empty until spring, so look again then.
 
 ## What people type
 
