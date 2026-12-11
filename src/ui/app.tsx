@@ -6,6 +6,7 @@ import { loadEvents, SOURCES, thanks } from '../core/events';
 import { inSeasonAt, openIntervals } from '../core/hours';
 import { AURORA_KP, fetchLive, headline, kpFor, warningFor, type Live as LiveNow } from '../core/live';
 import { moonPhase } from '../core/moon';
+import { momentStart, momentWhen, moments, type MomentKind } from '../core/moments';
 import { fetchJson } from '../core/net';
 import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
@@ -57,7 +58,7 @@ const PREVIEW: Record<string, Partial<SkyInput>> = {
   clear: { wet: 0, snowing: false, storm: false, snowIn: 0, frozen: false },
 };
 /**
- * `?scene=market,gameday` (any of: market, gameday, arena, holiday, aurora, sunset, shelf, cold, windy, calm, full, new)
+ * `?scene=market,gameday` (any of: market, gameday, arena, holiday, aurora, meteors, sunset, shelf, cold, windy, calm, full, new)
  * switches on the model's occasional details, to look at them on a day that isn't having them.
  */
 const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<SkyInput>> = {
@@ -66,6 +67,7 @@ const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<Sky
   arena: (l) => ({ busy: l.filter((m) => m.kind === 'arena').map((m) => m.name) }),
   holiday: () => ({ holiday: true }),
   aurora: () => ({ aurora: true }),
+  meteors: () => ({ meteors: true }),
   sunset: () => ({ sunsetGlow: 1 }),
   shelf: () => ({ shelf: true }),
   cold: () => ({ tempF: 12 }),
@@ -115,6 +117,8 @@ export function App() {
   const [text, setText] = useState('');
   const [duration, setDuration] = useState(120);
   const [startKey, setStartKey] = useState('now');
+  /** A moment's time, offered as a start ("Sunday night") while its words are the ask. */
+  const [momentAt, setMomentAt] = useState<string | null>(null);
   /** "Any time today" was chosen for them (asking what's on), not by them: undone if they ask for something else. */
   const autoAnytime = useRef(false);
   const [custom, setCustom] = useState<number | null>(null);
@@ -166,6 +170,7 @@ export function App() {
   const [moodLabel, setMoodLabel] = useState<string | null>(null);
   // The "right now" banner: folded until tapped. Once it has been opened it stops calling for attention.
   const [nowOpen, setNowOpen] = useState(false);
+  const [aheadOpen, setAheadOpen] = useState<MomentKind | null>(null);
   const [nowSeen, setNowSeen] = useState(false);
   const [vibeOpen, setVibeOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -252,8 +257,10 @@ export function App() {
     }
     if (vibe) intent.vibe = vibe;
     const picked = startKey === 'pick' ? custom : null;
+    // A moment's time stands only while it's the one selected: picking "now" instead means now.
+    if (!q.text && momentAt && startKey !== 'moment') delete intent.start;
     // Words win over the controls: "tomorrow morning" typed beats "now" selected.
-    const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz));
+    const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz, (t) => sunFor(t, city.center.lat, city.center.lng, tz)));
     // "Any time today": whenever things are on that day, not only from now. Asking what's on, without a time, means that.
     const anytime = !picked && (intent.anytime || (startKey === 'anytime' && !intent.start) || (startKey === 'now' && wantsDay(q.text)));
     const latest = anytime ? endOfDay(start, tz) : undefined;
@@ -349,8 +356,19 @@ export function App() {
     }
   };
 
+  const forgetMoment = () => {
+    if (!momentAt) return;
+    setMomentAt(null);
+    if (startKey === 'moment') setStartKey('now');
+  };
+
   /** `label` names a choice that isn't a tile (the "right now" banner), for the heading over the picks. */
-  const chooseMood = (words: string, label: string | null = null) => {
+  const chooseMood = (words: string, label: string | null = null, when: string | null = null) => {
+    if (when) {
+      setMomentAt(when);
+      setStartKey('moment');
+      autoAnytime.current = false;
+    } else forgetMoment();
     startFor(words);
     setMood(words);
     setMoodLabel(label);
@@ -363,6 +381,7 @@ export function App() {
     e.preventDefault();
     const typed = String(new FormData(e.currentTarget as HTMLFormElement).get('say') ?? '').trim();
     if (!typed) return;
+    forgetMoment();
     setMood('');
     setText(typed);
     startFor(typed);
@@ -521,6 +540,7 @@ export function App() {
       sunsetGlow: look === 'colour' ? 1 : look === 'clear' ? 0.4 : look === 'plain' ? 0.15 : 0,
       moonPhase: moonPhase(skyTime),
       aurora: kp !== null && kp >= AURORA_KP && look !== 'hidden',
+      meteors: moments(skyTime, weather.current, null, city.center, tz).some((m) => m.kind === 'meteors' && m.start <= skyTime && m.end > skyTime),
       shelf: Boolean(warned && /thunderstorm|tornado/i.test(warned.alert.event)),
       market: Boolean(stall && inSeasonAt(stall, skyTime, tz) && openIntervals(stall, skyTime, skyTime + 1, tz).some(([from, to]) => from <= skyTime && to > skyTime)),
       busy,
@@ -556,6 +576,10 @@ export function App() {
   const r = view?.result;
   // The one thing worth knowing about right now, if there is one. Tapping it asks for exactly that.
   const head = stage === 'mood' && !intro ? headline(now, weather.current, liveNow.current, sun, tz) : null;
+  // The week's rare windows, less whatever the banner is already saying about right now.
+  const ahead = stage === 'mood' && !intro
+    ? moments(now, weather.current, liveNow.current, city.center, tz).filter((m) => !(head?.kind === m.kind && m.day === 0)).slice(0, 3)
+    : [];
   const momentParts = [
     results && view.req.start - view.req.now > 5 * MIN ? `${cap(fmtDay(view.req.start, view.req.now, tz))}, ${fmtTime(view.req.start, tz)}` : fmtTime(now, tz),
     conditions.known ? conditions.summary : null,
@@ -629,6 +653,29 @@ export function App() {
           )}
           {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(shared))} onSave={() => toggleSave(decodeURIComponent(shared))}
             onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); }} />}
+          {ahead.length > 0 && (
+            <section class="ahead" aria-labelledby="ahead-h">
+              <h2 class="q" id="ahead-h">Coming up <span>in the sky and the weather</span></h2>
+              <ul>
+                {ahead.map((m) => (
+                  <li key={m.kind}>
+                    <button type="button" class="mo" aria-expanded={aheadOpen === m.kind} aria-controls={`mo-${m.kind}`} onClick={() => setAheadOpen(aheadOpen === m.kind ? null : m.kind)}>
+                      <MomentIcon kind={m.kind} />
+                      <span class="t">{momentWhen(m, now, tz)}</span>
+                      <span class="n">{m.tag}</span>
+                      <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+                    </button>
+                    {aheadOpen === m.kind && (
+                      <div class="mo-card" id={`mo-${m.kind}`}>
+                        <p>{m.line}</p>
+                        <button type="button" onClick={() => chooseMood(m.say, m.tag, momentStart(m, now, tz))}>{m.act}<span aria-hidden="true">→</span></button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {key.length > 0 && (keyShow === 'details' || chosenKey) && (
             <section class="ontoday" aria-label="On today">
               {keyShow === 'details' && <h2 class="q">On today <span>tap one to see it on the map</span></h2>}
@@ -681,6 +728,7 @@ export function App() {
           <p class="sentence">
             Starting{' '}
             <select aria-label="Starting when" value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); autoAnytime.current = false; if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
+              {momentAt && <option value="moment">{momentAt}</option>}
               {STARTS.map(([v, l]) => <option value={v}>{l}</option>)}
             </select>
             , getting there{' '}
@@ -855,7 +903,7 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
 
   const s = props.sky;
   useEffect(() => model.current?.setSky(s), [on, Math.round(s.time / 60_000), s.wet, s.fog, s.snowing, s.storm, s.frozen, Math.round(s.snowIn * 4), s.month,
-    Math.round(s.windMph ?? -1), Math.round((s.windFrom ?? -1) / 10), Math.round(s.tempF ?? 99), s.sunsetGlow, Math.round((s.moonPhase ?? 0) * 50), s.aurora, s.shelf, s.market, s.holiday, s.busy?.join('|')]);
+    Math.round(s.windMph ?? -1), Math.round((s.windFrom ?? -1) / 10), Math.round(s.tempF ?? 99), s.sunsetGlow, Math.round((s.moonPhase ?? 0) * 50), s.aurora, s.meteors, s.shelf, s.market, s.holiday, s.busy?.join('|')]);
   useEffect(() => model.current?.setPose(props.pose), [on, props.pose]);
   useEffect(() => model.current?.setPins(props.pins), [on, props.pins.map((p) => `${p.east.toFixed(3)},${p.north.toFixed(3)}`).join('|')]);
   useEffect(() => model.current?.setHome(props.home), [on, props.home ? `${props.home.east.toFixed(3)},${props.home.north.toFixed(3)}` : '']);
@@ -986,6 +1034,20 @@ const SPORT_ICON: Record<Sport, ComponentChildren> = {
   volleyball: <><circle cx="12" cy="12" r="8.75" /><path d="M12 12c0-4 1.9-6.9 5.2-8.2M12 12c-3.4 2-6.9 2.1-9.6.6M12 12c3.4 2 5.2 5 5.3 8" /></>,
   other: <><path class="fill" d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" /><path d="M12 13v4M8.5 20.5h7M9.5 17.5h5M7 5.5H4.5c0 2.8 1.1 4.4 3 4.8M17 5.5h2.5c0 2.8-1.1 4.4-3 4.8" /></>,
 };
+
+/** One moment's icon: a curtain of light, a falling star, a flake, the sun, the moon, a sunset, flat water. */
+function MomentIcon({ kind }: { kind: MomentKind }) {
+  const shapes: Record<MomentKind, ComponentChildren> = {
+    aurora: <path d="M3 17c2-6 3.5-10 4.5-10S9 14 11 14s2.5-9 4-9 2 9 3.5 9 2-2 2.5-3M3 21h18" />,
+    meteors: <><path d="M4 4l10 10" /><path class="fill" d="m16.5 12.8 1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" /><path d="M9 3.5l4 4M3.5 9l4 4" /></>,
+    snow: <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5" />,
+    warm: <><circle class="fill" cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
+    moon: <circle class="fill" cx="12" cy="12" r="7.5" />,
+    sunset: <><path class="fill" d="M6 16a6 6 0 0 1 12 0z" /><path d="M2.5 16h19M5 20h14M12 3.5V7M5.8 7.8l1.8 1.8M18.2 7.8l-1.8 1.8" /></>,
+    calm: <path d="M3 9h18M3 13.5h18M3 18h18" />,
+  };
+  return <svg class="look" viewBox="0 0 24 24" aria-hidden="true">{shapes[kind]}</svg>;
+}
 
 function LookIcon({ look, sport }: { look: Look; sport?: Sport }) {
   const shapes: Record<Look, ComponentChildren> = {

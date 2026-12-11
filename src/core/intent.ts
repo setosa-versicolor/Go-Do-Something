@@ -11,6 +11,8 @@ export interface StartHint {
   weekday?: number;
   /** Minutes from midnight. */
   at?: number;
+  /** "At sunset", "for sunrise": the time is the sun's, and only the day's date can say when that is. */
+  sun?: 'sunset' | 'sunrise';
 }
 
 export interface Intent {
@@ -109,10 +111,15 @@ function parseDuration(text: string, heard: string[]): number | undefined {
 
 function parseStart(text: string, heard: string[]): StartHint | undefined {
   const hint: StartHint = {};
+  const sun = /\b(?:at |for |by )(sunset|sundown|dusk|sunrise|dawn)\b/.exec(text);
+  if (sun) {
+    heard.push(sun[0]);
+    hint.sun = /sunrise|dawn/.test(sun[1]!) ? 'sunrise' : 'sunset';
+  }
   let m = /\b(tonight|this evening)\b/.exec(text);
   if (m) {
     heard.push(m[0]);
-    return { dayOffset: 0, at: PART.evening };
+    return { ...hint, dayOffset: 0, at: PART.evening };
   }
   m = /\btomorrow\b/.exec(text);
   if (m) {
@@ -129,7 +136,7 @@ function parseStart(text: string, heard: string[]): StartHint | undefined {
     heard.push(m[1]!);
     hint.at = PART[m[1]!];
   }
-  return hint.dayOffset !== undefined || hint.weekday !== undefined || hint.at !== undefined ? hint : undefined;
+  return hint.dayOffset !== undefined || hint.weekday !== undefined || hint.at !== undefined || hint.sun ? hint : undefined;
 }
 
 export function parseIntent(raw: string): Intent {
@@ -167,9 +174,10 @@ export function parseIntent(raw: string): Intent {
 
 /**
  * Resolve a start hint to an instant in the city's zone. A time that has
- * already passed today means "now" (never the past).
+ * already passed today means "now" (never the past). `sunOn` gives the sun's
+ * times for a date's noon; without it, "at sunset" is only a mood.
  */
-export function resolveStart(hint: StartHint | undefined, now: number, tz: string): number {
+export function resolveStart(hint: StartHint | undefined, now: number, tz: string, sunOn?: (noon: number) => { sunrise: number; sunset: number }): number {
   if (!hint) return now;
   let offset = hint.dayOffset ?? 0;
   if (hint.weekday !== undefined) {
@@ -177,6 +185,12 @@ export function resolveStart(hint: StartHint | undefined, now: number, tz: strin
     offset = (hint.weekday - today + 7) % 7;
   }
   const date = localDatePlus(now, offset, tz);
+  // At sunset, be there three quarters of an hour ahead to find a spot; at sunrise, half an hour.
+  if (hint.sun && sunOn) {
+    const sun = sunOn(fromLocal(date.y, date.mo, date.d, 12 * 60, tz));
+    const t = hint.sun === 'sunset' ? sun.sunset - 45 * 60_000 : sun.sunrise - 30 * 60_000;
+    if (t > now) return t;
+  }
   const at = hint.at ?? (offset === 0 ? undefined : 10 * 60);
   if (at === undefined) return now;
   const t = fromLocal(date.y, date.mo, date.d, at, tz);

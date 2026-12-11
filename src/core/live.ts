@@ -134,6 +134,8 @@ export interface Headline {
   line: string;
   say?: string;
   act?: string;
+  /** When it is one of the moments the "Coming up" list also knows, which one: the list leaves it out. */
+  kind?: 'aurora' | 'sunset' | 'moon' | 'calm';
 }
 
 export function headline(now: number, weather: Weather | null, live: Live | null, sun: Sun, tz: string): Headline | null {
@@ -154,7 +156,7 @@ export function headline(now: number, weather: Weather | null, live: Live | null
   const nightLook = skyLook(weather, tonight);
   const kp = kpFor(live, tonight, tonight + 6 * HOUR);
   if (kp !== null && kp >= AURORA_KP && now > sun.sunset - 6 * HOUR && (nightLook === 'clear' || nightLook === 'colour' || nightLook === 'plain')) {
-    return { tag: 'Northern lights', tone: 'good', line: 'The northern lights may reach this far south tonight. Get away from the streetlights and look north.', say: 'outside tonight', act: 'Somewhere dark' };
+    return { tag: 'Northern lights', tone: 'good', line: 'The northern lights may reach this far south tonight. Get away from the streetlights and look north.', say: 'outside tonight', act: 'Somewhere dark', kind: 'aurora' };
   }
 
   // Weather about to turn: say when, while there's still time to go first.
@@ -171,18 +173,18 @@ export function headline(now: number, weather: Weather | null, live: Live | null
   const toSunset = (sun.sunset - now) / MIN;
   if (here.known && here.sky === 'dry' && toSunset > 15 && toSunset < 150) {
     const look = skyLook(weather, sun.sunset);
-    if (look === 'colour') return { tag: 'Good sunset', tone: 'good', line: `Sunset is at ${fmtTime(sun.sunset, tz)}, and the forecast leaves high cloud for it to light up. Find a view west.`, say: 'sunset outside', act: 'Find me a view west' };
-    if (look === 'clear') return { tag: 'Clear sunset', tone: 'good', line: `Sunset is at ${fmtTime(sun.sunset, tz)} under a clear sky. Find a view west.`, say: 'sunset outside', act: 'Find me a view west' };
+    if (look === 'colour') return { tag: 'Good sunset', tone: 'good', line: `Sunset is at ${fmtTime(sun.sunset, tz)}, and the forecast leaves high cloud for it to light up. Find a view west.`, say: 'sunset outside', act: 'Find me a view west', kind: 'sunset' };
+    if (look === 'clear') return { tag: 'Clear sunset', tone: 'good', line: `Sunset is at ${fmtTime(sun.sunset, tz)} under a clear sky. Find a view west.`, say: 'sunset outside', act: 'Find me a view west', kind: 'sunset' };
   }
   if (here.known && /snowing|flurries/.test(here.summary)) return { tag: 'Snowing', tone: 'good', line: "It's snowing. Go and look at it, or watch from somewhere warm.", say: 'cozy', act: 'Somewhere warm' };
 
   const daylight = now > sun.sunrise && now < sun.sunset - 30 * MIN;
   if (here.known && here.sky === 'dry' && daylight && here.feelsF >= 62 && here.feelsF <= 82 && (here.windMph ?? 0) < 18) {
-    if (here.windMph !== null && here.windMph <= 5) return { tag: 'Flat lakes', tone: 'good', line: `${Math.round(here.tempF)}° and hardly a breath of wind. The lakes will be flat.`, say: 'outside water', act: 'Get me on the water' };
+    if (here.windMph !== null && here.windMph <= 5) return { tag: 'Flat lakes', tone: 'good', line: `${Math.round(here.tempF)}° and hardly a breath of wind. The lakes will be flat.`, say: 'outside water', act: 'Get me on the water', kind: 'calm' };
     return { tag: 'A fine day', tone: 'good', line: `${Math.round(here.tempF)}° and dry. Days like this are for being outside.`, say: 'outside', act: 'Get me outside' };
   }
   if (here.known && here.sky === 'dry' && dark && moonNearFull(now) && nightLook === 'clear') {
-    return { tag: 'Moonlit night', tone: 'good', line: 'Clear, and the moon is close to full. The lakes will be lit.', say: 'outside tonight', act: 'Take me out under it' };
+    return { tag: 'Moonlit night', tone: 'good', line: 'Clear, and the moon is close to full. The lakes will be lit.', say: 'outside tonight', act: 'Take me out under it', kind: 'moon' };
   }
   return null;
 }
