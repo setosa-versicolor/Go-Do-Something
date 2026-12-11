@@ -20,7 +20,7 @@ import { GROUP, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
 import type { Diorama, Live, Pin, Pose, SkyInput } from './scene';
 import { partOfDay, skyAt } from './sky';
-import { GUIDE } from '../site/pages';
+import { GUIDE, SKY } from '../site/pages';
 import { Intro } from './intro';
 import { logSay, sayLogOn } from './say-log';
 import { VibeIcon, vibeLabel, VibeSheet } from './vibe';
@@ -808,7 +808,7 @@ export function App() {
             <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{label}</label>
           ))}
         </fieldset>
-        <p><a href={GUIDE}>All the things to do in {city.name}, by kind</a>, and what’s on today.</p>
+        <p><a href={GUIDE}>All the things to do in {city.name}, by kind</a>, and what’s on today. In the sky: {SKY.map((x, i) => <>{i ? ', ' : ''}<a href={x.path}>{x.name}</a></>)}.</p>
         <section class="thanks" aria-labelledby="thanks">
           <h2 id="thanks">With thanks</h2>
           <p>{thanks().map((x) => (typeof x === 'string' ? x : <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>))}</p>

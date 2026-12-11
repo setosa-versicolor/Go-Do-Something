@@ -12,6 +12,12 @@ import type { Category, Option } from '../core/types';
 export const SITE = 'https://dosomethingmadison.com/';
 export const GUIDE = 'things-to-do/';
 export const NAME = 'Do Something Madison';
+/** The pages about looking up (src/site/sky.ts). */
+export const SKY = [
+  { path: 'meteor-showers/', name: 'meteor showers' },
+  { path: 'northern-lights/', name: 'northern lights' },
+  { path: 'sunsets/', name: 'sunsets' },
+] as const;
 
 export interface Section { id: string; title: string; line: string; categories: Category[] }
 
@@ -28,10 +34,10 @@ export const SECTIONS: Section[] = [
   { id: 'drinks', title: 'Drinks', line: 'Dives to cocktail bars.', categories: ['bar'] },
 ];
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Only a web address goes in a link: feeds are not trusted to give one. */
 const href = (url: string | undefined) => (url && /^https?:\/\/[^\s"<>]+$/.test(url) ? esc(url) : null);
-const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+export const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 
 /** "Thursday, December 10", in the city's zone. */
 export function dayName(t: number, tz: string): string {
@@ -91,7 +97,7 @@ function placeCard(p: Option): string {
   ].filter(Boolean).join('\n');
 }
 
-const STYLE = `
+export const STYLE = `
 :root { --bg: #f4efe4; --card: #fffdf7; --ink: #1b2528; --muted: #5b676a; --line: #e0d9c8; --accent: #17605a; --on-accent: #fff;
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0f1516; --card: #182022; --ink: #ece8de; --muted: #9ba7a9; --line: #2a3537; --accent: #84cfc1; --on-accent: #0c1918; } }
@@ -187,6 +193,7 @@ ${sections.map(({ s, items }) => `<section id="${s.id}">\n<h2>${esc(s.title)}</h
 <p>${thanksHtml()}</p>
 </section>
 <p>The places are written by hand. Hours change, so check before a long trip; the map shows what’s usually open right now. Updated ${esc(day)}.</p>
+<p>In the sky: ${SKY.map((x) => `<a href="../${x.path}">${x.name}</a>`).join(' · ')}</p>
 <p><a href="../">Do Something · ${esc(city)}</a></p>
 </footer>
 </body>
@@ -203,6 +210,7 @@ export function homeStatic(o: { places: Option[]; events: Option[]; now: number;
 <p>Three good ideas for what to do in ${esc(city)}, picked for the hour, the weather and who’s coming, on a map of the lakes. The map and the picks need JavaScript.</p>
 ${list.length ? `<h2>On ${esc(dayName(now, tz))}</h2>\n${eventList(list, tz)}` : ''}
 <p><a href="${GUIDE}">All ${places.length} things to do in ${esc(city)}, by kind</a>: ${SECTIONS.map((s) => `<a href="${GUIDE}#${s.id}">${esc(s.title.toLowerCase())}</a>`).join(', ')}.</p>
+<p>In the sky over ${esc(city)}: ${SKY.map((x) => `<a href="${x.path}">${x.name}</a>`).join(', ')}.</p>
 <h2>With thanks</h2>
 <p>${thanksHtml()}</p>
 </div>`;
@@ -214,6 +222,6 @@ export function sitemap(now: number, tz: string): string {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${SITE}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>
 <url><loc>${SITE}${GUIDE}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>
-</urlset>
+${SKY.map((x) => `<url><loc>${SITE}${x.path}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>\n`).join('')}</urlset>
 `;
 }
