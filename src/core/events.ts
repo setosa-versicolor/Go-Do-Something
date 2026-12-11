@@ -4,6 +4,7 @@
 // Used by the fetch script (build time) and by the app (to validate the file).
 
 import { miles, type LatLng } from './geo';
+import { getLang, N, t } from './i18n';
 import { fromLocal, DAY, MIN } from './time';
 import type { Category, Mood, Option } from './types';
 
@@ -49,8 +50,8 @@ export const SOURCES: Record<string, string> = {
 export const CALENDARS: { source: string; name: string; url: string }[] = [
   { source: 'isthmus', name: 'Isthmus', url: 'https://isthmus.com/search/event/calendar-of-events/' },
   { source: 'uw', name: 'UW–Madison', url: 'https://today.wisc.edu/events' },
-  { source: 'mcm', name: 'the Madison Children’s Museum', url: 'https://madisonchildrensmuseum.org/events/' },
-  { source: 'alnc', name: 'the Aldo Leopold Nature Center', url: 'https://aldoleopoldnaturecenter.org/events-calendar/' },
+  { source: 'mcm', name: N('the Madison Children’s Museum'), url: 'https://madisonchildrensmuseum.org/events/' },
+  { source: 'alnc', name: N('the Aldo Leopold Nature Center'), url: 'https://aldoleopoldnaturecenter.org/events-calendar/' },
 ];
 
 /**
@@ -58,11 +59,11 @@ export const CALENDARS: { source: string; name: string; url: string }[] = [
  * what's on is someone else's work: finding the events, checking them, keeping them current.
  */
 export function thanks(): (string | { name: string; url: string })[] {
-  const names = CALENDARS.flatMap((c, i) => [i === 0 ? '' : i === CALENDARS.length - 1 ? ' and ' : ', ', { name: c.name, url: c.url }]).filter((x) => x !== '');
+  const names = CALENDARS.flatMap((c, i) => [i === 0 ? '' : i === CALENDARS.length - 1 ? t(' and ') : t(', '), { name: t(c.name), url: c.url }]).filter((x) => x !== '');
   return [
-    'Events come from the calendars of ',
+    t('Events come from the calendars of '),
     ...names,
-    '. Thank you to the people who keep them. We couldn’t do this without you.',
+    t('. Thank you to the people who keep them. We couldn’t do this without you.'),
   ];
 }
 
@@ -341,10 +342,28 @@ export function loadEvents(json: unknown, now: number): Option[] {
   const file = json as Partial<EventFile> | null;
   if (!file || typeof file.generatedAt !== 'number' || !Array.isArray(file.events)) return [];
   if (now - file.generatedAt > STALE_AFTER) return [];
-  return file.events.filter(
+  const events = file.events.filter(
     (e) =>
       e && e.kind === 'event' && typeof e.id === 'string' && typeof e.name === 'string' && typeof e.story === 'string' &&
       typeof e.lat === 'number' && typeof e.lng === 'number' && Array.isArray(e.minutes) && e.moods && typeof e.moods === 'object' &&
       e.when && typeof e.when.start === 'number' && typeof e.when.end === 'number' && e.when.end > now,
   );
+  return getLang() === 'en' ? events : events.map(sayKind);
+}
+
+/** The words the build writes in English for an event: "Film at Union South". Its name and its blurb are the calendar's. */
+const KIND_LABELS: Record<string, string> = Object.fromEntries([
+  N('Market'), N('Reading'), N('Talk'), N('Game'), N('Film'), N('Folk dance'), N('Social dance'), N('Classical concert'), N('Show'),
+  N('Open mic'), N('DJ night'), N('Live music'), N('Outing'), N('Art opening'), N('Outdoor event'), N('Kids’ program'),
+].map((l) => [l, l]));
+
+/** "Film at Union South" in the page's language, where we wrote it; the calendar's own words stay as they are. */
+function sayKind(e: Option): Option {
+  const said = (text: string, end: string) => {
+    const label = e.venue && text.endsWith(` at ${e.venue}${end}`) ? text.slice(0, -(` at ${e.venue}${end}`.length)) : null;
+    return label && KIND_LABELS[label] ? `${t('{kind} at {venue}', { kind: t(label), venue: e.venue! })}${end}` : null;
+  };
+  const what = said(e.what, '');
+  const story = said(e.story, '.');
+  return what || story ? { ...e, ...(what ? { what } : {}), ...(story ? { story } : {}) } : e;
 }

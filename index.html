@@ -6,6 +6,9 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Things to do in Madison, WI right now: three good ideas picked for the hour, the weather and who’s coming, and today’s fairs, markets, games and shows on a map of the lakes." />
     <link rel="canonical" href="https://dosomethingmadison.com/" />
+    <link rel="alternate" hreflang="en" href="https://dosomethingmadison.com/" />
+    <link rel="alternate" hreflang="es" href="https://dosomethingmadison.com/es/" />
+    <link rel="alternate" hreflang="x-default" href="https://dosomethingmadison.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Do Something Madison" />
     <meta property="og:url" content="https://dosomethingmadison.com/" />
@@ -27,6 +30,8 @@
     <meta name="apple-mobile-web-app-title" content="Do Something" />
     <meta name="application-name" content="Do Something · Madison" />
     <script>
+      // Someone who chose Spanish with the switch gets the Spanish page from the address they know.
+      try { if (document.documentElement.lang === 'en' && localStorage.getItem('gds:lang') === '"es"') location.replace('es/' + location.search + location.hash); } catch (e) {}
       // Apply a saved theme before first paint.
       try { var t = localStorage.getItem('gds:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
       // The plain page in #app (written by scripts/pages.ts) is for readers without script; with it, the app takes over.

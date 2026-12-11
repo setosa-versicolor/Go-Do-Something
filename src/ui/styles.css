@@ -243,6 +243,10 @@ footer { width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem ca
 footer .row { justify-content: space-between; }
 footer p { margin: 0.8rem 0 0; }
 footer p a { color: var(--accent); }
+footer .langs a { font-weight: 600; }
+.lang-offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin: 0 0 1.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.92rem; }
+.lang-offer a { color: var(--accent); font-weight: 600; }
+.lang-offer .link { margin-left: auto; color: var(--muted); }
 /* The calendars the events come from, and the mappers: thanked where everyone can see it. */
 .thanks { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .thanks h2 { margin: 0; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }

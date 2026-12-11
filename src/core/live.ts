@@ -7,7 +7,8 @@ import type { LatLng } from './geo';
 import { moonNearFull } from './moon';
 import { fetchJson } from './net';
 import type { Sun } from './sun';
-import { HOUR, MIN, fmtTime } from './time';
+import { N, t as tr } from './i18n';
+import { HOUR, MIN, fmtAt, fmtTime, fmtUntil } from './time';
 import { conditionsFor, hourAt, skyLook, type Weather } from './weather';
 
 export interface Alert {
@@ -116,9 +117,19 @@ export const AURORA_KP = 7;
 
 const lower = (event: string) => event.charAt(0) + event.slice(1).toLowerCase();
 
+/** The warnings that change what we suggest (SHELTER and INDOORS), by their Weather Service names, to translate. */
+const WARNING_NAMES: Record<string, string> = Object.fromEntries([
+  N('Tornado Warning'), N('Blizzard Warning'), N('Ice Storm Warning'), N('Extreme Wind Warning'), N('Snow Squall Warning'),
+  N('Severe Thunderstorm Warning'), N('Winter Storm Warning'), N('Flash Flood Warning'), N('Extreme Cold Warning'), N('Wind Chill Warning'),
+  N('High Wind Warning'), N('Excessive Heat Warning'), N('Extreme Heat Warning'), N('Dust Storm Warning'),
+].map((w) => [w, w]));
+
+/** A warning's name in the page's language; one we haven't translated stays the Weather Service's. */
+export const alertName = (event: string): string => (WARNING_NAMES[event] ? tr(WARNING_NAMES[event]!) : event);
+
 /** "Winter storm warning until 9 pm." */
 export function alertLine(a: Alert, tz: string): string {
-  return `${lower(a.event)} until ${fmtTime(a.until, tz)}.`;
+  return tr('{what} {until}.', { what: lower(alertName(a.event)), until: fmtUntil(a.until, tz) });
 }
 
 /**
@@ -142,13 +153,13 @@ export function headline(now: number, weather: Weather | null, live: Live | null
   const warn = warningFor(live, now, now + 3 * HOUR);
   if (warn) {
     const line = alertLine(warn.alert, tz);
-    const tag = lower(warn.alert.event);
-    if (warn.level === 'shelter') return { tag, tone: 'warn', line: `${line} Stay in. This will keep.` };
-    return { tag, tone: 'warn', line: `${line} A time for somewhere with a roof.`, say: 'inside cozy', act: 'Somewhere with a roof' };
+    const tag = lower(alertName(warn.alert.event));
+    if (warn.level === 'shelter') return { tag, tone: 'warn', line: `${line} ${tr('Stay in. This will keep.')}` };
+    return { tag, tone: 'warn', line: `${line} ${tr('A time for somewhere with a roof.')}`, say: 'inside cozy', act: tr('Somewhere with a roof') };
   }
 
   const air = airFor(live, now, now + 3 * HOUR);
-  if (air !== null && air >= AIR.bad) return { tag: 'Bad air', tone: 'warn', line: `The air is bad today (index ${Math.round(air)}). Indoors is the better idea.`, say: 'inside', act: 'Somewhere indoors' };
+  if (air !== null && air >= AIR.bad) return { tag: tr('Bad air'), tone: 'warn', line: tr('The air is bad today (index {aqi}). Indoors is the better idea.', { aqi: Math.round(air) }), say: 'inside', act: tr('Somewhere indoors') };
 
   const here = conditionsFor(weather, now, now + HOUR);
   const dark = now > sun.sunset + 45 * MIN || now < sun.sunrise - 45 * MIN;
@@ -156,7 +167,7 @@ export function headline(now: number, weather: Weather | null, live: Live | null
   const nightLook = skyLook(weather, tonight);
   const kp = kpFor(live, tonight, tonight + 6 * HOUR);
   if (kp !== null && kp >= AURORA_KP && now > sun.sunset - 6 * HOUR && (nightLook === 'clear' || nightLook === 'colour' || nightLook === 'plain')) {
-    return { tag: 'Northern lights', tone: 'good', line: 'The northern lights may reach this far south tonight. Get away from the streetlights and look north.', say: 'outside tonight', act: 'Somewhere dark', kind: 'aurora' };
+    return { tag: tr('Northern lights'), tone: 'good', line: tr('The northern lights may reach this far south tonight. Get away from the streetlights and look north.'), say: 'outside tonight', act: tr('Somewhere dark'), kind: 'aurora' };
   }
 
   // Weather about to turn: say when, while there's still time to go first.
@@ -165,26 +176,31 @@ export function headline(now: number, weather: Weather | null, live: Live | null
       const then = conditionsFor(weather, t, t + 1);
       if (!then.known || then.sky === 'dry' || then.sky === 'damp') continue;
       const h = hourAt(weather, t)!;
-      const what = then.sky === 'storm' ? 'Storms' : /snow/.test(then.summary) ? 'Snow' : 'Rain';
-      return { tag: `${what} by ${fmtTime(h.t, tz)}`, tone: 'warn', line: `${what} ${what === 'Storms' ? 'are' : 'is'} due around ${fmtTime(h.t, tz)}. Go now, or plan for indoors.` };
+      const v = { time: fmtTime(h.t, tz) };
+      const [tag, line] = then.sky === 'storm' ? [tr('Storms by {time}', v), tr('Storms are due around {time}. Go now, or plan for indoors.', v)]
+        : then.word === 'snowing' || then.word === 'flurries' ? [tr('Snow by {time}', v), tr('Snow is due around {time}. Go now, or plan for indoors.', v)]
+        : [tr('Rain by {time}', v), tr('Rain is due around {time}. Go now, or plan for indoors.', v)];
+      return { tag, tone: 'warn', line };
     }
   }
 
   const toSunset = (sun.sunset - now) / MIN;
   if (here.known && here.sky === 'dry' && toSunset > 15 && toSunset < 150) {
     const look = skyLook(weather, sun.sunset);
-    if (look === 'colour') return { tag: 'Good sunset', tone: 'good', line: `Sunset is at ${fmtTime(sun.sunset, tz)}, and the forecast leaves high cloud for it to light up. Find a view west.`, say: 'sunset outside', act: 'Find me a view west', kind: 'sunset' };
-    if (look === 'clear') return { tag: 'Clear sunset', tone: 'good', line: `Sunset is at ${fmtTime(sun.sunset, tz)} under a clear sky. Find a view west.`, say: 'sunset outside', act: 'Find me a view west', kind: 'sunset' };
+    const v = { at: fmtAt(sun.sunset, tz) };
+    if (look === 'colour') return { tag: tr('Good sunset'), tone: 'good', line: tr('Sunset is {at}, and the forecast leaves high cloud for it to light up. Find a view west.', v), say: 'sunset outside', act: tr('Find me a view west'), kind: 'sunset' };
+    if (look === 'clear') return { tag: tr('Clear sunset'), tone: 'good', line: tr('Sunset is {at} under a clear sky. Find a view west.', v), say: 'sunset outside', act: tr('Find me a view west'), kind: 'sunset' };
   }
-  if (here.known && /snowing|flurries/.test(here.summary)) return { tag: 'Snowing', tone: 'good', line: "It's snowing. Go and look at it, or watch from somewhere warm.", say: 'cozy', act: 'Somewhere warm' };
+  if (here.known && (here.word === 'snowing' || here.word === 'flurries')) return { tag: tr('Snowing'), tone: 'good', line: tr("It's snowing. Go and look at it, or watch from somewhere warm."), say: 'cozy', act: tr('Somewhere warm') };
 
   const daylight = now > sun.sunrise && now < sun.sunset - 30 * MIN;
   if (here.known && here.sky === 'dry' && daylight && here.feelsF >= 62 && here.feelsF <= 82 && (here.windMph ?? 0) < 18) {
-    if (here.windMph !== null && here.windMph <= 5) return { tag: 'Flat lakes', tone: 'good', line: `${Math.round(here.tempF)}° and hardly a breath of wind. The lakes will be flat.`, say: 'outside water', act: 'Get me on the water', kind: 'calm' };
-    return { tag: 'A fine day', tone: 'good', line: `${Math.round(here.tempF)}° and dry. Days like this are for being outside.`, say: 'outside', act: 'Get me outside' };
+    const v = { temp: Math.round(here.tempF) };
+    if (here.windMph !== null && here.windMph <= 5) return { tag: tr('Flat lakes'), tone: 'good', line: tr('{temp}° and hardly a breath of wind. The lakes will be flat.', v), say: 'outside water', act: tr('Get me on the water'), kind: 'calm' };
+    return { tag: tr('A fine day'), tone: 'good', line: tr('{temp}° and dry. Days like this are for being outside.', v), say: 'outside', act: tr('Get me outside') };
   }
   if (here.known && here.sky === 'dry' && dark && moonNearFull(now) && nightLook === 'clear') {
-    return { tag: 'Moonlit night', tone: 'good', line: 'Clear, and the moon is close to full. The lakes will be lit.', say: 'outside tonight', act: 'Take me out under it', kind: 'moon' };
+    return { tag: tr('Moonlit night'), tone: 'good', line: tr('Clear, and the moon is close to full. The lakes will be lit.'), say: 'outside tonight', act: tr('Take me out under it'), kind: 'moon' };
   }
   return null;
 }

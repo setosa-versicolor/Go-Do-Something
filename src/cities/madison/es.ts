@@ -1,0 +1,21 @@
+// Madison in Spanish: each place's own words, by id, and the names of the parts of town. The phrases the app says
+// around them are in src/i18n/es.ts. A place missing here is shown in English (tests/i18n.test.ts lists them).
+// Written for Spanish speakers in Madison: plain, warm, tú. Names of places, streets and teams stay as they are.
+
+import type { PlaceWords } from '../../core/types';
+
+/** The parts of town, as the cards name them. A name that is a name (Atwood, Monroe Street) needs no entry. */
+export const hoods: Record<string, string> = {
+  Downtown: 'Centro',
+  Campus: 'Campus',
+  'North Side': 'Lado norte',
+  'South Side': 'Lado sur',
+  'East Side': 'Lado este',
+  'West Side': 'Lado oeste',
+  'Far West': 'Extremo oeste',
+  'Far East Side': 'Extremo este',
+  'Near West': 'Oeste cercano',
+  'Town of Middleton': 'Municipio de Middleton',
+};
+
+export const words: Record<string, PlaceWords> = {};

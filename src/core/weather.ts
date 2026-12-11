@@ -2,6 +2,7 @@
 
 import type { LatLng } from './geo';
 import { fetchJson } from './net';
+import { N, t } from './i18n';
 import { HOUR } from './time';
 
 export interface WeatherHour {
@@ -40,11 +41,16 @@ export interface Conditions {
   /** The strongest steady wind and gust across the window, or null if the forecast didn't say. */
   windMph: number | null;
   gustMph: number | null;
+  /** What it's doing, in a word: only meaningful when known. */
+  word: WeatherWord;
   /** "41° and raining" — only meaningful when known. */
   summary: string;
 }
 
-export const UNKNOWN: Conditions = { known: false, sky: 'dry', feelsF: NaN, tempF: NaN, snowIn: 0, foggy: false, windMph: null, gustMph: null, summary: '' };
+export type WeatherWord = 'storming' | 'raining' | 'snowing' | 'flurries' | 'drizzly' | 'foggy' | 'dry';
+const WORD_SAID: Record<WeatherWord, string> = { storming: N('storming'), raining: N('raining'), snowing: N('snowing'), flurries: N('flurries'), drizzly: N('drizzly'), foggy: N('foggy'), dry: N('dry') };
+
+export const UNKNOWN: Conditions = { known: false, sky: 'dry', feelsF: NaN, tempF: NaN, snowIn: 0, foggy: false, windMph: null, gustMph: null, word: 'dry', summary: '' };
 
 export function weatherUrl(at: LatLng): string {
   const q = new URLSearchParams({
@@ -122,7 +128,7 @@ export function conditionsFor(w: Weather | null, from: number, to: number): Cond
   const feelsF = Math.min(...hours.map((h) => h.feelsF));
   const temp = Math.round(first.tempF);
   const foggy = first.code === 45 || first.code === 48;
-  const word =
+  const word: WeatherWord =
     sky === 'storm' ? 'storming' : sky === 'wet' ? (snowy ? 'snowing' : 'raining') : sky === 'damp' ? (snowy ? 'flurries' : 'drizzly') : foggy ? 'foggy' : 'dry';
   const most = (pick: (h: WeatherHour) => number | undefined): number | null => {
     const all = hours.map(pick).filter((v): v is number => v !== undefined);
@@ -130,7 +136,7 @@ export function conditionsFor(w: Weather | null, from: number, to: number): Cond
   };
   return {
     known: true, sky, feelsF, tempF: first.tempF, snowIn: first.snowIn, foggy,
-    windMph: most((h) => h.windMph), gustMph: most((h) => h.gustMph), summary: `${temp}° and ${word}`,
+    windMph: most((h) => h.windMph), gustMph: most((h) => h.gustMph), word, summary: t('{temp}° and {word}', { temp, word: t(WORD_SAID[word]) }),
   };
 }
 

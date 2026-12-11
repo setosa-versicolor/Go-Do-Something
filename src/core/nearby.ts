@@ -4,6 +4,7 @@
 // no nudge, and always "usually open".
 
 import { parseHours } from './hours';
+import { getLang, N, t } from './i18n';
 import type { Category, Mood, Option } from './types';
 
 /** One place as stored in nearby.json: as small as it can be, expanded on the device. */
@@ -119,7 +120,34 @@ const SHAPE: Record<string, { moods: Partial<Record<Mood, number>>; price: 0 | 1
   treat: { moods: { eat: 0.6, kids: 0.6 }, price: 1, minutes: [15, 30], kids: 2 },
 };
 
-export const MAP_STORY = "This one is from the map, not from my list. I know where it is and when it says it's open, and that is all I'll claim.";
+export const MAP_STORY = N("This one is from the map, not from my list. I know where it is and when it says it's open, and that is all I'll claim.");
+
+/** The kinds of place the map's tags name, as nearby.json writes them: "Mexican restaurant", "Diner and Breakfast restaurant". */
+const MAP_KINDS: Record<string, string> = {
+  Café: N('Café'), Bar: N('Bar'), Pub: N('Pub'), Bakery: N('Bakery'), 'Ice cream': N('Ice cream shop'), Restaurant: N('Restaurant'),
+};
+/** One cuisine of a restaurant, as it reads after "Restaurant" in another language ("mexicano", "de sushi"). */
+const CUISINES: Record<string, string> = Object.fromEntries([
+  N('African'), N('American'), N('Asian'), N('Azerbaijani'), N('Bakery'), N('Brazilian'), N('Breakfast'), N('Brunch'), N('Burger'),
+  N('Cajun'), N('Chicken'), N('Chinese'), N('Comfort food'), N('Cuban'), N('Curry'), N('Diner'), N('Egyptian'), N('Ethiopian'),
+  N('French'), N('Greek'), N('Grill'), N('Ice cream'), N('Indian'), N('Indonesian'), N('Italian'), N('Italian pizza'), N('Jamaican'),
+  N('Japanese'), N('Jewish'), N('Juice'), N('Korean'), N('Lao'), N('Laotian'), N('Latin american'), N('Local'), N('Macaroni and cheese'),
+  N('Mediterranean'), N('Mexican'), N('Nepalese'), N('New orleans'), N('Noodle'), N('Pancake'), N('Pasta'), N('Peruvian'), N('Pizza'),
+  N('Poke'), N('Punjabi'), N('Salad'), N('Sandwich'), N('Seafood'), N('Smoothie'), N('South asian'), N('Southeast asian'), N('Steak'),
+  N('Steak house'), N('Supper club'), N('Sushi'), N('Tacos'), N('Tex-mex'), N('Thai'), N('Tibetan'), N('Turkish'), N('Venezuelan'),
+  N('Vietnamese'),
+].map((k) => [k, k]));
+CUISINES.Bakery = N('Baked goods');
+
+/** What the map says a place is, in the page's language. A kind we have no words for stays as the map wrote it. */
+export function mapKind(w: string): string {
+  if (getLang() === 'en') return w;
+  if (MAP_KINDS[w]) return t(MAP_KINDS[w]!);
+  const m = /^(.+) restaurant$/.exec(w);
+  const parts = !m ? [] : CUISINES[m[1]!] ? [m[1]!] : m[1]!.split(' and ');
+  if (!parts.length || parts.some((p) => !CUISINES[p])) return w;
+  return t('{cuisine} restaurant', { cuisine: parts.map((p) => t(CUISINES[p]!)).join(t(' and ')) });
+}
 
 /** Validate the fetched file on the device and expand it into options. Anything malformed is dropped. */
 export function loadNearby(json: unknown): Option[] {
@@ -135,8 +163,8 @@ export function loadNearby(json: unknown): Option[] {
       continue;
     }
     out.push({
-      id: r.id, kind: 'place', name: r.n, what: String(r.w ?? ''), category: r.c, hood: String(r.hood ?? ''), lat: r.lat, lng: r.lng,
-      story: MAP_STORY, ...shape, setting: 'in', gem: 0, rules: [{ hours: r.h }], dropIn: true, hoursTrust: 'unverified', source: 'osm',
+      id: r.id, kind: 'place', name: r.n, what: mapKind(String(r.w ?? '')), category: r.c, hood: String(r.hood ?? ''), lat: r.lat, lng: r.lng,
+      story: t(MAP_STORY), ...shape, setting: 'in', gem: 0, rules: [{ hours: r.h }], dropIn: true, hoursTrust: 'unverified', source: 'osm',
       ...(typeof r.url === 'string' && /^https?:\/\//.test(r.url) ? { url: r.url } : {}),
     });
   }

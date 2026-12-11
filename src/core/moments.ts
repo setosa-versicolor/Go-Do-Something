@@ -9,7 +9,8 @@
 import { AURORA_KP, kpFor, type Live } from './live';
 import { moonLit, moonNearFull } from './moon';
 import { sunFor } from './sun';
-import { DAY, HOUR, MIN, fmtTime, fromLocal, localDatePlus, toLocal } from './time';
+import { cap, N, t as tr } from './i18n';
+import { DAY, HOUR, MIN, MONTH_NAMES, daySaid, fmtAt, fmtTime, fromLocal, localDatePlus, toLocal } from './time';
 import { conditionsFor, hourAt, skyLook, type Weather } from './weather';
 
 export type MomentKind = 'aurora' | 'meteors' | 'snow' | 'warm' | 'moon' | 'sunset' | 'calm';
@@ -35,6 +36,10 @@ export interface Moment {
 
 export interface Showers {
   name: string;
+  /** "The Geminids", in the page's language: translate with `t`. */
+  plural: string;
+  /** For the list: "Geminid meteors". */
+  tag: string;
   /** The local date whose night holds the peak (the evening of this day into the next morning). Peaks drift a day either way from year to year. */
   mo: number;
   d: number;
@@ -45,12 +50,12 @@ export interface Showers {
 
 /** The year's showers worth going out for at Madison's latitude, by their usual peak nights (IMO calendar). */
 export const SHOWERS: Showers[] = [
-  { name: 'Quadrantid', mo: 1, d: 3, major: true, from: 24 * 60 },
-  { name: 'Lyrid', mo: 4, d: 21, major: false, from: 23 * 60 },
-  { name: 'Perseid', mo: 8, d: 12, major: true, from: 22 * 60 },
-  { name: 'Orionid', mo: 10, d: 21, major: false, from: 24 * 60 },
-  { name: 'Leonid', mo: 11, d: 17, major: false, from: 24 * 60 },
-  { name: 'Geminid', mo: 12, d: 13, major: true, from: 21 * 60 },
+  { name: 'Quadrantid', plural: N('Quadrantids'), tag: N('Quadrantid meteors'), mo: 1, d: 3, major: true, from: 24 * 60 },
+  { name: 'Lyrid', plural: N('Lyrids'), tag: N('Lyrid meteors'), mo: 4, d: 21, major: false, from: 23 * 60 },
+  { name: 'Perseid', plural: N('Perseids'), tag: N('Perseid meteors'), mo: 8, d: 12, major: true, from: 22 * 60 },
+  { name: 'Orionid', plural: N('Orionids'), tag: N('Orionid meteors'), mo: 10, d: 21, major: false, from: 24 * 60 },
+  { name: 'Leonid', plural: N('Leonids'), tag: N('Leonid meteors'), mo: 11, d: 17, major: false, from: 24 * 60 },
+  { name: 'Geminid', plural: N('Geminids'), tag: N('Geminid meteors'), mo: 12, d: 13, major: true, from: 21 * 60 },
 ];
 
 /**
@@ -60,7 +65,6 @@ export const SHOWERS: Showers[] = [
 export const NORMAL_HIGH = [27.0, 31.2, 43.6, 56.9, 69.0, 78.6, 82.1, 79.9, 72.9, 59.6, 44.8, 32.3];
 const WARM_MONTHS = [11, 12, 1, 2, 3];
 export const WARM_BY = 15;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 const RANK: Record<MomentKind, number> = { aurora: 6, meteors: 4, snow: 4, warm: 3, moon: 2, sunset: 2, calm: 1 };
@@ -72,11 +76,14 @@ export function dayWords(day: number, now: number, tz: string): string {
   return WEEKDAYS[localDatePlus(now, day, tz).dow]!;
 }
 
-/** The same day for a sentence: "today", "tomorrow", "Sunday". */
+/** The same day for a sentence, in the page's language: "today", "tomorrow", "Sunday" ("el domingo"). */
 export function dayName(day: number, now: number, tz: string): string {
-  const w = dayWords(day, now, tz);
-  return day === 0 ? 'today' : day === 1 ? w : w.charAt(0).toUpperCase() + w.slice(1);
+  return daySaid(at(now, day, 12 * 60, tz), now, tz);
 }
+
+/** The day on its own, capitalised, for a label: "Today", "Sunday" ("Domingo"). */
+const dayLabel = (day: number, now: number, tz: string) => cap(day === 0 ? tr('today') : day === 1 ? tr('tomorrow') : tr(WEEKDAY_NAMES[localDatePlus(now, day, tz).dow]!));
+const WEEKDAY_NAMES = [N('Sunday'), N('Monday'), N('Tuesday'), N('Wednesday'), N('Thursday'), N('Friday'), N('Saturday')];
 
 const at = (now: number, day: number, minutes: number, tz: string) => {
   const d = localDatePlus(now, day, tz);
@@ -100,7 +107,7 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
     if (dawn <= now || dusk > last) continue;
     const words = dayWords(day, now, tz);
     const night = day === 0 ? 'tonight' : `${words} night`;
-    const nightSaid = day === 0 ? 'tonight' : `${dayName(day, now, tz)} night`;
+    const nightSaid = day === 0 ? tr('tonight') : tr('{day} night', { day: dayName(day, now, tz) });
     const mid = Math.max(now, dusk) + 2 * HOUR;
     const look = skyLook(weather, mid);
     const open = look === 'clear' || look === 'plain';
@@ -109,9 +116,9 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
     const kp = kpFor(live, Math.max(now, dusk), dawn);
     if (kp !== null && kp >= AURORA_KP && look !== null && look !== 'hidden') {
       found.push({
-        kind: 'aurora', start: Math.max(now, dusk), end: dawn, day, tag: 'Northern lights',
-        line: `A geomagnetic storm strong enough to bring the northern lights this far south is forecast for ${nightSaid}, and the sky should be open. Get away from the streetlights and look north.`,
-        say: say(`stargazing outside ${night}`), act: 'Somewhere dark',
+        kind: 'aurora', start: Math.max(now, dusk), end: dawn, day, tag: tr('Northern lights'),
+        line: tr('A geomagnetic storm strong enough to bring the northern lights this far south is forecast for {night}, and the sky should be open. Get away from the streetlights and look north.', { night: nightSaid }),
+        say: say(`stargazing outside ${night}`), act: tr('Somewhere dark'),
         rank: RANK.aurora + Math.min(2, kp - AURORA_KP),
       });
     }
@@ -122,13 +129,17 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
     if (shower && open) {
       const from = at(now, day, shower.from, tz);
       const lit = moonLit(from + 2 * HOUR);
-      const moon = lit > 0.55 ? ' A bright moon will hide the faint ones; the bright ones still show.' : lit < 0.3 ? ' And there’s little moon to wash them out.' : '';
-      const rate = shower.major ? 'dozens an hour away from city light' : 'ten or twenty an hour, away from city light';
-      const when = shower.from < 24 * 60 ? `from about ${fmtTime(from, tz)}` : 'after midnight';
+      const moon = lit > 0.55 ? ` ${tr('A bright moon will hide the faint ones; the bright ones still show.')}` : lit < 0.3 ? ` ${tr('And there’s little moon to wash them out.')}` : '';
+      const peak = tr('The {shower} peak {night}: {rate}, best {when}, and the forecast is {sky}.', {
+        shower: tr(shower.plural), night: nightSaid,
+        rate: shower.major ? tr('dozens an hour away from city light') : tr('ten or twenty an hour, away from city light'),
+        when: shower.from < 24 * 60 ? tr('from about {time}', { time: fmtTime(from, tz) }) : tr('after midnight'),
+        sky: look === 'clear' ? tr('clear') : tr('mostly clear'),
+      });
       found.push({
-        kind: 'meteors', start: Math.max(now, from), end: dawn, day, tag: `${shower.name} meteors`,
-        line: `The ${shower.name}s peak ${nightSaid}: ${rate}, best ${when}, and the forecast is ${look === 'clear' ? 'clear' : 'mostly clear'}.${moon} Give your eyes twenty minutes, and look up, not at your phone.`,
-        say: say(`stargazing outside ${night}`), act: 'Somewhere dark',
+        kind: 'meteors', start: Math.max(now, from), end: dawn, day, tag: tr(shower.tag),
+        line: `${peak}${moon} ${tr('Give your eyes twenty minutes, and look up, not at your phone.')}`,
+        say: say(`stargazing outside ${night}`), act: tr('Somewhere dark'),
         rank: shower.major ? RANK.meteors : RANK.meteors - 2,
       });
     }
@@ -136,9 +147,9 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
     // A full moon on a clear night: the lakes lit, and the snow too if there is any.
     if (moonNearFull(mid) && look === 'clear') {
       found.push({
-        kind: 'moon', start: Math.max(now, sun.sunset + 30 * MIN), end: Math.min(dawn, sun.sunset + 5 * HOUR), day, tag: 'Full moon',
-        line: `The moon is close to full ${nightSaid}, and the forecast is clear. The lakes will be lit.`,
-        say: say(`outside ${night}`), act: 'Take me out under it', rank: RANK.moon,
+        kind: 'moon', start: Math.max(now, sun.sunset + 30 * MIN), end: Math.min(dawn, sun.sunset + 5 * HOUR), day, tag: tr('Full moon'),
+        line: tr('The moon is close to full {night}, and the forecast is clear. The lakes will be lit.', { night: nightSaid }),
+        say: say(`outside ${night}`), act: tr('Take me out under it'), rank: RANK.moon,
       });
     }
   }
@@ -157,9 +168,9 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
     if (before && after && after.snowIn >= 3 && after.snowIn - before.snowIn >= 2) {
       const inches = Math.round(after.snowIn - before.snowIn);
       found.push({
-        kind: 'snow', start: Math.max(now, morning), end: sun.sunset, day, tag: 'Fresh snow',
-        line: `About ${inches} inches of new snow ${day === 0 ? 'this morning' : `by ${named} morning`}. The sledding hills will be at their best.`,
-        say: say(`sledding ${words} morning`), act: 'Find me a hill', rank: RANK.snow,
+        kind: 'snow', start: Math.max(now, morning), end: sun.sunset, day, tag: tr('Fresh snow'),
+        line: day === 0 ? tr('About {n} inches of new snow this morning. The sledding hills will be at their best.', { n: inches }) : tr('About {n} inches of new snow by {day} morning. The sledding hills will be at their best.', { n: inches, day: named }),
+        say: say(`sledding ${words} morning`), act: tr('Find me a hill'), rank: RANK.snow,
       });
     }
 
@@ -172,9 +183,9 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
       const normal = NORMAL_HIGH[mo - 1]!;
       if (c.known && (c.sky === 'dry' || c.sky === 'damp') && high >= normal + WARM_BY && noon + 5 * HOUR > now) {
         found.push({
-          kind: 'warm', start: Math.max(now, noon), end: noon + 5 * HOUR, day, tag: `${Math.round(high)}° in ${MONTHS[mo - 1]}`,
-          line: `A high near ${Math.round(high)}° ${named}, when ${Math.round(normal)}° is normal. Take it outside.`,
-          say: say(`outside ${words} afternoon`), act: 'Plan it outside', rank: RANK.warm + (high - normal - WARM_BY) / 20,
+          kind: 'warm', start: Math.max(now, noon), end: noon + 5 * HOUR, day, tag: tr('{temp}° in {month}', { temp: Math.round(high), month: tr(MONTH_NAMES[mo - 1]!) }),
+          line: tr('A high near {temp}° {day}, when {normal}° is normal. Take it outside.', { temp: Math.round(high), day: named, normal: Math.round(normal) }),
+          say: say(`outside ${words} afternoon`), act: tr('Plan it outside'), rank: RANK.warm + (high - normal - WARM_BY) / 20,
         });
       }
     }
@@ -182,9 +193,9 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
     // A sunset with high cloud to light up and a clear horizon under it. Cloud forecasts are only worth reading a day out.
     if (day <= 1 && sun.sunset > now + 20 * MIN && skyLook(weather, sun.sunset) === 'colour' && conditionsFor(weather, sun.sunset - HOUR, sun.sunset).sky === 'dry') {
       found.push({
-        kind: 'sunset', start: sun.sunset - 45 * MIN, end: sun.sunset + 20 * MIN, day, tag: 'Good sunset',
-        line: `Sunset is at ${fmtTime(sun.sunset, tz)} ${named}, and the forecast leaves high cloud above a clear horizon, which is how the good ones start. Find a view west.`,
-        say: say(`outside ${words} at sunset`), act: 'Find me a view west', rank: RANK.sunset,
+        kind: 'sunset', start: sun.sunset - 45 * MIN, end: sun.sunset + 20 * MIN, day, tag: tr('Good sunset'),
+        line: tr('Sunset is {at} {day}, and the forecast leaves high cloud above a clear horizon, which is how the good ones start. Find a view west.', { at: fmtAt(sun.sunset, tz), day: named }),
+        say: say(`outside ${words} at sunset`), act: tr('Find me a view west'), rank: RANK.sunset,
       });
     }
 
@@ -195,9 +206,11 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
       const c = conditionsFor(weather, from, from + 4 * HOUR);
       if (hours.length === 4 && from + 4 * HOUR > now && c.known && c.sky === 'dry' && hours.every((h) => h.windMph !== undefined && h.windMph <= 5) && hours[3]!.tempF >= 62) {
         found.push({
-          kind: 'calm', start: Math.max(now, from), end: from + 4 * HOUR, day, tag: 'Flat lakes',
-          line: `Hardly a breath of wind ${day === 0 ? 'this morning' : `${named} morning`}, and ${Math.round(hours[3]!.tempF)}° by eleven. The lakes will be flat: the time for a paddle.`,
-          say: say(`on the water ${words} morning`), act: 'Get me on the water', rank: RANK.calm,
+          kind: 'calm', start: Math.max(now, from), end: from + 4 * HOUR, day, tag: tr('Flat lakes'),
+          line: day === 0
+            ? tr('Hardly a breath of wind this morning, and {temp}° by eleven. The lakes will be flat: the time for a paddle.', { temp: Math.round(hours[3]!.tempF) })
+            : tr('Hardly a breath of wind {day} morning, and {temp}° by eleven. The lakes will be flat: the time for a paddle.', { temp: Math.round(hours[3]!.tempF), day: named }),
+          say: say(`on the water ${words} morning`), act: tr('Get me on the water'), rank: RANK.calm,
         });
       }
     }
@@ -214,22 +227,21 @@ export function moments(now: number, weather: Weather | null, live: Live | null,
 
 /** "Tonight", "Sunday night", "Tomorrow, 4:25 pm", "Saturday morning": when it is, for the list. */
 export function momentWhen(m: Moment, now: number, tz: string): string {
-  const words = dayWords(m.day, now, tz);
-  const day = m.day === 0 ? 'Today' : words.charAt(0).toUpperCase() + words.slice(1);
-  if (m.kind === 'aurora' || m.kind === 'meteors' || m.kind === 'moon') return m.day === 0 ? 'Tonight' : `${day} night`;
-  if (m.kind === 'sunset') return `${day}, ${fmtTime(m.end - 20 * MIN, tz)}`;
-  if (m.kind === 'snow' || m.kind === 'calm') return m.day === 0 ? (m.start - now < 2 * HOUR ? 'Now' : 'This morning') : `${day} morning`;
-  return day;
+  const Day = dayLabel(m.day, now, tz);
+  if (m.kind === 'aurora' || m.kind === 'meteors' || m.kind === 'moon') return m.day === 0 ? tr('Tonight') : tr('{Day} night', { Day });
+  if (m.kind === 'sunset') return `${Day}, ${fmtTime(m.end - 20 * MIN, tz)}`;
+  if (m.kind === 'snow' || m.kind === 'calm') return m.day === 0 ? (m.start - now < 2 * HOUR ? tr('Now') : tr('This morning')) : tr('{Day} morning', { Day });
+  return Day;
 }
 
 /** How the "Starting" control reads once a moment is chosen: "Sunday night", "tomorrow at sunset". Null if it's on now. */
 export function momentStart(m: Moment, now: number, tz: string): string | null {
   if (m.start <= now) return null;
   const day = dayName(m.day, now, tz);
-  if (m.kind === 'aurora' || m.kind === 'meteors' || m.kind === 'moon') return m.day === 0 ? 'tonight' : `${day} night`;
-  if (m.kind === 'sunset') return `${day} at sunset`;
-  const part = m.kind === 'warm' ? 'afternoon' : 'morning';
-  return m.day === 0 ? `this ${part}` : `${day} ${part}`;
+  if (m.kind === 'aurora' || m.kind === 'meteors' || m.kind === 'moon') return m.day === 0 ? tr('tonight') : tr('{day} night', { day });
+  if (m.kind === 'sunset') return tr('{day} at sunset', { day });
+  if (m.kind === 'warm') return m.day === 0 ? tr('this afternoon') : tr('{day} afternoon', { day });
+  return m.day === 0 ? tr('this morning') : tr('{day} morning', { day });
 }
 
 /** The next time each shower peaks, from `now`, for the page about them. */

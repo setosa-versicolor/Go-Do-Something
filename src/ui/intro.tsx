@@ -3,17 +3,18 @@
 // button. A tap anywhere (or Escape, Enter or Space) skips it.
 
 import { useEffect, useState } from 'preact/hooks';
+import { N, t } from '../core/i18n';
 
 /** Each line and how long it stays, in seconds. The total is paced to the flyover. */
 const LINES: [text: string, seconds: number][] = [
-  ['There is a lot to do in Madison.', 3.2],
-  ['Sometimes that can feel overwhelming.', 3.2],
-  ['Give us a little information about what you’re looking for.', 3.8],
-  ['We’ll help you decide.', 3.0],
-  ['You get three options.', 2.8],
-  ['Only three.', 2.3],
-  ['That’s on purpose.', 2.7],
-  ['Pick one of the three', 7],
+  [N('There is a lot to do in Madison.'), 3.2],
+  [N('Sometimes that can feel overwhelming.'), 3.2],
+  [N('Give us a little information about what you’re looking for.'), 3.8],
+  [N('We’ll help you decide.'), 3.0],
+  [N('You get three options.'), 2.8],
+  [N('Only three.'), 2.3],
+  [N('That’s on purpose.'), 2.7],
+  [N('Pick one of the three'), 7],
 ];
 
 export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
@@ -60,17 +61,17 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
   const [text, seconds] = LINES[i]!;
   const last = i === LINES.length - 1;
   return (
-    <button type="button" class={`intro${leaving ? ' leaving' : ''}`} onClick={finish} aria-label="Skip the introduction">
+    <button type="button" class={`intro${leaving ? ' leaving' : ''}`} onClick={finish} aria-label={t('Skip the introduction')}>
       <span class="intro-stage" aria-live="polite">
-        {!started && <span class="intro-wait" aria-label="Loading"><i /><i /><i /></span>}
-        {started && !last && <span class="intro-line" key={i} style={{ '--hold': `${seconds}s` }}>{text}</span>}
+        {!started && <span class="intro-wait" aria-label={t('Loading')}><i /><i /><i /></span>}
+        {started && !last && <span class="intro-line" key={i} style={{ '--hold': `${seconds}s` }}>{t(text)}</span>}
         {started && last && (
           // The closing line is one sentence set in three beats: the thought, the turn, and the name.
           <span class="intro-line last" key="last">
-            <span class="beat b1">{text}</span>
-            <span class="beat b2">and go</span>
+            <span class="beat b1">{t(text)}</span>
+            <span class="beat b2">{t('and go')}</span>
             <strong class="intro-go">
-              <span class="w w1">do</span> <span class="w w2">something.</span>
+              <span class="w w1">{t('do')}</span> <span class="w w2">{t('something.')}</span>
               <svg class="swash" viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true"><path d="M5 10 C 55 3, 110 14, 170 7 S 262 5, 295 9" /></svg>
             </strong>
           </span>
@@ -78,7 +79,7 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
       </span>
       <span class="intro-foot" aria-hidden="true">
         <span class="intro-dots">{LINES.map((_, n) => <i class={started && n <= i ? 'on' : ''} />)}</span>
-        <span class="intro-skip">Tap to skip</span>
+        <span class="intro-skip">{t('Tap to skip')}</span>
       </span>
     </button>
   );
