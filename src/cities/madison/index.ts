@@ -12,6 +12,7 @@ export const PLACES = [...CORE, ...PLACES_CENTRAL, ...PLACES_WEST, ...PLACES_NOR
 import reviewData from './reviews.json';
 export { VENUES as venues } from './venues';
 export { shape } from './shape';
+export { ICE as ice } from './ice';
 
 export const city: City = {
   id: 'madison',

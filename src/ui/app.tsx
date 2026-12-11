@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { city, places, shape } from '../cities/madison';
+import { city, ice, places, shape } from '../cities/madison';
 import { COMPANY, TILES } from '../core/asks';
 import { loadEvents, SOURCES, thanks } from '../core/events';
 import { inSeasonAt, openIntervals } from '../core/hours';
@@ -8,6 +8,7 @@ import { AURORA_KP, fetchLive, headline, kpFor, warningFor, type Live as LiveNow
 import { moonPhase } from '../core/moon';
 import { momentStart, momentWhen, moments, type MomentKind } from '../core/moments';
 import { fetchJson } from '../core/net';
+import { lakesUnderIce, loadLakes, type LakesFile } from '../core/lakes';
 import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
 import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } from '../core/history';
@@ -65,13 +66,14 @@ const CATEGORY_SAID: Record<Category, string> = {
   music: N('Music'), show: N('Show'), market: N('Market'), play: N('Play'),
 };
 /** `?weather=snow` (or ice, rain, storm, fog, clear) dresses the model for weather we aren't having, to look at it. The picks still use the real forecast. */
+const ALL_ICE = shape.lakes.map((l) => l.name);
 const PREVIEW: Record<string, Partial<SkyInput>> = {
-  fog: { wet: 0, fog: 1, snowing: false, storm: false, snowIn: 0, frozen: false },
-  ice: { wet: 0, snowing: false, storm: false, snowIn: 0, frozen: true },
-  snow: { wet: 0.85, snowing: true, storm: false, snowIn: 4, frozen: true },
-  rain: { wet: 0.85, snowing: false, storm: false, snowIn: 0, frozen: false },
-  storm: { wet: 1, snowing: false, storm: true, snowIn: 0, frozen: false },
-  clear: { wet: 0, snowing: false, storm: false, snowIn: 0, frozen: false },
+  fog: { wet: 0, fog: 1, snowing: false, storm: false, snowIn: 0, frozen: [] },
+  ice: { wet: 0, snowing: false, storm: false, snowIn: 0, frozen: ALL_ICE },
+  snow: { wet: 0.85, snowing: true, storm: false, snowIn: 4, frozen: ALL_ICE },
+  rain: { wet: 0.85, snowing: false, storm: false, snowIn: 0, frozen: [] },
+  storm: { wet: 1, snowing: false, storm: true, snowIn: 0, frozen: [] },
+  clear: { wet: 0, snowing: false, storm: false, snowIn: 0, frozen: [] },
 };
 /**
  * `?scene=market,gameday` (any of: market, gameday, arena, holiday, aurora, meteors, sunset, shelf, cold, windy, calm, full, new)
@@ -201,6 +203,8 @@ export function App() {
   const liveNow = useRef<LiveNow | null>(null);
   const events = useRef<Option[]>([]);
   const nearby = useRef<Option[]>([]);
+  /** Which lakes the climatology office last called frozen (src/core/lakes.ts); null until it's read, or if it can't be. */
+  const lakesCalled = useRef<LakesFile | null>(null);
   const loaded = useRef<Promise<unknown>>(Promise.resolve());
   const logRef = useRef(log);
   const said = useRef('');
@@ -255,6 +259,8 @@ export function App() {
     fetchLive(city.center).then((x) => { liveNow.current = x; setWeatherTick((n) => n + 1); });
     const e = fetchJson(`${root()}events.json`, (json) => loadEvents(json, Date.now())).then((x) => { events.current = x ?? []; setWeatherTick((n) => n + 1); });
     const n = fetchJson(`${root()}nearby.json`, loadNearby).then((x) => void (nearby.current = x ?? []));
+    // Nothing waits for the lakes: until the call is read, they're as they usually are on the date.
+    fetchJson(`${root()}lakes.json`, loadLakes).then((x) => { lakesCalled.current = x; setWeatherTick((k) => k + 1); });
     loaded.current = Promise.all([w, e, n]);
   }, []);
 
@@ -536,8 +542,9 @@ export function App() {
     wet: !conditions.known ? 0 : { dry: 0, damp: 0.45, wet: 0.85, storm: 1 }[conditions.sky],
     fog: conditions.known && conditions.foggy ? 1 : 0,
     snowing: /snow|flurr/.test(conditions.summary), storm: conditions.known && conditions.sky === 'storm', snowIn: conditions.known ? conditions.snowIn : 0,
-    // The lakes hold ice from about the turn of the year into March; a November snow falls on open water.
-    frozen: conditions.known && conditions.tempF < 33 && (local.mo === 12 || local.mo <= 3), month: local.mo,
+    // The lakes as the people who watch them call them, not the thermometer: a cold night doesn't close a lake,
+    // and a warm afternoon doesn't open one.
+    frozen: lakesUnderIce(lakesCalled.current, ice.lakes, skyTime, tz), month: local.mo,
     ...PREVIEW[preview ?? ''],
     // `?snow=6` lays that many inches on the ground, to look at any depth of it.
     ...(snowPreview === null ? {} : { snowIn: snowPreview }),
@@ -847,6 +854,7 @@ export function App() {
           <h2 id="thanks">{tr('With thanks')}</h2>
           <p>{thanks().map((x) => (typeof x === 'string' ? x : <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>))}</p>
           <p>{tr('Map data ©')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> {tr('contributors, with thanks to the volunteers who make it.')}</p>
+          <p>{tr('Lake ice as called by the')} <a href={ice.source} target="_blank" rel="noreferrer">Wisconsin State Climatology Office</a>{tr(', who have kept watch since 1855.')}</p>
         </section>
         {sayLogOn() && <p>{tr('Data from your use of the app is used for continuous improvement but is not sold or given to others.')}</p>}
         {results && <p>{tr("“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.")}</p>}
@@ -937,7 +945,7 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
   }, []);
 
   const s = props.sky;
-  useEffect(() => model.current?.setSky(s), [on, Math.round(s.time / 60_000), s.wet, s.fog, s.snowing, s.storm, s.frozen, Math.round(s.snowIn * 4), s.month,
+  useEffect(() => model.current?.setSky(s), [on, Math.round(s.time / 60_000), s.wet, s.fog, s.snowing, s.storm, s.frozen.join('|'), Math.round(s.snowIn * 4), s.month,
     Math.round(s.windMph ?? -1), Math.round((s.windFrom ?? -1) / 10), Math.round(s.tempF ?? 99), s.sunsetGlow, Math.round((s.moonPhase ?? 0) * 50), s.aurora, s.meteors, s.shelf, s.market, s.holiday, s.busy?.join('|')]);
   useEffect(() => model.current?.setPose(props.pose), [on, props.pose]);
   useEffect(() => model.current?.setPins(props.pins), [on, props.pins.map((p) => `${p.east.toFixed(3)},${p.north.toFixed(3)}`).join('|')]);

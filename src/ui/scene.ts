@@ -30,8 +30,8 @@ export interface SkyInput {
   storm: boolean;
   /** Snow on the ground, inches. */
   snowIn: number;
-  /** Cold enough, late enough in the year, for ice. */
-  frozen: boolean;
+  /** The lakes under ice, by name (src/core/lakes.ts). Each freezes on its own; the rivers once every lake has. */
+  frozen: readonly string[];
   /** 1-12, for the color of the trees. */
   month: number;
   // Everything below is optional: the small details that follow the real day. See scene-life.ts.
@@ -444,8 +444,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const ys = l.outline.filter((_, i) => i % 2 === 1);
     return { l, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   });
-  const wet = (east: number, north: number, pad = 0) =>
-    lakeBox.some((b) => east > b.x0 - pad && east < b.x1 + pad && north > b.y0 - pad && north < b.y1 + pad && edgeDistance(b.l.outline, east, north) < pad);
+  const inLake = (b: (typeof lakeBox)[number], east: number, north: number, pad: number) =>
+    east > b.x0 - pad && east < b.x1 + pad && north > b.y0 - pad && north < b.y1 + pad && edgeDistance(b.l.outline, east, north) < pad;
+  const wet = (east: number, north: number, pad = 0) => lakeBox.some((b) => inLake(b, east, north, pad));
+  /** The same, on a lake that's under ice. */
+  const onIce = (east: number, north: number, pad = 0) => lakeBox.some((b, i) => iceOn[i] && inLake(b, east, north, pad));
   // The airfield, when we have its real layout: nothing is built or planted inside the box around its runways.
   const field = shape.airfield;
   const fieldBox = field ? field.runways.reduce((b, r) => ({
@@ -559,7 +562,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // Lakes, on their real shorelines. The water is its own small shader: it
   // mirrors the sky, ripples, and catches the sun.
   const waterUniforms = {
-    time: { value: 0 }, frozen: { value: 0 }, snowy: { value: 0 }, buried: { value: 0 }, chop: { value: 0 }, glint: { value: 1 }, sheen: { value: 0 }, iceLight: { value: 1 }, deepSnow: { value: 0 },
+    time: { value: 0 }, snowy: { value: 0 }, buried: { value: 0 }, chop: { value: 0 }, glint: { value: 1 }, sheen: { value: 0 }, iceLight: { value: 1 }, deepSnow: { value: 0 },
     // The snow on the ice, as pushed about (scene-ice.ts): depths, where the grid lies, one cell of it, and whether there is one.
     drift: { value: null as THREE.Texture | null }, driftBox: { value: new THREE.Vector4(0, 0, 1, 1) }, driftPx: { value: new THREE.Vector2(1, 1) }, driftOn: { value: 0 },
     keyLight: { value: new THREE.Vector3(0, 1, 0) },
@@ -570,16 +573,25 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // The chart (see below): how deep the water is here, and how much lamplight stands on the shore nearby.
     chart: { value: null as THREE.Texture | null }, chartSpan: { value: 1 }, night: { value: 0 },
   };
-  const waterMat = new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...waterUniforms }, fog: true,
+  // Everything but `frozen` and `shore` is shared, so each lake can freeze on its own.
+  const makeWater = () => new THREE.ShaderMaterial({
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...waterUniforms, frozen: { value: 0 }, shore: { value: 0 } }, fog: true,
     vertexShader: `varying vec3 wp;
       #include <fog_pars_vertex>
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); wp = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float time; uniform float frozen; uniform float snowy; uniform float buried; uniform float chop; uniform float glint; uniform float sheen; uniform float iceLight; uniform float deepSnow; uniform sampler2D drift; uniform vec4 driftBox; uniform vec2 driftPx; uniform float driftOn; uniform vec3 keyLight; uniform vec3 deep; uniform vec3 skyTop; uniform vec3 skyHorizon; uniform vec3 body; uniform vec3 bodyColor; uniform sampler2D waves; uniform float waveSpan; uniform float waveCell; uniform float waveGain; uniform sampler2D chart; uniform float chartSpan; uniform float night; varying vec3 wp;
+    fragmentShader: `uniform float time; uniform float frozen; uniform float shore; uniform float snowy; uniform float buried; uniform float chop; uniform float glint; uniform float sheen; uniform float iceLight; uniform float deepSnow; uniform sampler2D drift; uniform vec4 driftBox; uniform vec2 driftPx; uniform float driftOn; uniform vec3 keyLight; uniform vec3 deep; uniform vec3 skyTop; uniform vec3 skyHorizon; uniform vec3 body; uniform vec3 bodyColor; uniform sampler2D waves; uniform float waveSpan; uniform float waveCell; uniform float waveGain; uniform sampler2D chart; uniform float chartSpan; uniform float night; varying vec3 wp;
       #include <fog_pars_fragment>
-      void main(){ vec2 p = wp.xz; float amp = 0.0034 * (1.0 + chop * 1.6) * (1.0 - frozen) * clamp(3.5 / length(cameraPosition - wp), 0.12, 1.0);
+      void main(){ vec2 p = wp.xz;
+        // How far this spot is from the shore: 0 at the waterline, 1 half a mile out.
+        vec2 cuv = p / chartSpan + 0.5;
+        float depth = (texture2D(chart, cuv).r - 0.2) / 0.8;
+        // Shore ice: a ragged band from the waterline out, reaching further as the shore value grows. Bays, being near shore all round, go first.
+        float rag = sin(p.x * 23.0 + sin(p.y * 17.0) * 1.5) * sin(p.y * 19.0 + sin(p.x * 13.0) * 1.5) * 0.03;
+        float reach = shore * 0.22;
+        float iced = max(frozen, (1.0 - smoothstep(reach - 0.02, reach + 0.01, depth + rag)) * clamp(shore * 6.0, 0.0, 1.0));
+        float lamps = night * (1.0 - iced * 0.75); float amp = 0.0034 * (1.0 + chop * 1.6) * (1.0 - iced) * clamp(3.5 / length(cameraPosition - wp), 0.12, 1.0);
         float a = p.x * 9.0 + time * 1.1; float b = p.y * 11.0 - time * 0.9; float c2 = (p.x + p.y) * 17.0 + time * 1.7; float d2 = (p.x - p.y) * 31.0 - time * 2.3;
         // Real ripples: the slope of the simulated surface here, from the heights either side.
         vec2 wuv = p / waveSpan + 0.5;
@@ -588,28 +600,26 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         float hS = dot(texture2D(waves, wuv + vec2(0.0, waveCell)).rb, vec2(1.0));
         float hN = dot(texture2D(waves, wuv - vec2(0.0, waveCell)).rb, vec2(1.0));
         // Far away a ripple is smaller than a pixel and would only shimmer, so it fades with distance.
-        vec2 slope = vec2(hE - hW, hS - hN) * waveGain * clamp(9.0 / length(cameraPosition - wp), 0.0, 1.0);
+        vec2 slope = vec2(hE - hW, hS - hN) * waveGain * (1.0 - iced) * clamp(9.0 / length(cameraPosition - wp), 0.0, 1.0);
         vec3 n = normalize(vec3((cos(a) * 9.0 + cos(c2) * 8.5 + cos(d2) * 5.0) * amp - slope.x, 1.0, (cos(b) * 11.0 + cos(c2) * 8.5 - cos(d2) * 5.0) * amp - slope.y));
         vec3 v = normalize(cameraPosition - wp);
         float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
         vec3 r = reflect(-v, n);
         vec3 sky = mix(skyHorizon, skyTop, smoothstep(0.0, 0.5, r.y));
         // Shallows: toward the shore the bottom shows through, paler and greener, and a thin line of foam laps at the edge.
-        vec2 cuv = p / chartSpan + 0.5;
-        float depth = (texture2D(chart, cuv).r - 0.2) / 0.8;
         float shallow = 1.0 - smoothstep(0.0, 0.5, depth);
         vec3 bed = deep * vec3(1.35, 1.9, 1.6) + vec3(0.02, 0.07, 0.06) * dot(deep, vec3(1.6));
         // (By day. At night the bottom is as dark as the rest.)
-        vec3 col = mix(mix(deep, bed, shallow * 0.62 * (1.0 - night * 0.85)), sky, 0.16 + fres * 0.5);
+        vec3 col = mix(mix(deep, bed, shallow * 0.62 * (1.0 - lamps * 0.85)), sky, 0.16 + fres * 0.5);
         float lap = depth + sin(time * 0.9 + p.x * 9.0 + p.y * 7.0) * 0.012 + sin(time * 0.6 - p.x * 4.0 + p.y * 11.0) * 0.008;
-        col += vec3(0.55, 0.6, 0.6) * dot(skyHorizon, vec3(0.34)) * smoothstep(0.075, 0.02, lap) * smoothstep(-0.03, 0.01, lap) * (0.5 + chop * 0.5) * (1.0 - night * 0.6);
+        col += vec3(0.55, 0.6, 0.6) * dot(skyHorizon, vec3(0.34)) * smoothstep(0.075, 0.02, lap) * smoothstep(-0.03, 0.01, lap) * (0.5 + chop * 0.5) * (1.0 - lamps * 0.6);
         // The face of a wave that tips toward the sky is lighter, the far side darker: what makes a ripple read at all.
         col *= 1.0 + clamp(slope.y * 0.9 - slope.x * 0.35, -0.22, 0.3);
         float s = max(dot(r, body), 0.0);
-        col += bodyColor * (pow(s, 120.0) * 1.1 + pow(s, 14.0) * 0.09) * glint;
+        col += bodyColor * (pow(s, 120.0) * 1.1 + pow(s, 14.0) * 0.09) * glint * (1.0 - iced * 0.7);
         // After dark the town's lights lie on the water: each one drawn out toward whoever is looking,
         // and broken up by whatever waves are passing.
-        if (night > 0.01) {
+        if (lamps > 0.01) {
           vec2 away = normalize(wp.xz - cameraPosition.xz) / chartSpan;
           vec2 wob = (n.xz * 2.2 + slope * 0.5) / chartSpan;
           float lampLight = 0.0;
@@ -629,7 +639,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
           float streak = mix(own, next, smoothstep(0.25, 0.75, fract(lane)));
           float shiver = 0.72 + 0.28 * sin(along * (46.0 + own * 30.0) - time * (1.2 + own) + own * 40.0);
           float grain = mix((0.2 + 0.8 * streak * streak) * shiver, 0.4, smoothstep(5.0, 13.0, length(cameraPosition - wp)));
-          col += vec3(1.0, 0.4, 0.09) * min(lampLight, 1.6) * grain * night * 1.25 * (0.5 + fres);
+          col += vec3(1.0, 0.4, 0.09) * min(lampLight, 1.6) * grain * lamps * 1.25 * (0.5 + fres);
         }
         float crack = smoothstep(0.96, 1.0, sin(p.x * 3.1 + sin(p.y * 2.3) * 2.0) * sin(p.y * 2.7 + sin(p.x * 1.9) * 2.0));
         vec3 ice = mix(vec3(0.78, 0.86, 0.9), sky, 0.3) + crack * 0.08;
@@ -658,20 +668,24 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         float shine = max(dot(rough, normalize(v + body)), 0.0);
         ice = mix(ice, sky, fres * 0.45 * min(bare, 1.0));
         ice += bodyColor * (pow(shine, 700.0) * 0.4 + pow(shine, 60.0) * 0.14) * bare * (1.0 - crack * 0.5);
-        col = mix(col, ice, frozen);
+        col = mix(col, ice, iced);
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,
   });
+  /** The rivers' water; the settings every water shares are set through it. */
+  const waterMat = makeWater();
+  /** Each lake's own water, in the order of shape.lakes. */
+  const lakeMats = shape.lakes.map(() => makeWater());
   const shoreMat = flat('#d8c9a2');
   scene.add(new THREE.Mesh(ribbons(shape.lakes.map((l) => ({ points: [...l.outline, l.outline[0]!, l.outline[1]!], width: 0.09 })), 0.006), shoreMat));
-  const lakes: THREE.Mesh[] = shape.lakes.map((l) => {
+  const lakes: THREE.Mesh[] = shape.lakes.map((l, li) => {
     const s = new THREE.Shape();
     for (let i = 0; i < l.outline.length; i += 2) (i === 0 ? s.moveTo : s.lineTo).call(s, l.outline[i]!, l.outline[i + 1]!);
     const g = new THREE.ShapeGeometry(s);
     g.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, waterMat);
+    const m = new THREE.Mesh(g, lakeMats[li]!);
     m.position.y = 0.012;
     m.userData.name = l.name;
     scene.add(m);
@@ -1683,7 +1697,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const hullMat = flat('#f4efe4');
   const shantyMat = flat('#b5543a');
   // A boat is a small weight on springs: it rolls, pitches and heaves when a wave gets to it, and settles again.
-  interface Boat { g: THREE.Group; sail: THREE.Mesh; shanty: THREE.Mesh; hull: THREE.Mesh; angle: number; radius: number; speed: number; spin: number; cx: number; cz: number;
+  interface Boat { g: THREE.Group; sail: THREE.Mesh; shanty: THREE.Mesh; hull: THREE.Mesh; hit: THREE.Mesh; lake: number; angle: number; radius: number; pace: number; speed: number; spin: number; cx: number; cz: number;
     roll: number; rollV: number; pitch: number; pitchV: number; heave: number; heaveV: number; pushX: number; pushZ: number; pushVX: number; pushVZ: number }
   /** Rings on their way out from a tap: where, when, how hard, and which boats they have already reached. */
   const rings: { x: number; z: number; born: number; strength: number; met: Set<Boat> }[] = [];
@@ -1709,10 +1723,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       shanty.position.y = 0.05;
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 4), unseen());
       g.add(hull, sail, shanty, hit);
-      const boat: Boat = { g, sail, shanty, hull, angle: rand() * 6, radius: 0.18 + rand() * 0.2, speed: 0.12 + rand() * 0.1, spin: 0, cx: east, cz: -north,
+      const pace = 0.12 + rand() * 0.1;
+      const boat: Boat = { g, sail, shanty, hull, hit, lake: li, angle: rand() * 6, radius: 0.18 + rand() * 0.2, pace, speed: pace, spin: 0, cx: east, cz: -north,
         roll: 0, rollV: 0, pitch: 0, pitchV: 0, heave: 0, heaveV: 0, pushX: 0, pushZ: 0, pushVX: 0, pushVZ: 0 };
       hit.userData.tap = () => {
-        if (!isFrozen) { boat.spin = 1; boat.heaveV += 0.16; return; }
+        if (!iceOn[boat.lake]) { boat.spin = 1; boat.heaveV += 0.16; return; }
         // A shanty rocks on its runners and lets out a few fish.
         boat.rollV += (Math.random() < 0.5 ? -1 : 1) * 2.4;
         boat.heaveV += 0.1;
@@ -1886,7 +1901,19 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // Ripples where you touch the water, and the lake's name.
   const ripples: { m: THREE.Mesh; life: number }[] = [];
+  /** Which lakes are under ice, in the order of shape.lakes, and whether any is. */
+  let iceOn: boolean[] = shape.lakes.map(() => false);
   let isFrozen = false;
+  /** How far each open lake's shore ice reaches, 0 to 1 (see setSky). */
+  let shoreTo: number[] = shape.lakes.map(() => 0);
+  const lakeArea = shape.lakes.map((l) => {
+    let a = 0;
+    for (let i = 0; i < l.outline.length; i += 2) {
+      const j = (i + 2) % l.outline.length;
+      a += l.outline[i]! * l.outline[j + 1]! - l.outline[j]! * l.outline[i + 1]!;
+    }
+    return Math.abs(a) / 2;
+  });
   // Snow, as drawn: inches on the ground, eased toward what the forecast says so it builds and melts rather than
   // snapping, and the last depth everything was coloured for.
   let snowNow = -1;
@@ -1895,7 +1922,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   for (const lake of lakes) {
     lake.userData.tap = (p: THREE.Vector3) => {
       say(lake.userData.name as string, new THREE.Vector3(p.x, 0.3, p.z));
-      if (isFrozen) {
+      if (iceOn[lakes.indexOf(lake)]) {
         // On snow, a tap leaves a dent with its snow heaped round it: a hint that it can be pushed about.
         if (plowable()) snowField!.plow(p.x, p.z, p.x, p.z, brushAt(p) * 0.7);
         return;
@@ -2092,7 +2119,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       fling.theta = fling.phi = 0; // a finger down catches it
       if (plowable()) {
         aim(e.clientX, e.clientY);
-        const ice = ray.intersectObjects(lakes, false)[0];
+        const ice = ray.intersectObjects(lakes.filter((_, i) => iceOn[i]), false)[0];
         const first = ray.intersectObjects(pinHits, false)[0] ?? ray.intersectObjects(tappable, false)[0];
         // Things on the ice have tap targets bigger than they are; only a press right on one is for it.
         const onSomething = first && !lakes.includes(first.object as THREE.Mesh) &&
@@ -2477,7 +2504,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       sunLight.intensity = shadowed ? Math.min(look.sun * 2.6, (look.sun * 0.51 + look.ambient * (1.7 - SKY_SHARE)) / Math.max(0.2, lightDir.y)) : look.sun;
       // Under cloud or in fog the light comes from everywhere, and shadows all but go.
       sunLight.shadow.intensity = 0.92 * (1 - wetNow * 0.85) * (1 - fogNow * 0.9);
-      waterUniforms.night.value = look.glow * (1 - wetNow * 0.3) * (1 - fogNow * 0.6) * (1 - waterUniforms.frozen.value * 0.75);
+      waterUniforms.night.value = look.glow * (1 - wetNow * 0.3) * (1 - fogNow * 0.6);
       const sunColor = (sunDisc.material as THREE.MeshBasicMaterial).color.set('#ff9a52').lerp(tmp.set('#fff3c4'), Math.min(1, Math.max(0, e * 2.2)));
       moonUniforms.opacity.value = Math.min(1, Math.max(0, -e * 3)) * (1 - wetNow * 0.8);
       moonUniforms.phase.value = sky.moonPhase ?? 0.5;
@@ -2493,7 +2520,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       skyUniforms.bodyGlow.value = (up ? 0.55 + (1 - Math.max(0, e)) * 0.6 : 0.3 * moonUniforms.opacity.value * (0.2 + 0.8 * moonLit)) * dry * (1 - fogNow * 0.7);
       waterUniforms.body.value.copy(skyUniforms.body.value);
       waterUniforms.bodyColor.value.copy(skyUniforms.bodyColor.value);
-      waterUniforms.glint.value = (up ? 1 : 0.12 + 0.6 * moonLit) * dry * (1 - fogNow * 0.8) * (1 - waterUniforms.frozen.value * 0.7);
+      waterUniforms.glint.value = (up ? 1 : 0.12 + 0.6 * moonLit) * dry * (1 - fogNow * 0.8);
       // The same light on ice, while the ice is bare enough to show it: gone by about three inches of snow.
       waterUniforms.sheen.value = (up ? 1 : 0.12 + 0.6 * moonLit) * dry * (1 - fogNow * 0.8);
       // (Except where someone has cleared it.)
@@ -2503,7 +2530,15 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       waterUniforms.skyTop.value.copy(look.top);
       waterUniforms.skyHorizon.value.copy(look.horizon);
       waterUniforms.deep.value.set('#2a78a8').multiplyScalar(Math.min(1, 0.16 + Math.max(0, e + 0.15) * 1.6)).lerp(tmp.set('#5d6f78'), wetNow * 0.5);
-      waterUniforms.frozen.value += ((sky.frozen ? 1 : 0) - waterUniforms.frozen.value) * ease;
+      // Each lake freezes and thaws on its own; the rivers once every lake has.
+      lakeMats.forEach((m, i) => {
+        const f = m.uniforms.frozen!;
+        f.value += ((iceOn[i] ? 1 : 0) - f.value) * ease;
+        const sh = m.uniforms.shore!;
+        sh.value += (shoreTo[i]! - sh.value) * ease;
+      });
+      const rf = waterMat.uniforms.frozen!;
+      rf.value += ((iceOn.every(Boolean) ? 1 : 0) - rf.value) * ease;
       waterUniforms.snowy.value = snowGround;
       waterUniforms.buried.value = Math.min(1, Math.max(0, (snowNow - 4) / 6));
 
@@ -2713,24 +2748,25 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     for (let i = rings.length - 1; i >= 0; i--) if (clock - rings[i]!.born > 14) rings.splice(i, 1);
     if (water && sky) {
       // Rain: drops land where you're looking, more of them the harder it comes down.
-      const raining = sky.snowing || isFrozen ? 0 : Math.max(0, Math.min(1, (wetNow - 0.3) / 0.5));
+      const raining = sky.snowing || iceOn.every(Boolean) ? 0 : Math.max(0, Math.min(1, (wetNow - 0.3) / 0.5));
       for (let i = Math.random() < raining * 14 * dt ? Math.ceil(raining * 5) : 0; i > 0; i--) {
         water.drop(rig.tx + (Math.random() - 0.5) * 2.6, rig.tz + (Math.random() - 0.5) * 2.6, 0.9 + Math.random() * 0.8);
       }
-      water.step(dt, isFrozen ? [] : dabs);
+      // Only a boat under sail makes a wake, and none sails on ice.
+      water.step(dt, dabs);
       waterUniforms.waves.value = water.texture;
-      // Ice has no ripples. The strength is per mile, not per cell, so a finer grid shows the same wave the same way.
-      waterUniforms.waveGain.value = (0.027 * cellsPerMile) * (1 - waterUniforms.frozen.value);
+      // Per mile, not per cell, so a finer grid shows the same wave the same way. (Ice has none: each water sees to that.)
+      waterUniforms.waveGain.value = 0.027 * cellsPerMile;
     }
 
     // On the ice: the snow settles after a push, and the fish skid, flop and go home.
     if (isFrozen && sky) {
       snowField?.step(dt, sky.snowing);
       fish.step(dt, {
-        onIce: (x, z) => wet(x, -z, -0.025),
+        onIce: (x, z) => onIce(x, -z, -0.025),
         snowAt: (x, z) => (snowNow > 0.2 ? waterUniforms.snowy.value * (snowField ? snowField.at(x, z) : 1) : 0),
         plow: (ax, az, bx, bz, r) => { if (snowField && snowNow > 0.2) snowField.plow(ax, az, bx, bz, r); },
-        shanties: boats.map((b) => ({ x: b.g.position.x, z: b.g.position.z })),
+        shanties: boats.filter((b) => iceOn[b.lake]).map((b) => ({ x: b.g.position.x, z: b.g.position.z })),
       });
     }
 
@@ -2944,19 +2980,32 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       sky = input;
       // The snow itself is laid in the frame loop, where it can build and melt (see `laySnow`).
       life.set(input);
-      isFrozen = input.frozen;
+      const was = iceOn;
+      iceOn = shape.lakes.map((l) => input.frozen.includes(l.name));
+      isFrozen = iceOn.some(Boolean);
       if (isFrozen) ensureDrift();
-      else {
-        // A thaw takes the fish and the pushed-about snow with it; the next freeze starts smooth.
+      // A thaw takes the fish and the pushed-about snow with it; the next freeze starts smooth.
+      if (!isFrozen) {
         fish.clear();
         snowField?.reset();
-      }
+      } else if (was.some((f, i) => f && !iceOn[i])) fish.clear();
+      // Nobody sails on ice, or under lightning; nor on open water once any lake has frozen or the air is at freezing.
+      const noSail = isFrozen || input.storm || (input.tempF !== undefined && input.tempF <= 32);
       for (const b of boats) {
-        // Nobody sails on ice, or under lightning.
-        b.sail.visible = b.hull.visible = !input.frozen && !input.storm;
-        b.shanty.visible = input.frozen;
-        if (input.frozen) b.speed = 0;
+        const ice = iceOn[b.lake]!;
+        b.sail.visible = b.hull.visible = !ice && !noSail;
+        b.shanty.visible = ice;
+        b.speed = ice || noSail ? 0 : b.pace;
+        // With nothing there to tap, the lake under it takes the tap.
+        if (b.hull.visible || ice) b.hit.layers.set(0);
+        else b.hit.layers.disableAll();
       }
+      // An open lake grows ice along its shore while the smaller lakes are frozen over: more of them, further out.
+      shoreTo = lakeArea.map((a, i) => {
+        if (iceOn[i]) return 0;
+        const smaller = lakeArea.flatMap((o, j) => (o < a ? [j] : []));
+        return smaller.length ? smaller.filter((j) => iceOn[j]).length / smaller.length : 0;
+      });
     },
     setPose(next) {
       if (next === pose) return;
