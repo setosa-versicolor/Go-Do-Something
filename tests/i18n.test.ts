@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { phrases } from '../scripts/i18n-keys';
 import { es } from '../src/i18n/es';
 import { addPhrases, cap, getLang, N, root, setLang, t } from '../src/core/i18n';
+import { PLACES } from '../src/cities/madison/index';
+import { words } from '../src/cities/madison/es';
 
 // Every phrase in every language, or the page shows English in the middle of Spanish.
 
@@ -39,5 +41,20 @@ describe('the languages', () => {
     }
     expect(t('Coming up')).toBe('Coming up');
     expect(cap('hoy')).toBe('Hoy');
+  });
+
+  it('tells every place in Spanish: what it is, its story, its nudge, every mood and every moment', () => {
+    const gaps: string[] = [];
+    for (const p of PLACES) {
+      const w = words[p.id];
+      if (!w) { gaps.push(p.id); continue; }
+      for (const f of ['what', 'story', 'nudge'] as const) if (p[f] && !w[f]?.trim()) gaps.push(`${p.id}.${f}`);
+      for (const m of Object.keys(p.why ?? {})) if (!w.why?.[m as keyof typeof w.why]?.trim()) gaps.push(`${p.id}.why.${m}`);
+      for (const m of Object.keys(w.why ?? {})) if (!(m in (p.why ?? {}))) gaps.push(`${p.id}.why.${m} (not in English)`);
+      if ((w.moments?.length ?? 0) !== (p.moments?.length ?? 0)) gaps.push(`${p.id}.moments`);
+    }
+    const ids = new Set(PLACES.map((p) => p.id));
+    for (const id of Object.keys(words)) if (!ids.has(id)) gaps.push(`${id} (no such place)`);
+    expect(gaps).toEqual([]);
   });
 });

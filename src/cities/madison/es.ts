@@ -3,6 +3,11 @@
 // Written for Spanish speakers in Madison: plain, warm, tú. Names of places, streets and teams stay as they are.
 
 import type { PlaceWords } from '../../core/types';
+import { CENTRAL } from './es/central';
+import { CORE } from './es/core';
+import { NORTH_EAST } from './es/north-east';
+import { SOUTH } from './es/south';
+import { WEST } from './es/west';
 
 /** The parts of town, as the cards name them. A name that is a name (Atwood, Monroe Street) needs no entry. */
 export const hoods: Record<string, string> = {
@@ -18,4 +23,4 @@ export const hoods: Record<string, string> = {
   'Town of Middleton': 'Municipio de Middleton',
 };
 
-export const words: Record<string, PlaceWords> = {};
+export const words: Record<string, PlaceWords> = { ...CORE, ...CENTRAL, ...WEST, ...NORTH_EAST, ...SOUTH };
