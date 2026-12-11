@@ -780,6 +780,8 @@ export const es: Record<string, string> = {
   ', and what’s on today. In the sky:': ', y lo que hay hoy. En el cielo:',
   'Map data ©': 'Datos del mapa ©',
   'contributors, with thanks to the volunteers who make it.': 'y sus colaboradores, con gratitud a los voluntarios que lo hacen.',
+  'Lake ice as called by the': 'El hielo de los lagos, según la',
+  ', who have kept watch since 1855.': ', que los vigila desde 1855.',
   'Data from your use of the app is used for continuous improvement but is not sold or given to others.': 'Los datos de tu uso de la app se usan para mejorarla, pero no se venden ni se dan a nadie.',
   "“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.": '«Normalmente abierto» quiere decir que el horario aún no se ha revisado a mano, así que confirma antes de un viaje largo. Los tiempos de viaje son aproximados. Tu historial se queda en este dispositivo.',
   'Saved for later': 'Guardado para después',
