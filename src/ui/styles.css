@@ -166,6 +166,24 @@ button { cursor: pointer; }
   .tiles { gap: 0.8rem; }
 }
 
+/* ------------------------------------------------------------ coming up: the week's moments, under the map */
+.ahead { margin-bottom: 1rem; --c: var(--accent); }
+.ahead ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.mo {
+  width: 100%; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 0.55rem; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.6rem 0.8rem; box-shadow: 0 1px 2px rgb(40 30 10 / 0.05);
+}
+.mo .look { width: 1.3rem; height: 1.3rem; }
+.mo .t { font: 700 0.82rem var(--sans); color: var(--accent); white-space: nowrap; }
+.mo .n { font: 600 1rem/1.2 var(--serif); }
+.mo .chev { width: 0.8rem; height: 0.8rem; fill: none; stroke: var(--muted); stroke-width: 1.6; transition: transform 0.2s; }
+.mo[aria-expanded='true'] { border-color: var(--accent); }
+.mo[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.mo-card { margin: 0.35rem 0 0.2rem; padding: 0.75rem 0.9rem 0.85rem; border-radius: 14px; background: var(--card); border: 1px solid var(--line); animation: ev-rise 0.2s ease-out; }
+.mo-card p { margin: 0; font-size: 0.93rem; line-height: 1.45; }
+.mo-card button { margin-top: 0.7rem; display: inline-flex; gap: 0.4rem; align-items: center; border: 0; border-radius: 999px; padding: 0.55rem 1rem; background: var(--accent); color: var(--on-accent); font: 600 0.92rem var(--sans); }
+@media (prefers-reduced-motion: reduce) { .mo-card { animation: none; } .mo .chev { transition: none; } }
+
 /* ------------------------------------------------------------ on today: the key events, under the map */
 .ontoday { margin-bottom: 0.4rem; }
 .evs { gap: 0.5rem; padding-bottom: 0.3rem; }
@@ -225,6 +243,10 @@ footer { width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem ca
 footer .row { justify-content: space-between; }
 footer p { margin: 0.8rem 0 0; }
 footer p a { color: var(--accent); }
+footer .langs a { font-weight: 600; }
+.lang-offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin: 0 0 1.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.92rem; }
+.lang-offer a { color: var(--accent); font-weight: 600; }
+.lang-offer .link { margin-left: auto; color: var(--muted); }
 /* The calendars the events come from, and the mappers: thanked where everyone can see it. */
 .thanks { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .thanks h2 { margin: 0; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -408,6 +430,8 @@ footer p a { color: var(--accent); }
 .intro-dots { display: flex; gap: 0.4rem; }
 .intro-dots i { width: 1.1rem; height: 2px; border-radius: 2px; background: rgb(255 255 255 / 0.28); transition: background 0.6s; }
 .intro-dots i.on { background: rgb(255 255 255 / 0.85); }
+/* On the English page for a Spanish browser, the way to Spanish shows from the first line of the intro. */
+.intro-lang { position: absolute; z-index: 6; top: calc(0.9rem + env(safe-area-inset-top)); right: 1rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.5); border-radius: 999px; background: rgb(0 0 0 / 0.25); color: #fff; font-size: 0.85rem; font-weight: 600; text-decoration: none; backdrop-filter: blur(4px); }
 .intro-skip { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.62; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
 .intro.leaving { opacity: 0; transition: opacity 0.7s; }
 

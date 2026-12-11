@@ -5,7 +5,8 @@
 
 import { openIntervals } from './hours';
 import { happening, TUNING } from './match';
-import { endOfDay, fmtDay, fmtTime, MIN, toLocal } from './time';
+import { N, t } from './i18n';
+import { daySaid, daysFrom, endOfDay, fmtAt, fmtFrom, fmtTime, fmtUntil, MIN, toLocal } from './time';
 import type { Option } from './types';
 
 /** How a thing is drawn on the map, and the icon beside it in the row. */
@@ -22,10 +23,10 @@ export interface KeyEvent {
   sport?: Sport;
 }
 
-const LOOK_WORD: Record<Look, string> = { fair: 'Fair or festival', market: 'Market', game: 'Game', music: 'Music', show: 'Show', kids: 'For kids', talk: 'Talk or reading', outdoors: 'Outdoors', other: 'On today' };
-const SPORT_WORD: Record<Sport, string> = { hockey: 'Hockey', basketball: 'Basketball', football: 'Football', soccer: 'Soccer', baseball: 'Baseball', volleyball: 'Volleyball', other: 'Game' };
+const LOOK_WORD: Record<Look, string> = { fair: N('Fair or festival'), market: N('Market'), game: N('Game'), music: N('Music'), show: N('Show'), kids: N('For kids'), talk: N('Talk or reading'), outdoors: N('Outdoors'), other: N('On today') };
+const SPORT_WORD: Record<Sport, string> = { hockey: N('Hockey'), basketball: N('Basketball'), football: N('Football'), soccer: N('Soccer'), baseball: N('Baseball'), volleyball: N('Volleyball'), other: N('Game') };
 /** What kind of thing it is, in a word or two: "Market", "Hockey". */
-export const kindWord = (k: Pick<KeyEvent, 'look' | 'sport'>) => (k.sport ? SPORT_WORD[k.sport] : LOOK_WORD[k.look]);
+export const kindWord = (k: Pick<KeyEvent, 'look' | 'sport'>) => t(k.sport ? SPORT_WORD[k.sport] : LOOK_WORD[k.look]);
 
 /** A fair or a festival out of doors: what the person who wondered what that street fair was would have wanted to know. */
 const FAIR = /\b(fairs?|festivals?|fest|carnival|parade|block party|street party)\b/i;
@@ -125,16 +126,21 @@ export function keyEvents(options: Option[], now: number, tz: string, max = 8): 
 
 /** Short, for the row: "On now" or "7:30 pm". */
 export function whenShort(k: KeyEvent, now: number, tz: string): string {
-  return k.start <= now ? 'On now' : fmtTime(k.start, tz);
+  return k.start <= now ? t('On now') : fmtTime(k.start, tz);
 }
 
 /** A sentence, for the card: when to be there. */
 export function whenLong(k: KeyEvent, now: number, tz: string): string {
-  const day = fmtDay(k.start, now, tz);
-  const on = day === 'today' ? '' : ` ${day}`;
-  const until = fmtTime(k.end, tz);
+  const today = daysFrom(k.start, now, tz) === 0;
+  const vars = { at: fmtAt(k.start, tz), from: fmtFrom(k.start, tz), until: fmtUntil(k.end, tz), day: daySaid(k.start, now, tz) };
   // Something you can turn up to any time: a market, an open mic, a fair.
-  if (k.option.dropIn || !k.option.when) return k.start <= now ? `On now, until ${until}` : `From ${fmtTime(k.start, tz)}${on} until ${until}`;
-  if (k.start <= now) return `Started at ${fmtTime(k.start, tz)}`;
-  return `Starts at ${fmtTime(k.start, tz)}${day === 'today' && toLocal(k.start, tz).h >= 17 ? ' tonight' : on}`;
+  if (k.option.dropIn || !k.option.when) {
+    if (k.start <= now) return t('On now, {until}', vars);
+    return today ? t('{From} {until}', { ...vars, From: cap1(vars.from) }) : t('{From} {day} {until}', { ...vars, From: cap1(vars.from) });
+  }
+  if (k.start <= now) return t('Started {at}', vars);
+  if (today) return toLocal(k.start, tz).h >= 17 ? t('Starts {at} tonight', vars) : t('Starts {at}', vars);
+  return t('Starts {at} {day}', vars);
 }
+
+const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

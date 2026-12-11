@@ -6,36 +6,61 @@
 
 import { SOURCES, thanks } from '../core/events';
 import { keyEvents, kindWord, type KeyEvent } from '../core/key';
+import { getLang, langInfo, LANGS, N, root, t as tr, type Lang } from '../core/i18n';
 import { fmtTime, startOfDay } from '../core/time';
 import type { Category, Option } from '../core/types';
 
 export const SITE = 'https://dosomethingmadison.com/';
 export const GUIDE = 'things-to-do/';
 export const NAME = 'Do Something Madison';
+/** The pages about looking up (src/site/sky.ts). */
+/** The guide's address under es/. */
+export const GUIDE_ES = 'que-hacer/';
+/** The guide's address under the language's home. */
+export const guideAt = (): string => (getLang() === 'es' ? GUIDE_ES : GUIDE);
+/** The sky pages: in English at `path`, in Spanish at es/ + `es`. */
+export const SKY = [
+  { path: 'meteor-showers/', es: 'lluvias-de-estrellas/', name: N('meteor showers') },
+  { path: 'northern-lights/', es: 'auroras-boreales/', name: N('northern lights') },
+  { path: 'sunsets/', es: 'atardeceres/', name: N('sunsets') },
+] as const;
+export type SkyLink = (typeof SKY)[number];
+/** A sky page's address under the language's home. */
+export const skyAt = (x: SkyLink): string => (getLang() === 'es' ? x.es : x.path);
+
+/** The links that tell a search engine where the same page is in each language, given its address under each home. */
+export function alternates(paths: Record<Lang, string>): string {
+  return [...LANGS.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${SITE}${l.path}${paths[l.code]}" />`), `<link rel="alternate" hreflang="x-default" href="${SITE}${paths.en}" />`].join('\n');
+}
+
+/** The same page in the other languages, for its footer: `paths` as for `alternates`, from `depth` folders under the home. */
+export function langLinks(paths: Record<Lang, string>, depth: number): string {
+  return LANGS.filter((l) => l.code !== getLang()).map((l) => `<a href="${root(depth)}${l.path}${paths[l.code]}" lang="${l.code}" hreflang="${l.code}">${l.name}</a>`).join(' · ');
+}
 
 export interface Section { id: string; title: string; line: string; categories: Category[] }
 
 /** Every category in exactly one section: things to do first, then where to eat and drink. */
 export const SECTIONS: Section[] = [
-  { id: 'outside', title: 'Outside', line: 'Parks, trails, gardens, views and the lakes.', categories: ['park', 'trail', 'water', 'garden', 'view'] },
-  { id: 'art-and-ideas', title: 'Art & ideas', line: 'Museums, bookshops, libraries and talks.', categories: ['museum', 'bookstore', 'library', 'talk'] },
-  { id: 'markets', title: 'Markets', line: 'Farmers, makers and things to eat as you walk.', categories: ['market'] },
-  { id: 'music-and-shows', title: 'Music & shows', line: 'Whatever’s on a stage.', categories: ['music', 'show'] },
-  { id: 'play', title: 'Play', line: 'Games, climbing and things to have a go at.', categories: ['play'] },
-  { id: 'something-odd', title: 'Something odd', line: 'Off the usual list.', categories: ['oddity'] },
-  { id: 'coffee', title: 'Coffee', line: 'And somewhere to sit.', categories: ['cafe'] },
-  { id: 'food', title: 'Food', line: 'A snack to a real dinner, and something sweet after.', categories: ['food', 'treat'] },
-  { id: 'drinks', title: 'Drinks', line: 'Dives to cocktail bars.', categories: ['bar'] },
+  { id: 'outside', title: N('Outside'), line: N('Parks, trails, gardens, views and the lakes.'), categories: ['park', 'trail', 'water', 'garden', 'view'] },
+  { id: 'art-and-ideas', title: N('Art & ideas'), line: N('Museums, bookshops, libraries and talks.'), categories: ['museum', 'bookstore', 'library', 'talk'] },
+  { id: 'markets', title: N('Markets'), line: N('Farmers, makers and things to eat as you walk.'), categories: ['market'] },
+  { id: 'music-and-shows', title: N('Music & shows'), line: N('Whatever’s on a stage.'), categories: ['music', 'show'] },
+  { id: 'play', title: N('Play'), line: N('Games, climbing and things to have a go at.'), categories: ['play'] },
+  { id: 'something-odd', title: N('Something odd'), line: N('Off the usual list.'), categories: ['oddity'] },
+  { id: 'coffee', title: N('Coffee'), line: N('And somewhere to sit.'), categories: ['cafe'] },
+  { id: 'food', title: N('Food'), line: N('A snack to a real dinner, and something sweet after.'), categories: ['food', 'treat'] },
+  { id: 'drinks', title: N('Drinks'), line: N('Dives to cocktail bars.'), categories: ['bar'] },
 ];
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Only a web address goes in a link: feeds are not trusted to give one. */
 const href = (url: string | undefined) => (url && /^https?:\/\/[^\s"<>]+$/.test(url) ? esc(url) : null);
-const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+export const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 
-/** "Thursday, December 10", in the city's zone. */
+/** "Thursday, December 10" ("jueves, 10 de diciembre"), in the city's zone. */
 export function dayName(t: number, tz: string): string {
-  return new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(t);
+  return new Intl.DateTimeFormat(langInfo().locale, { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(t);
 }
 
 /** "2026-12-10", in the city's zone. */
@@ -65,7 +90,7 @@ function eventItem(k: KeyEvent, tz: string): string {
   const link = href(o.url);
   const name = link ? `<a href="${link}" rel="noopener">${esc(o.name)}</a>` : esc(o.name);
   const from = o.source && SOURCES[o.source] && link ? ` <span class="src">(${esc(SOURCES[o.source]!)})</span>` : '';
-  return `<li><span class="t">${esc(hours(k, tz))}</span><span class="n">${name}${from}</span><span class="v">${esc(kindWord(k))} · ${esc(o.venue ?? o.hood)}</span></li>`;
+  return `<li><span class="t">${esc(hours(k, tz))}</span><span class="n">${name}${from}</span><span class="v">${esc(kindWord(k))} · ${esc(o.venue ?? tr(o.hood))}</span></li>`;
 }
 
 /** The thanks to the calendars, as HTML. */
@@ -79,11 +104,11 @@ function eventList(list: KeyEvent[], tz: string): string {
 
 function placeCard(p: Option): string {
   const link = href(p.url);
-  const tags = [p.price === 0 && 'Free', p.kids === 2 && 'Kids love it', p.setting === 'out' ? 'Outdoors' : p.setting === 'in' ? 'Indoors' : null, link && `<a href="${link}" rel="noopener">Website</a>`].filter(Boolean);
+  const tags = [p.price === 0 && esc(tr('Free')), p.kids === 2 && esc(tr('Kids love it')), p.setting === 'out' ? esc(tr('Outdoors')) : p.setting === 'in' ? esc(tr('Indoors')) : null, link && `<a href="${link}" rel="noopener">${esc(tr('Website'))}</a>`].filter(Boolean);
   return [
     `<article id="${esc(p.id)}">`,
     `<h3>${esc(p.name)}</h3>`,
-    `<p class="what">${esc(p.what)} · ${esc(p.hood)}</p>`,
+    `<p class="what">${esc(p.what)} · ${esc(tr(p.hood))}</p>`,
     `<p>${esc(p.story)}</p>`,
     p.nudge ? `<p class="nudge">${esc(p.nudge)}</p>` : '',
     tags.length ? `<p class="tags">${tags.join(' · ')}</p>` : '',
@@ -91,7 +116,7 @@ function placeCard(p: Option): string {
   ].filter(Boolean).join('\n');
 }
 
-const STYLE = `
+export const STYLE = `
 :root { --bg: #f4efe4; --card: #fffdf7; --ink: #1b2528; --muted: #5b676a; --line: #e0d9c8; --accent: #17605a; --on-accent: #fff;
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0f1516; --card: #182022; --ink: #ece8de; --muted: #9ba7a9; --line: #2a3537; --accent: #84cfc1; --on-accent: #0c1918; } }
@@ -133,23 +158,26 @@ export function guidePage(o: { places: Option[]; events: Option[]; now: number; 
   const day = dayName(now, tz);
   const list = dayList([...places, ...o.events], now, tz);
   const sections = SECTIONS.map((s) => ({ s, items: inSection(places, s) })).filter((x) => x.items.length);
-  const url = SITE + GUIDE;
-  const title = `Things to Do in ${city}, WI: ${places.length} Places and What’s On Today`;
-  const description = `${places.length} hand-picked things to do in ${city}, Wisconsin: parks and lakes, museums, markets, cafés, restaurants and bars, each with why it’s worth going and what to do there. Plus what’s on ${day}.`;
+  const url = SITE + langInfo().path + guideAt();
+  const n = places.length;
+  const title = tr('Things to Do in {city}, WI: {n} Places and What’s On Today', { city, n });
+  const description = tr('{n} hand-picked things to do in {city}, Wisconsin: parks and lakes, museums, markets, cafés, restaurants and bars, each with why it’s worth going and what to do there. Plus what’s on {day}.', { n, city, day });
+  const named = tr('Things to do in {city}, WI', { city });
   return `<!doctype html>
-<html lang="en">
+<html lang="${getLang()}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
 <link rel="canonical" href="${url}" />
-<link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+${alternates({ en: GUIDE, es: GUIDE_ES })}
+<link rel="icon" href="${root(1)}icons/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="${root(1)}icons/apple-touch-icon.png" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="${NAME}" />
 <meta property="og:url" content="${url}" />
-<meta property="og:title" content="${esc(`Things to do in ${city}, WI`)}" />
+<meta property="og:title" content="${esc(named)}" />
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:image" content="${SITE}og.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -158,9 +186,10 @@ export function guidePage(o: { places: Option[]; events: Option[]; now: number; 
 <script type="application/ld+json">${json({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `Things to do in ${city}, WI`,
+    name: named,
     url,
     description,
+    inLanguage: getLang(),
     dateModified: isoDay(now, tz),
     about: { '@type': 'City', name: city, containedInPlace: { '@type': 'State', name: 'Wisconsin' } },
     isPartOf: { '@type': 'WebSite', name: NAME, url: SITE },
@@ -170,24 +199,25 @@ export function guidePage(o: { places: Option[]; events: Option[]; now: number; 
 <body>
 <header>
 <p class="kicker"><a href="../">Do Something · ${esc(city)}</a></p>
-<h1>Things to do in ${esc(city)}</h1>
-<p class="lede">${places.length} places in and around ${esc(city)}, Wisconsin, that we’d send a friend to, each with why it’s worth going and what to do when you get there. For three ideas that fit the hour, the weather and who’s coming, open the map.</p>
-<a class="go" href="../">Three ideas for right now</a>
-<nav aria-label="Kinds of things to do"><ul>
-${sections.map(({ s, items }) => `<li><a href="#${s.id}">${esc(s.title)} (${items.length})</a></li>`).join('\n')}
+<h1>${esc(tr('Things to do in {city}', { city }))}</h1>
+<p class="lede">${esc(tr('{n} places in and around {city}, Wisconsin, that we’d send a friend to, each with why it’s worth going and what to do when you get there. For three ideas that fit the hour, the weather and who’s coming, open the map.', { n, city }))}</p>
+<a class="go" href="../">${esc(tr('Three ideas for right now'))}</a>
+<nav aria-label="${esc(tr('Kinds of things to do'))}"><ul>
+${sections.map(({ s, items }) => `<li><a href="#${s.id}">${esc(tr(s.title))} (${items.length})</a></li>`).join('\n')}
 </ul></nav>
 </header>
 <main>
-${list.length ? `<section id="today">\n<h2>On ${esc(day)}</h2>\n<p class="line">The day’s fairs, markets, games, shows and music, from the local calendars.</p>\n${eventList(list, tz)}\n</section>` : ''}
-${sections.map(({ s, items }) => `<section id="${s.id}">\n<h2>${esc(s.title)}</h2>\n<p class="line">${esc(s.line)}</p>\n${items.map(placeCard).join('\n')}\n</section>`).join('\n')}
+${list.length ? `<section id="today">\n<h2>${esc(tr('On {day}', { day }))}</h2>\n<p class="line">${esc(tr('The day’s fairs, markets, games, shows and music, from the local calendars.'))}</p>\n${eventList(list, tz)}\n</section>` : ''}
+${sections.map(({ s, items }) => `<section id="${s.id}">\n<h2>${esc(tr(s.title))}</h2>\n<p class="line">${esc(tr(s.line))}</p>\n${items.map(placeCard).join('\n')}\n</section>`).join('\n')}
 </main>
 <footer>
 <section class="thanks">
-<h2>With thanks</h2>
+<h2>${esc(tr('With thanks'))}</h2>
 <p>${thanksHtml()}</p>
 </section>
-<p>The places are written by hand. Hours change, so check before a long trip; the map shows what’s usually open right now. Updated ${esc(day)}.</p>
-<p><a href="../">Do Something · ${esc(city)}</a></p>
+<p>${esc(tr('The places are written by hand. Hours change, so check before a long trip; the map shows what’s usually open right now. Updated {day}.', { day }))}</p>
+<p>${esc(tr('In the sky:'))} ${SKY.map((x) => `<a href="../${skyAt(x)}">${esc(tr(x.name))}</a>`).join(' · ')}</p>
+<p><a href="../">Do Something · ${esc(city)}</a> · ${langLinks({ en: GUIDE, es: GUIDE_ES }, 1)}</p>
 </footer>
 </body>
 </html>
@@ -198,14 +228,64 @@ ${sections.map(({ s, items }) => `<section id="${s.id}">\n<h2>${esc(s.title)}</h
 export function homeStatic(o: { places: Option[]; events: Option[]; now: number; tz: string; city: string }): string {
   const { places, now, tz, city } = o;
   const list = dayList([...places, ...o.events], now, tz);
+  const guide = guideAt();
   return `<div class="static">
-<h1>Things to do in ${esc(city)}, WI, right now</h1>
-<p>Three good ideas for what to do in ${esc(city)}, picked for the hour, the weather and who’s coming, on a map of the lakes. The map and the picks need JavaScript.</p>
-${list.length ? `<h2>On ${esc(dayName(now, tz))}</h2>\n${eventList(list, tz)}` : ''}
-<p><a href="${GUIDE}">All ${places.length} things to do in ${esc(city)}, by kind</a>: ${SECTIONS.map((s) => `<a href="${GUIDE}#${s.id}">${esc(s.title.toLowerCase())}</a>`).join(', ')}.</p>
-<h2>With thanks</h2>
+<h1>${esc(tr('Things to do in {city}, WI, right now', { city }))}</h1>
+<p>${esc(tr('Three good ideas for what to do in {city}, picked for the hour, the weather and who’s coming, on a map of the lakes. The map and the picks need JavaScript.', { city }))}</p>
+${list.length ? `<h2>${esc(tr('On {day}', { day: dayName(now, tz) }))}</h2>\n${eventList(list, tz)}` : ''}
+<p><a href="${guide}">${esc(tr('All {n} things to do in {city}, by kind', { n: places.length, city }))}</a>: ${SECTIONS.map((s) => `<a href="${guide}#${s.id}">${esc(tr(s.title).toLowerCase())}</a>`).join(', ')}.</p>
+<p>${esc(tr('In the sky over {city}:', { city }))} ${SKY.map((x) => `<a href="${skyAt(x)}">${esc(tr(x.name))}</a>`).join(', ')}.</p>
+<p>${langLinks({ en: '', es: '' }, 0)}</p>
+<h2>${esc(tr('With thanks'))}</h2>
 <p>${thanksHtml()}</p>
 </div>`;
+}
+
+/** The words of the app's page (index.html) that a person or a search engine reads before the script runs. */
+const SHELL = [
+  N('Things to do in Madison, WI right now: three good ideas picked for the hour, the weather and who’s coming, and today’s fairs, markets, games and shows on a map of the lakes.'),
+  N('Do Something Madison: things to do in Madison, WI, right now'),
+  N('Three good ideas for right now, picked for the hour, the weather and who’s coming, and what’s on today, on a map of the lakes.'),
+  N('A model of Madison between Lake Mendota and Lake Monona, with the Capitol in the middle.'),
+  N('Things to do in Madison, WI right now: three good ideas for the hour, the weather and who’s coming, and what’s on today.'),
+  N('Things to Do in Madison, WI Today · Do Something Madison'),
+  N('Drawing the lakes…'),
+  N('Looking at the sky…'),
+  N('Seeing what’s open…'),
+];
+
+/**
+ * The app's page (dist/index.html, as Vite wrote it) for the current language, under its home: its words, its
+ * addresses, and the files it loads, which stay at the root. English is returned as it is.
+ */
+export function appShell(html: string): string {
+  const info = langInfo();
+  if (!info.path) return html;
+  let out = html;
+  const swap = (from: string, to: string) => {
+    if (!out.includes(from)) throw new Error(`appShell: "${from.slice(0, 60)}" not found in index.html`);
+    out = out.split(from).join(to);
+  };
+  for (const en of SHELL) swap(en, esc(tr(en)));
+  swap('<html lang="en">', `<html lang="${info.code}">`);
+  swap(`<link rel="canonical" href="${SITE}" />`, `<link rel="canonical" href="${SITE}${info.path}" />`);
+  swap(`<meta property="og:url" content="${SITE}" />`, `<meta property="og:url" content="${SITE}${info.path}" />\n    <meta property="og:locale" content="${info.locale.replace('-', '_')}" />`);
+  swap(`"url":"${SITE}"`, `"url":"${SITE}${info.path}","inLanguage":"${info.code}"`);
+  // The files stay where Vite put them, at the root.
+  const up = root();
+  out = out.replace(/(\s(?:src|href))="(?:\.\/)?(assets\/|icons\/)/g, `$1="${up}$2`);
+  return out;
+}
+
+/** The app's manifest for a language other than English: its own start page, the same icons. */
+export function manifest(base: { description?: string; icons?: { src: string }[] } & Record<string, unknown>): string {
+  return `${JSON.stringify({
+    ...base,
+    ...(base.description ? { description: tr(base.description) } : {}),
+    lang: langInfo().locale,
+    start_url: './',
+    icons: (base.icons ?? []).map((i) => ({ ...i, src: `${root()}${i.src}` })),
+  }, null, 2)}\n`;
 }
 
 export function sitemap(now: number, tz: string): string {
@@ -214,6 +294,8 @@ export function sitemap(now: number, tz: string): string {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${SITE}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>
 <url><loc>${SITE}${GUIDE}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>
-</urlset>
+${SKY.map((x) => `<url><loc>${SITE}${x.path}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>\n`).join('')}<url><loc>${SITE}es/</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>
+<url><loc>${SITE}es/${GUIDE_ES}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>
+${SKY.map((x) => `<url><loc>${SITE}es/${x.es}</loc><lastmod>${day}</lastmod><changefreq>daily</changefreq></url>\n`).join('')}</urlset>
 `;
 }

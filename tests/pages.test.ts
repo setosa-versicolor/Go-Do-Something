@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { places } from '../src/cities/madison';
 import { CATEGORIES, type Option } from '../src/core/types';
-import { dayList, guidePage, homeStatic, hours, inSection, SECTIONS, sitemap } from '../src/site/pages';
+import { dayList, guidePage, homeStatic, hours, inSection, SECTIONS, SKY, sitemap } from '../src/site/pages';
+import { auroraPage, darkPlaces, meteorPage, seasonOf, strongest, sunsetPage, type SkyDay } from '../src/site/sky';
+import { city } from '../src/cities/madison';
+import { offsetMiles } from '../src/core/geo';
 import { HOUR } from '../src/core/time';
 import { CALENDARS, SOURCES, thanks } from '../src/core/events';
 import { at, option, TZ } from './helpers';
@@ -68,11 +71,12 @@ describe('the plain copy of the app’s page', () => {
 });
 
 describe('the sitemap', () => {
-  it('lists both pages, dated in Madison', () => {
+  it('lists every page, dated in Madison', () => {
     // 8 pm in Madison is already the 11th in UTC.
     const xml = sitemap(thu(20), TZ);
     expect(xml).toContain('<loc>https://dosomethingmadison.com/</loc><lastmod>2026-12-10</lastmod>');
     expect(xml).toContain('<loc>https://dosomethingmadison.com/things-to-do/</loc><lastmod>2026-12-10</lastmod>');
+    for (const x of SKY) expect(xml).toContain(`<loc>https://dosomethingmadison.com/${x.path}</loc><lastmod>2026-12-10</lastmod>`);
   });
 });
 
@@ -96,5 +100,66 @@ describe('the thanks to the calendars', () => {
       expect(plain).toContain(`<a href="${c.url}" rel="noopener">`);
     }
     expect(guide).toContain('<h2>With thanks</h2>');
+  });
+});
+
+describe('the sky pages', () => {
+  const sky = (now: number, kp: SkyDay['kp'] = null): SkyDay => ({ places, now, tz: TZ, city: 'Madison', center: city.center, centerName: city.centerName, kp });
+  const built = thu(4, 17);
+
+  it('gives the next shower and the year of them, with the moon, from the morning it is built', () => {
+    const html = meteorPage(sky(built));
+    expect(html).toContain('<h1>Meteor showers over Madison</h1>');
+    expect(html).toContain('<link rel="canonical" href="https://dosomethingmadison.com/meteor-showers/" />');
+    expect(html).toContain('Sunday night, December 13</span>: the Geminids, one of the big three, best from about 9 pm, with little moon');
+    // The year from here, in order: the Geminids, then January's Quadrantids.
+    const rows = [...html.matchAll(/<tr><td>(\w+)s/g)].map((m) => m[1]);
+    expect(rows).toEqual(['Geminid', 'Quadrantid', 'Lyrid', 'Perseid', 'Orionid', 'Leonid']);
+    expect(html).toContain('<td>Sunday, January 3</td><td>after midnight</td>');
+    expect(html).not.toContain('<script src');
+  });
+
+  it('sends people to dark places that are outdoors, out of town and open after dark, and says till when', () => {
+    const list = darkPlaces(sky(built), thu(18));
+    expect(list.length).toBeGreaterThanOrEqual(3);
+    for (const { place, miles, until } of list) {
+      expect(place.setting).not.toBe('in');
+      expect(miles).toBeGreaterThanOrEqual(4);
+      expect(Math.hypot(offsetMiles(city.center, place).east, offsetMiles(city.center, place).north)).toBeCloseTo(miles);
+      expect(until).toMatch(/^open (all night|until \d)/);
+    }
+    // Farthest first; a place open round the clock is open all night, not "until midnight".
+    expect(list.map((x) => x.miles)).toEqual([...list.map((x) => x.miles)].sort((a, b) => b - a));
+    expect(list.find((x) => x.place.id === 'pope-farm')?.until).toBe('open all night');
+    // A conservancy that shuts at 5 is no place for a meteor shower.
+    expect(list.map((x) => x.place.id)).not.toContain('edna-taylor');
+    expect(meteorPage(sky(built))).toContain('<a href="../things-to-do/#pope-farm">');
+  });
+
+  it('reads NOAA’s forecast for the next three days, and says plainly when it could not', () => {
+    expect(auroraPage(sky(built))).toContain('The forecast couldn’t be fetched this morning.');
+    const quiet = auroraPage(sky(built, [{ t: thu(0), kp: 8 }, { t: thu(21), kp: 3.33 }]));
+    // Last night's storm is over: what counts is what's ahead.
+    expect(quiet).toContain('Kp 3.3</span> at most, Thursday, December 10, 9 pm to midnight. Quiet.');
+    expect(auroraPage(sky(built, [{ t: thu(21), kp: 5.33 }]))).toContain('probably too weak to see from here by eye');
+    expect(auroraPage(sky(built, [{ t: thu(21), kp: 7.33 }]))).toContain('Strong enough to reach Madison.');
+    expect(strongest([{ t: thu(21) + 80 * HOUR, kp: 9 }], built)).toBeNull();
+  });
+
+  it('lists every sunset place, tonight’s time, and the year’s', () => {
+    const html = sunsetPage(sky(built));
+    for (const p of places.filter((x) => x.best?.includes('sunset'))) expect(html).toContain(`<a href="../things-to-do/#${p.id}">`);
+    expect(html).toMatch(/Tonight the sun sets at 4:2\d pm\./);
+    expect(html).toContain('Campus, open Apr 15 – Oct 20.'); // the Terrace's chairs are put away for winter
+    expect(seasonOf(places.find((p) => p.id === 'picnic-point')!)).toBe('');
+    expect(html.match(/<tr><td>[A-Z][a-z]+<\/td>/g)).toHaveLength(12);
+    expect(html).toMatch(/The earliest is around December \d+, at 4:2\d pm; the latest around June \d+, at 8:4\d pm\./);
+  });
+
+  it('is linked from the guide and the plain copy of the app’s page', () => {
+    for (const x of SKY) {
+      expect(guidePage(day(thu(4)))).toContain(`<a href="../${x.path}">${x.name}</a>`);
+      expect(homeStatic(day(thu(4)))).toContain(`<a href="${x.path}">${x.name}</a>`);
+    }
   });
 });

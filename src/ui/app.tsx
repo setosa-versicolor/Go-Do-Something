@@ -6,6 +6,7 @@ import { loadEvents, SOURCES, thanks } from '../core/events';
 import { inSeasonAt, openIntervals } from '../core/hours';
 import { AURORA_KP, fetchLive, headline, kpFor, warningFor, type Live as LiveNow } from '../core/live';
 import { moonPhase } from '../core/moon';
+import { momentStart, momentWhen, moments, type MomentKind } from '../core/moments';
 import { fetchJson } from '../core/net';
 import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
@@ -14,16 +15,17 @@ import { parseIntent, resolveStart } from '../core/intent';
 import { keyEvents, kindWord, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
 import { match, statusLine, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
-import { DAY, HOUR, MIN, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
-import { GROUP, type Option } from '../core/types';
+import { DAY, HOUR, MIN, daySaid, daysFrom, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
+import { cap, getLang, LANGS, N, root, t as tr } from '../core/i18n';
+import { GROUP, type Category, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
 import type { Diorama, Live, Pin, Pose, SkyInput } from './scene';
 import { partOfDay, skyAt } from './sky';
-import { GUIDE } from '../site/pages';
+import { GUIDE, GUIDE_ES, SKY } from '../site/pages';
 import { Intro } from './intro';
 import { logSay, sayLogOn } from './say-log';
 import { VibeIcon, vibeLabel, VibeSheet } from './vibe';
-import { forgetEverything, loadForecast, loadLog, loadKeyShow, loadMode, loadStart, loadTheme, markIntroSeen, saveForecast, saveLog, saveKeyShow, saveMode, saveStart, saveTheme, seenIntro, type KeyShow, type Theme } from './store';
+import { forgetEverything, loadForecast, loadLangChoice, loadLog, loadKeyShow, loadMode, loadStart, loadTheme, markIntroSeen, saveForecast, saveLangChoice, saveLog, saveKeyShow, saveMode, saveStart, saveTheme, seenIntro, type KeyShow, type Theme } from './store';
 
 const tz = city.tz;
 
@@ -31,22 +33,37 @@ const tz = city.tz;
 const MOODS = TILES;
 // The page can't ask again once a phone or browser has said no, so say where the switch is.
 const BLOCKED = /iPhone|iPad|iPod/.test(navigator.userAgent)
-  ? 'Your phone isn’t letting this browser share a location. In the Settings app, go to Privacy & Security › Location Services, find this browser in the list, choose “While Using the App”, then come back and reload.'
+  ? N('Your phone isn’t letting this browser share a location. In the Settings app, go to Privacy & Security › Location Services, find this browser in the list, choose “While Using the App”, then come back and reload.')
   : /Android/.test(navigator.userAgent)
-    ? 'Location is turned off for this site. Tap the icon beside the address, open Permissions, allow Location, then reload.'
-    : 'Location is turned off for this site. Click the icon beside the address, allow Location, then reload.';
+    ? N('Location is turned off for this site. Tap the icon beside the address, open Permissions, allow Location, then reload.')
+    : N('Location is turned off for this site. Click the icon beside the address, allow Location, then reload.');
 
-const DURATIONS: [number, string, string][] = [[60, 'An hour', 'in and out'], [120, 'Two hours', 'room to linger'], [180, 'Three hours', 'a proper outing'], [300, 'Half the day', 'no rush at all']];
+const DURATIONS: [number, string, string][] = [
+  [60, N('An hour'), N('in and out')], [120, N('Two hours'), N('room to linger')], [180, N('Three hours'), N('a proper outing')], [300, N('Half the day'), N('no rush at all')],
+];
 /** What's on, with no time named ("now" is a time): the day is what's meant. */
 function wantsDay(words: string): boolean {
   const intent = parseIntent(words);
-  return intent.today && !intent.start && !/\bnow\b/i.test(words);
+  return intent.today && !intent.start && !/(^|[^\p{L}])(now|ahora)(?![\p{L}])/iu.test(words);
 }
 
-const STARTS: [string, string][] = [['now', 'now'], ['anytime', 'any time today'], ['tonight', 'tonight'], ['tomorrow morning', 'tomorrow morning'], ['saturday morning', 'Saturday morning'], ['pick', 'at a time I pick…']];
-const MODES: [Mode, string][] = [['walk', 'on foot'], ['bike', 'by bike'], ['drive', 'by car']];
-const THINKING = ["Checking what's open…", 'Looking at the sky…', 'Leaving out the obvious…'];
-const COUNT = ['Nothing', 'One', 'Two', 'Three'];
+// The values are words the parser reads (in English, whatever the page's language); the labels are what's shown.
+const STARTS: [string, string][] = [
+  ['now', N('now')], ['anytime', N('any time today')], ['tonight', N('tonight')], ['tomorrow morning', N('tomorrow morning')],
+  ['saturday morning', N('Saturday morning')], ['pick', N('at a time I pick…')],
+];
+const MODES: [Mode, string][] = [['walk', N('on foot')], ['bike', N('by bike')], ['drive', N('by car')]];
+const THINKING = [N("Checking what's open…"), N('Looking at the sky…'), N('Leaving out the obvious…')];
+const COUNT = [N('Nothing'), N('One'), N('Two'), N('Three')];
+/** The part of the day, as the headings say it. */
+const PART_SAID = { morning: N('morning'), afternoon: N('afternoon'), evening: N('evening'), night: N('night') } as const;
+/** What a place is, over its card. */
+const CATEGORY_SAID: Record<Category, string> = {
+  park: N('Park'), trail: N('Trail'), water: N('Water'), garden: N('Garden'), view: N('View'),
+  cafe: N('Cafe'), bar: N('Bar'), food: N('Food'), treat: N('Treat'),
+  museum: N('Museum'), bookstore: N('Bookstore'), library: N('Library'), talk: N('Talk'), oddity: N('Oddity'),
+  music: N('Music'), show: N('Show'), market: N('Market'), play: N('Play'),
+};
 /** `?weather=snow` (or ice, rain, storm, fog, clear) dresses the model for weather we aren't having, to look at it. The picks still use the real forecast. */
 const PREVIEW: Record<string, Partial<SkyInput>> = {
   fog: { wet: 0, fog: 1, snowing: false, storm: false, snowIn: 0, frozen: false },
@@ -57,7 +74,7 @@ const PREVIEW: Record<string, Partial<SkyInput>> = {
   clear: { wet: 0, snowing: false, storm: false, snowIn: 0, frozen: false },
 };
 /**
- * `?scene=market,gameday` (any of: market, gameday, arena, holiday, aurora, sunset, shelf, cold, windy, calm, full, new)
+ * `?scene=market,gameday` (any of: market, gameday, arena, holiday, aurora, meteors, sunset, shelf, cold, windy, calm, full, new)
  * switches on the model's occasional details, to look at them on a day that isn't having them.
  */
 const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<SkyInput>> = {
@@ -66,6 +83,7 @@ const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<Sky
   arena: (l) => ({ busy: l.filter((m) => m.kind === 'arena').map((m) => m.name) }),
   holiday: () => ({ holiday: true }),
   aurora: () => ({ aurora: true }),
+  meteors: () => ({ meteors: true }),
   sunset: () => ({ sunsetGlow: 1 }),
   shelf: () => ({ shelf: true }),
   cold: () => ({ tempF: 12 }),
@@ -77,7 +95,7 @@ const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<Sky
 const PIN_COLOR: Record<string, string> = { outdoors: '#2fa58a', consume: '#e08a3c', mind: '#8a6fd0', lively: '#e0567a' };
 /** The key events of the day: the ring on the map and the icon in the row share a colour. */
 const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', game: '#3f9a45', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
-const KEY_SHOWS: [KeyShow, string][] = [['ribbon', 'Show key events'], ['details', 'Show key event details'], ['off', 'Don’t show key events']];
+const KEY_SHOWS: [KeyShow, string][] = [['ribbon', N('Show key events')], ['details', N('Show key event details')], ['off', N('Don’t show key events')]];
 
 /** The shore under the map, in the header's 1200 × 60 box: three cubic curves, each from where the last one ended. */
 const SHORE: [number, number][][] = [
@@ -115,6 +133,8 @@ export function App() {
   const [text, setText] = useState('');
   const [duration, setDuration] = useState(120);
   const [startKey, setStartKey] = useState('now');
+  /** A moment's time, offered as a start ("Sunday night") while its words are the ask. */
+  const [momentAt, setMomentAt] = useState<string | null>(null);
   /** "Any time today" was chosen for them (asking what's on), not by them: undone if they ask for something else. */
   const autoAnytime = useRef(false);
   const [custom, setCustom] = useState<number | null>(null);
@@ -166,6 +186,7 @@ export function App() {
   const [moodLabel, setMoodLabel] = useState<string | null>(null);
   // The "right now" banner: folded until tapped. Once it has been opened it stops calling for attention.
   const [nowOpen, setNowOpen] = useState(false);
+  const [aheadOpen, setAheadOpen] = useState<MomentKind | null>(null);
   const [nowSeen, setNowSeen] = useState(false);
   const [vibeOpen, setVibeOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -173,6 +194,8 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [, setWeatherTick] = useState(0);
   const [shared, setShared] = useState<string | null>(() => /^#\/p\/(.+)$/.exec(location.hash)?.[1] ?? null);
+  /** A browser set to Spanish, on the English page, is offered the Spanish one once, until they choose. */
+  const [offerEs, setOfferEs] = useState(() => getLang() === 'en' && !loadLangChoice() && /^es\b/i.test(navigator.language));
 
   const weather = useRef<Weather | null>(null);
   const liveNow = useRef<LiveNow | null>(null);
@@ -230,8 +253,8 @@ export function App() {
       : ask().then((x) => { if (x) saveForecast(x); got(x ?? (age < 6 * HOUR ? kept : null)); });
     // Alerts, air and the like arrive when they arrive. Nothing waits for them.
     fetchLive(city.center).then((x) => { liveNow.current = x; setWeatherTick((n) => n + 1); });
-    const e = fetchJson('./events.json', (json) => loadEvents(json, Date.now())).then((x) => { events.current = x ?? []; setWeatherTick((n) => n + 1); });
-    const n = fetchJson('./nearby.json', loadNearby).then((x) => void (nearby.current = x ?? []));
+    const e = fetchJson(`${root()}events.json`, (json) => loadEvents(json, Date.now())).then((x) => { events.current = x ?? []; setWeatherTick((n) => n + 1); });
+    const n = fetchJson(`${root()}nearby.json`, loadNearby).then((x) => void (nearby.current = x ?? []));
     loaded.current = Promise.all([w, e, n]);
   }, []);
 
@@ -252,8 +275,10 @@ export function App() {
     }
     if (vibe) intent.vibe = vibe;
     const picked = startKey === 'pick' ? custom : null;
+    // A moment's time stands only while it's the one selected: picking "now" instead means now.
+    if (!q.text && momentAt && startKey !== 'moment') delete intent.start;
     // Words win over the controls: "tomorrow morning" typed beats "now" selected.
-    const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz));
+    const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz, (t) => sunFor(t, city.center.lat, city.center.lng, tz)));
     // "Any time today": whenever things are on that day, not only from now. Asking what's on, without a time, means that.
     const anytime = !picked && (intent.anytime || (startKey === 'anytime' && !intent.start) || (startKey === 'now' && wantsDay(q.text)));
     const latest = anytime ? endOfDay(start, tz) : undefined;
@@ -263,10 +288,11 @@ export function App() {
     const w = world(options, now);
     const result = match(req, w);
     // "Local today" asked about tomorrow is still what's on, just not today.
-    const tile = intent.today && q.mood && fmtDay(start, now, tz) !== 'today' ? "What's on" : MOODS.find((m) => m[2] === q.mood)?.[0] ?? (q.mood ? moodLabel : null) ?? undefined;
-    const hours = durationMin % 60 === 0 ? `${durationMin / 60} hour${durationMin === 60 ? '' : 's'}` : `${durationMin} minutes`;
+    const tileWords = MOODS.find((m) => m[2] === q.mood)?.[0];
+    const tile = intent.today && q.mood && daysFrom(start, now, tz) !== 0 ? tr("What's on") : (tileWords ? tr(tileWords) : null) ?? (q.mood ? moodLabel : null) ?? undefined;
+    const hours = durationMin % 60 !== 0 ? tr('{n} minutes', { n: durationMin }) : durationMin === 60 ? tr('1 hour') : tr('{n} hours', { n: durationMin / 60 });
     setActive(null);
-    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? 'Anything', along && along[1] ? along[0].toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), req.latest && !q.text ? 'any time' : null, hours].filter(Boolean).join(' · '), heard: q.text ? intent.heard : undefined });
+    setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? tr('Anything'), along && along[1] ? tr(along[0]).toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), req.latest && !q.text ? tr('any time') : null, hours].filter(Boolean).join(' · '), heard: q.text ? intent.heard : undefined });
     setExcluded([]);
     // What was typed, once per phrase (not again on "deal three more"): the words and what came of them, nothing else.
     if (q.text && said.current !== q.text) {
@@ -349,8 +375,19 @@ export function App() {
     }
   };
 
+  const forgetMoment = () => {
+    if (!momentAt) return;
+    setMomentAt(null);
+    if (startKey === 'moment') setStartKey('now');
+  };
+
   /** `label` names a choice that isn't a tile (the "right now" banner), for the heading over the picks. */
-  const chooseMood = (words: string, label: string | null = null) => {
+  const chooseMood = (words: string, label: string | null = null, when: string | null = null) => {
+    if (when) {
+      setMomentAt(when);
+      setStartKey('moment');
+      autoAnytime.current = false;
+    } else forgetMoment();
     startFor(words);
     setMood(words);
     setMoodLabel(label);
@@ -363,6 +400,7 @@ export function App() {
     e.preventDefault();
     const typed = String(new FormData(e.currentTarget as HTMLFormElement).get('say') ?? '').trim();
     if (!typed) return;
+    forgetMoment();
     setMood('');
     setText(typed);
     startFor(typed);
@@ -396,12 +434,12 @@ export function App() {
     setView({ ...view, req, result: { ...next, picks } });
     record(id, 'skip');
     if (replacement) record(replacement.option.id, 'shown');
-    else say("That was the last good one. I won't pad the list.");
+    else say(tr("That was the last good one. I won't pad the list."));
   };
 
   const onBalloon = () => {
     if (stage !== 'mood' && stage !== 'time') return;
-    say('Up we go. A surprise it is.');
+    say(tr('Up we go. A surprise it is.'));
     chooseMood('surprise me');
   };
 
@@ -430,7 +468,7 @@ export function App() {
 
   const toggleSave = (id: string) => {
     if (memory.saved.includes(id)) return record(id, 'unsave');
-    if (memory.saved.length >= MAX_SAVED) return say(`Your list holds ${MAX_SAVED}. That's on purpose. Let one go first.`);
+    if (memory.saved.length >= MAX_SAVED) return say(tr("Your list holds {max}. That's on purpose. Let one go first.", { max: MAX_SAVED }));
     record(id, 'save');
   };
 
@@ -440,7 +478,7 @@ export function App() {
       if (navigator.share) await navigator.share({ title: o.name, text: `${o.name}: ${o.what}.`, url });
       else {
         await navigator.clipboard.writeText(url);
-        say('Link copied. Send it to someone.');
+        say(tr('Link copied. Send it to someone.'));
       }
     } catch {
       /* they changed their mind */
@@ -459,16 +497,16 @@ export function App() {
       setFinding(false);
       setLocHelp(why);
     };
-    if (!navigator.geolocation) return fallBack("This browser can't share a location.");
+    if (!navigator.geolocation) return fallBack(tr("This browser can't share a location."));
     setFinding(true);
     const found = (pos: GeolocationPosition) => {
       setFinding(false);
       const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       const away = miles(at, city.center);
-      if (away > 30) return say(`You're about ${Math.round(away)} miles from ${city.name}, so I'll keep measuring from ${startFrom || city.centerName}.`);
+      if (away > 30) return say(tr("You're about {miles} miles from {city}, so I'll keep measuring from {from}.", { miles: Math.round(away), city: city.name, from: tr(startFrom || city.centerName) }));
       setHere(at);
       setStartFrom('me');
-      say('Got it. Measuring from where you are.');
+      say(tr('Got it. Measuring from where you are.'));
     };
     const failed = (err: GeolocationPositionError) => {
       // A precise fix can time out indoors; a rough one is plenty for travel estimates.
@@ -476,7 +514,7 @@ export function App() {
         retried = true;
         return navigator.geolocation.getCurrentPosition(found, failed, { enableHighAccuracy: false, maximumAge: 30 * 60_000, timeout: 20_000 });
       }
-      fallBack(err.code === err.PERMISSION_DENIED ? BLOCKED : "Your device couldn't work out where it is just now.");
+      fallBack(err.code === err.PERMISSION_DENIED ? tr(BLOCKED) : tr("Your device couldn't work out where it is just now."));
     };
     let retried = false;
     navigator.geolocation.getCurrentPosition(found, failed, { enableHighAccuracy: false, maximumAge: 5 * 60_000, timeout: 10_000 });
@@ -521,6 +559,7 @@ export function App() {
       sunsetGlow: look === 'colour' ? 1 : look === 'clear' ? 0.4 : look === 'plain' ? 0.15 : 0,
       moonPhase: moonPhase(skyTime),
       aurora: kp !== null && kp >= AURORA_KP && look !== 'hidden',
+      meteors: moments(skyTime, weather.current, null, city.center, tz).some((m) => m.kind === 'meteors' && m.start <= skyTime && m.end > skyTime),
       shelf: Boolean(warned && /thunderstorm|tornado/i.test(warned.alert.event)),
       market: Boolean(stall && inSeasonAt(stall, skyTime, tz) && openIntervals(stall, skyTime, skyTime + 1, tz).some(([from, to]) => from <= skyTime && to > skyTime)),
       busy,
@@ -556,25 +595,29 @@ export function App() {
   const r = view?.result;
   // The one thing worth knowing about right now, if there is one. Tapping it asks for exactly that.
   const head = stage === 'mood' && !intro ? headline(now, weather.current, liveNow.current, sun, tz) : null;
+  // The week's rare windows, less whatever the banner is already saying about right now.
+  const ahead = stage === 'mood' && !intro
+    ? moments(now, weather.current, liveNow.current, city.center, tz).filter((m) => !(head?.kind === m.kind && m.day === 0)).slice(0, 3)
+    : [];
   const momentParts = [
     results && view.req.start - view.req.now > 5 * MIN ? `${cap(fmtDay(view.req.start, view.req.now, tz))}, ${fmtTime(view.req.start, tz)}` : fmtTime(now, tz),
     conditions.known ? conditions.summary : null,
-    skyTime < sun.sunset && skyTime > sun.sunrise ? `sunset ${fmtTime(sun.sunset, tz)}` : null,
   ].filter((x): x is string => Boolean(x));
-  const moment = momentParts.join(' · ');
+  const sunsetAt = skyTime < sun.sunset && skyTime > sun.sunrise ? tr('sunset {time}', { time: fmtTime(sun.sunset, tz) }) : null;
+  const moment = [...momentParts, sunsetAt].filter(Boolean).join(' · ');
   // On the banner the tag takes the sunset's place; the time and the weather stay.
-  const momentShort = momentParts.filter((x) => !x.startsWith('sunset')).join(' · ');
+  const momentShort = momentParts.join(' · ');
 
   return (
     <div class={`page stage-${stage}${intro ? ' intro-on' : ''}${shown ? ' shown' : ''}`}>
       <header class={`sky ${sky.phase}${conditions.known && conditions.sky !== 'dry' ? ' grey' : ''}${results ? ' small' : ''}`}>
         <Scene onReady={() => setSceneReady(true)} onFail={() => setSceneFailed(true)} pose={intro ? (shown && sceneReady ? 'intro' : 'mood') : stage} sky={skyInput} pins={pins} home={home} live={live} chosen={chosenAt >= 0 ? chosenAt : null} active={active} onPin={onPin} onBalloon={onBalloon}
-          liveHint={keyShow === 'ribbon' && key.length > 0 ? 'Tap a colour along the shore to see what’s on today.' : null}
+          liveHint={keyShow === 'ribbon' && key.length > 0 ? tr('Tap a colour along the shore to see what’s on today.') : null}
           onLive={(i) => onMap[i] && choose(onMap[i]!.option.id)} />
         <div class="orb" aria-hidden="true" style={{ left: `${10 + 80 * sky.progress}%`, top: `${62 - Math.sin(Math.PI * sky.progress) * 44}%` }} />
         <div class="sky-inner">
           <p class="brand">
-            <button class="plain" onClick={() => go('mood')} aria-label={`Do Something, ${city.name}: start over`}>Do Something · {city.name}</button>
+            <button class="plain" onClick={() => go('mood')} aria-label={tr('Do Something, {city}: start over', { city: city.name })}>Do Something · {city.name}</button>
             {head ? (
               <button type="button" class={`moment ${head.tone}${nowSeen ? ' seen' : ''}`} aria-expanded={nowOpen} aria-controls="now-panel"
                 onClick={() => { setNowOpen(!nowOpen); setNowSeen(true); }}>
@@ -586,7 +629,7 @@ export function App() {
             ) : <span>{moment}</span>}
           </p>
           {head && (
-            <div id="now-panel" class={`now-panel ${head.tone}${nowOpen ? ' open' : ''}`} role="region" aria-label="Right now" {...(nowOpen ? {} : { inert: true, 'aria-hidden': true })}>
+            <div id="now-panel" class={`now-panel ${head.tone}${nowOpen ? ' open' : ''}`} role="region" aria-label={tr('Right now')} {...(nowOpen ? {} : { inert: true, 'aria-hidden': true })}>
               <div>
                 <div class="now-card">
                   <p>{head.line}</p>
@@ -595,50 +638,85 @@ export function App() {
               </div>
             </div>
           )}
-          {stage === 'mood' && !intro && <button type="button" class="help" onClick={() => setIntro(true)} aria-label="How this works">?</button>}
-          {stage === 'mood' && <h1 tabIndex={-1}>You have a free {part}.<em>Make the most of it.</em></h1>}
-          {stage === 'time' && <h1 tabIndex={-1}>How long have you got?</h1>}
-          {stage === 'thinking' && <h1 tabIndex={-1} class="pulse" aria-live="polite">{THINKING[line]}</h1>}
+          {stage === 'mood' && !intro && <button type="button" class="help" onClick={() => setIntro(true)} aria-label={tr('How this works')}>?</button>}
+          {stage === 'mood' && <h1 tabIndex={-1}>{tr('You have a free {part}.', { part: tr(PART_SAID[part]) })}<em>{tr('Make the most of it.')}</em></h1>}
+          {stage === 'time' && <h1 tabIndex={-1}>{tr('How long have you got?')}</h1>}
+          {stage === 'thinking' && <h1 tabIndex={-1} class="pulse" aria-live="polite">{tr(THINKING[line]!)}</h1>}
           {results && r && (
             <h1 tabIndex={-1}>
-              {r.picks.length === 0 ? (/Stay in\./.test(r.note ?? '') ? 'Not just now.' : /^Nothing close/.test(r.note ?? '') ? 'Nothing close enough.' : /Nothing on /.test(r.note ?? '') ? (view.req.latest ? `Nothing on ${fmtDay(view.req.start, view.req.now, tz)}.` : 'Nothing on just then.') : 'Nothing honest to offer.')
-                : view.req.latest ? `${COUNT[r.picks.length]} for ${fmtDay(view.req.start, view.req.now, tz)}.` : `${COUNT[r.picks.length]} for your ${partOfDay(toLocal(view.req.start, tz).h)}.`}
+              {r.picks.length === 0
+                ? r.empty === 'shelter' ? tr('Not just now.') : r.empty === 'far' ? tr('Nothing close enough.') : r.empty === 'day' ? (view.req.latest ? tr('Nothing on {day}.', { day: daySaid(view.req.start, view.req.now, tz) }) : tr('Nothing on just then.')) : tr('Nothing honest to offer.')
+                : view.req.latest
+                  ? tr('{count} for {day}.', { count: tr(COUNT[r.picks.length]!), day: daySaid(view.req.start, view.req.now, tz) })
+                  : tr('{count} for your {part}.', { count: tr(COUNT[r.picks.length]!), part: tr(PART_SAID[partOfDay(toLocal(view.req.start, tz).h)]) })}
               <em>{view.label}</em>
             </h1>
           )}
-          {results && view.heard && view.heard.length > 0 && <p class="heard">Heard: {view.heard.join(' · ')}</p>}
+          {results && view.heard && view.heard.length > 0 && <p class="heard">{tr('Heard:')} {view.heard.join(' · ')}</p>}
         </div>
         <svg class="shore" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
           <path d={`${SHORE_PATH} V60 H0 Z`} />
         </svg>
         {stage === 'mood' && keyShow === 'ribbon' && key.length > 0 && <Ribbon events={key} chosen={onToday} now={Date.now()} onChoose={choose} />}
         {intro && <Intro ready={shown} onDone={endIntro} />}
+        {intro && offerEs && (
+          <a class="intro-lang" lang="es" href={`${root()}es/`} hreflang="es" onClick={() => saveLangChoice('es')}>Ver en español</a>
+        )}
       </header>
 
       {stage === 'mood' && (
         <main class="step" key="mood">
+          {offerEs && (
+            <p class="lang-offer" lang="es">
+              ¿Prefieres español? <a href={`${root()}es/`} hreflang="es" onClick={() => saveLangChoice('es')}>Ver en español</a>
+              <button type="button" class="link" onClick={() => { saveLangChoice('en'); setOfferEs(false); }}>No, gracias</button>
+            </p>
+          )}
           {checkInPlace && (
-            <section class="checkin" aria-label="Check-in">
-              <p>Before anything else: did you make it to <strong>{checkInPlace.name}</strong>?</p>
+            <section class="checkin" aria-label={tr('Check-in')}>
+              <p>{tr('Before anything else: did you make it to')} <strong>{checkInPlace.name}</strong>?</p>
               <div class="row">
-                <button onClick={() => record(checkInPlace.id, 'liked')}>Went. Glad I did</button>
-                <button onClick={() => record(checkInPlace.id, 'meh')}>Went. Not for me</button>
-                <button onClick={() => record(checkInPlace.id, 'nope')}>Didn't go</button>
+                <button onClick={() => record(checkInPlace.id, 'liked')}>{tr('Went. Glad I did')}</button>
+                <button onClick={() => record(checkInPlace.id, 'meh')}>{tr('Went. Not for me')}</button>
+                <button onClick={() => record(checkInPlace.id, 'nope')}>{tr("Didn't go")}</button>
               </div>
             </section>
           )}
           {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(shared))} onSave={() => toggleSave(decodeURIComponent(shared))}
             onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); }} />}
+          {ahead.length > 0 && (
+            <section class="ahead" aria-labelledby="ahead-h">
+              <h2 class="q" id="ahead-h">{tr('Coming up')} <span>{tr('in the sky and the weather')}</span></h2>
+              <ul>
+                {ahead.map((m) => (
+                  <li key={m.kind}>
+                    <button type="button" class="mo" aria-expanded={aheadOpen === m.kind} aria-controls={`mo-${m.kind}`} onClick={() => setAheadOpen(aheadOpen === m.kind ? null : m.kind)}>
+                      <MomentIcon kind={m.kind} />
+                      <span class="t">{momentWhen(m, now, tz)}</span>
+                      <span class="n">{m.tag}</span>
+                      <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+                    </button>
+                    {aheadOpen === m.kind && (
+                      <div class="mo-card" id={`mo-${m.kind}`}>
+                        <p>{m.line}</p>
+                        <button type="button" onClick={() => chooseMood(m.say, m.tag, momentStart(m, now, tz))}>{m.act}<span aria-hidden="true">→</span></button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {key.length > 0 && (keyShow === 'details' || chosenKey) && (
-            <section class="ontoday" aria-label="On today">
-              {keyShow === 'details' && <h2 class="q">On today <span>tap one to see it on the map</span></h2>}
+            <section class="ontoday" aria-label={tr('On today')}>
+              {keyShow === 'details' && <h2 class="q">{tr('On today')} <span>{tr('tap one to see it on the map')}</span></h2>}
               {keyShow === 'details' && <div class="pills evs">
                 {key.map((k) => (
                   <button class="ev" style={{ '--c': LOOK_COLOR[k.look] }} aria-pressed={onToday === k.option.id} onClick={() => choose(k.option.id)}>
                     <LookIcon look={k.look} sport={k.sport} />
                     <span class="t">{whenShort(k, now, tz)}</span>
                     <span class="n">{k.option.name}</span>
-                    <span class="v">{k.option.venue ?? k.option.hood}</span>
+                    <span class="v">{k.option.venue ?? tr(k.option.hood)}</span>
                   </button>
                 ))}
               </div>}
@@ -648,77 +726,78 @@ export function App() {
               )}
             </section>
           )}
-          <h2 class="q">Who's coming? <span>optional</span></h2>
-          <div class="pills" role="group" aria-label="Who's coming">
+          <h2 class="q">{tr("Who's coming?")} <span>{tr('optional')}</span></h2>
+          <div class="pills" role="group" aria-label={tr("Who's coming")}>
             {COMPANY.map(([label]) => (
-              <button class="pill" aria-pressed={company === label} onClick={() => setCompany(company === label ? null : label)}>{label}</button>
+              <button class="pill" aria-pressed={company === label} onClick={() => setCompany(company === label ? null : label)}>{tr(label)}</button>
             ))}
           </div>
-          <h2 class="q">What sounds good?</h2>
+          <h2 class="q">{tr('What sounds good?')}</h2>
           <div class="tiles">
             {MOODS.map(([label, sub, words], i) => (
               <button class="tile" style={{ '--i': i }} onClick={() => chooseMood(words)}>
-                <strong>{label}</strong>
-                <span>{sub}</span>
+                <strong>{tr(label)}</strong>
+                <span>{tr(sub)}</span>
               </button>
             ))}
             <button class="tile accent" style={{ '--i': MOODS.length }} onClick={() => chooseMood('surprise me')}>
-              <strong>Surprise me</strong>
-              <span>whatever's best right now</span>
+              <strong>{tr('Surprise me')}</strong>
+              <span>{tr("whatever's best right now")}</span>
             </button>
           </div>
           <form class="say" onSubmit={submitText}>
-            <label class="sr" for="say">Or say it your own way</label>
-            <input id="say" name="say" type="text" placeholder="or say it: “rainy afternoon, two hours, cheap”" autocomplete="off" enterkeyhint="go" />
-            <button type="submit" class="go" aria-label="Go">→</button>
+            <label class="sr" for="say">{tr('Or say it your own way')}</label>
+            <input id="say" name="say" type="text" placeholder={tr('or say it: “rainy afternoon, two hours, cheap”')} autocomplete="off" enterkeyhint="go" />
+            <button type="submit" class="go" aria-label={tr('Go')}>→</button>
           </form>
         </main>
       )}
 
       {stage === 'time' && (
         <main class="step" key="time">
-          <h2 class="q">The details <span>change any of them</span></h2>
+          <h2 class="q">{tr('The details')} <span>{tr('change any of them')}</span></h2>
           <p class="sentence">
-            Starting{' '}
-            <select aria-label="Starting when" value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); autoAnytime.current = false; if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
-              {STARTS.map(([v, l]) => <option value={v}>{l}</option>)}
+            {tr('Starting')}{' '}
+            <select aria-label={tr('Starting when')} value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); autoAnytime.current = false; if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
+              {momentAt && <option value="moment">{momentAt}</option>}
+              {STARTS.map(([v, l]) => <option value={v}>{tr(l)}</option>)}
             </select>
-            , getting there{' '}
-            <select aria-label="How you're getting around" value={mode} onChange={(e) => { const m = e.currentTarget.value as Mode; setMode(m); saveMode(m); }}>
-              {MODES.map(([v, l]) => <option value={v}>{l}</option>)}
+            {tr(', getting there')}{' '}
+            <select aria-label={tr("How you're getting around")} value={mode} onChange={(e) => { const m = e.currentTarget.value as Mode; setMode(m); saveMode(m); }}>
+              {MODES.map(([v, l]) => <option value={v}>{tr(l)}</option>)}
             </select>
-            , from{' '}
-            <select aria-label="Where you're starting from" value={finding ? 'finding' : startFrom} disabled={finding} onChange={(e) => { const v = e.currentTarget.value; if (v === 'me') e.currentTarget.value = startFrom; chooseStart(v); }}>
-              {finding && <option value="finding">finding you…</option>}
-              <option value="">{city.centerName}</option>
-              <option value="me">where I am now</option>
-              {city.starts.map((s) => <option value={s.name}>{s.name}</option>)}
-            </select>.<br />And the vibe is{' '}
+            {tr(', from')}{' '}
+            <select aria-label={tr("Where you're starting from")} value={finding ? 'finding' : startFrom} disabled={finding} onChange={(e) => { const v = e.currentTarget.value; if (v === 'me') e.currentTarget.value = startFrom; chooseStart(v); }}>
+              {finding && <option value="finding">{tr('finding you…')}</option>}
+              <option value="">{tr(city.centerName)}</option>
+              <option value="me">{tr('where I am now')}</option>
+              {city.starts.map((s) => <option value={s.name}>{tr(s.name)}</option>)}
+            </select>.<br />{tr('And the vibe is')}{' '}
             <button type="button" class="link vibe-link" aria-haspopup="dialog" onClick={() => setVibeOpen(true)}><VibeIcon id={vibe} />{vibeLabel(vibe)}</button>.
           </p>
           {locHelp && (
             <p class="note" role="status" style={{ margin: "0 0 1.1rem", fontSize: "0.95rem" }}>
-              {locHelp} Or skip it: pick the nearest area from the “from” list above. It only changes the travel times.
+              {locHelp} {tr('Or skip it: pick the nearest area from the “from” list above. It only changes the travel times.')}
             </p>
           )}
           {startKey === 'pick' && (
             <label class="pick">
-              <span>When ({city.name} time)</span>
+              <span>{tr('When ({city} time)', { city: city.name })}</span>
               <input type="datetime-local" value={toLocalInput(custom ?? Date.now(), tz)} min={toLocalInput(Date.now(), tz)}
                 onChange={(e) => { const t = parseLocalInput(e.currentTarget.value, tz); if (t) setCustom(t); }} />
             </label>
           )}
           {/* Last on purpose: tapping a time is the "go", so everything adjustable sits above it. */}
-          <h2 class="q">How long? <span>tap one to go</span></h2>
+          <h2 class="q">{tr('How long?')} <span>{tr('tap one to go')}</span></h2>
           <div class="tiles">
             {DURATIONS.map(([minutes, label, sub], i) => (
               <button class="tile" style={{ '--i': i + 3 }} onClick={() => chooseDuration(minutes)}>
-                <strong>{label}</strong>
-                <span>{sub}</span>
+                <strong>{tr(label)}</strong>
+                <span>{tr(sub)}</span>
               </button>
             ))}
           </div>
-          <p class="back"><button class="link" onClick={() => (history.state?.gds === 'time' ? history.back() : go('mood'))}>← Back</button></p>
+          <p class="back"><button class="link" onClick={() => (history.state?.gds === 'time' ? history.back() : go('mood'))}>← {tr('Back')}</button></p>
         </main>
       )}
 
@@ -729,7 +808,7 @@ export function App() {
           {r.alert && <p class="note warn" role="status">{r.alert}</p>}
           {r.note && <p class="note">{r.note}</p>}
           {!r.conditions.known && r.picks.some((p) => p.option.setting === 'out') && (
-            <p class="note quiet">I couldn't get the weather just now, so take the outdoor ideas with a look out the window.</p>
+            <p class="note quiet">{tr("I couldn't get the weather just now, so take the outdoor ideas with a look out the window.")}</p>
           )}
           <ol class={`deck n${r.picks.length}`} ref={deck} onScroll={onDeckScroll}>
             {r.picks.map((p, i) => (
@@ -740,10 +819,10 @@ export function App() {
               </li>
             ))}
           </ol>
-          {r.picks.length > 1 && <p class="hint">Swipe for the others</p>}
+          {r.picks.length > 1 && <p class="hint">{tr('Swipe for the others')}</p>}
           <p class="after">
-            {r.picks.length > 0 && <button class="ghost" onClick={again}>Deal three more</button>}
-            <button class="ghost" onClick={() => go('mood')}>Start over</button>
+            {r.picks.length > 0 && <button class="ghost" onClick={again}>{tr('Deal three more')}</button>}
+            <button class="ghost" onClick={() => go('mood')}>{tr('Start over')}</button>
           </p>
           {debug && <Debug result={r} />}
         </main>
@@ -751,29 +830,32 @@ export function App() {
 
       <footer>
         <div class="row">
-          <button class="link" onClick={() => setSheet(true)}>Saved ({memory.saved.length}/{MAX_SAVED}) · Been ({memory.went.size})</button>
-          <button class="link" onClick={() => { const next: Theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; setTheme(next); saveTheme(next); }}>Theme: {theme}</button>
+          <button class="link" onClick={() => setSheet(true)}>{tr('Saved ({n}/{max}) · Been ({been})', { n: memory.saved.length, max: MAX_SAVED, been: memory.went.size })}</button>
+          <button class="link" onClick={() => { const next: Theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; setTheme(next); saveTheme(next); }}>{tr('Theme: {theme}', { theme: tr(THEME_SAID[theme]) })}</button>
         </div>
         <fieldset class="keyshow">
-          <legend>Key events in {city.name}</legend>
+          <legend>{tr('Key events in {city}', { city: city.name })}</legend>
           {KEY_SHOWS.map(([v, label]) => (
-            <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{label}</label>
+            <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{tr(label)}</label>
           ))}
         </fieldset>
-        <p><a href={GUIDE}>All the things to do in {city.name}, by kind</a>, and what’s on today.</p>
+        <p><a href={getLang() === 'es' ? GUIDE_ES : GUIDE}>{tr('All the things to do in {city}, by kind', { city: city.name })}</a>{tr(', and what’s on today. In the sky:')} {SKY.map((x, i) => <>{i ? ', ' : ''}<a href={getLang() === 'es' ? x.es : x.path}>{tr(x.name)}</a></>)}.</p>
+        <p class="langs">
+          {LANGS.filter((l) => l.code !== getLang()).map((l) => <a href={`${root()}${l.path}${location.hash}`} lang={l.code} hreflang={l.code} onClick={() => saveLangChoice(l.code)}>{l.name}</a>)}
+        </p>
         <section class="thanks" aria-labelledby="thanks">
-          <h2 id="thanks">With thanks</h2>
+          <h2 id="thanks">{tr('With thanks')}</h2>
           <p>{thanks().map((x) => (typeof x === 'string' ? x : <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>))}</p>
-          <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, with thanks to the volunteers who make it.</p>
+          <p>{tr('Map data ©')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> {tr('contributors, with thanks to the volunteers who make it.')}</p>
         </section>
-        {sayLogOn() && <p>Data from your use of the app is used for continuous improvement but is not sold or given to others.</p>}
-        {results && <p>“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.</p>}
+        {sayLogOn() && <p>{tr('Data from your use of the app is used for continuous improvement but is not sold or given to others.')}</p>}
+        {results && <p>{tr("“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.")}</p>}
       </footer>
 
       {sheet && (
         <Sheet onClose={() => setSheet(false)}>
-          <h2>Saved for later</h2>
-          {memory.saved.length === 0 && <p class="muted">Nothing yet. Five spots, no more. A list longer than that is a list you won't use.</p>}
+          <h2>{tr('Saved for later')}</h2>
+          {memory.saved.length === 0 && <p class="muted">{tr("Nothing yet. Five spots, no more. A list longer than that is a list you won't use.")}</p>}
           <ul class="list">
             {memory.saved.map((id) => {
               const o = byId(id);
@@ -781,26 +863,26 @@ export function App() {
               return o ? (
                 <li>
                   <div><strong>{o.name}</strong><span>{o.what}</span></div>
-                  <a class="link" href={directionsUrl(o.venue ?? o.name, city.label, mode, origin ?? undefined)} target="_blank" rel="noopener" onClick={() => record(id, 'go')}>Directions</a>
-                  <button class="link" onClick={() => record(id, 'unsave')}>Remove</button>
+                  <a class="link" href={directionsUrl(o.venue ?? o.name, city.label, mode, origin ?? undefined)} target="_blank" rel="noopener" onClick={() => record(id, 'go')}>{tr('Directions')}</a>
+                  <button class="link" onClick={() => record(id, 'unsave')}>{tr('Remove')}</button>
                 </li>
               ) : (
                 <li>
-                  <div><strong>No longer on</strong><span>Something you saved has ended or left the list.</span></div>
-                  <button class="link" onClick={() => record(id, 'unsave')}>Remove</button>
+                  <div><strong>{tr('No longer on')}</strong><span>{tr('Something you saved has ended or left the list.')}</span></div>
+                  <button class="link" onClick={() => record(id, 'unsave')}>{tr('Remove')}</button>
                 </li>
               );
             })}
           </ul>
-          <h2>Where you've been</h2>
-          {memory.went.size === 0 && <p class="muted">When you tap Directions, I'll ask later whether you went. Those places collect here.</p>}
+          <h2>{tr("Where you've been")}</h2>
+          {memory.went.size === 0 && <p class="muted">{tr("When you tap Directions, I'll ask later whether you went. Those places collect here.")}</p>}
           <ul class="list">
             {[...memory.went.entries()].map(([id, w]) => {
               const o = byId(id);
-              return o ? <li><div><strong>{o.name}</strong><span>{o.hood} · {w.liked ? 'glad you went' : 'not for you'}</span></div></li> : null;
+              return o ? <li><div><strong>{o.name}</strong><span>{tr(o.hood)} · {w.liked ? tr('glad you went') : tr('not for you')}</span></div></li> : null;
             })}
           </ul>
-          <p><button class="link danger" onClick={() => { if (confirm('Forget everything this device remembers about where you went, saved and skipped?')) { forgetEverything(); logRef.current = []; setLog([]); } }}>Forget everything</button></p>
+          <p><button class="link danger" onClick={() => { if (confirm(tr('Forget everything this device remembers about where you went, saved and skipped?'))) { forgetEverything(); logRef.current = []; setLog([]); } }}>{tr('Forget everything')}</button></p>
         </Sheet>
       )}
 
@@ -810,7 +892,8 @@ export function App() {
   );
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The theme switch's three settings. */
+const THEME_SAID: Record<Theme, string> = { auto: N('auto'), dark: N('dark'), light: N('light') };
 
 /**
  * The 3D model behind the header. Loaded on demand; if it can't start (no
@@ -855,7 +938,7 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
 
   const s = props.sky;
   useEffect(() => model.current?.setSky(s), [on, Math.round(s.time / 60_000), s.wet, s.fog, s.snowing, s.storm, s.frozen, Math.round(s.snowIn * 4), s.month,
-    Math.round(s.windMph ?? -1), Math.round((s.windFrom ?? -1) / 10), Math.round(s.tempF ?? 99), s.sunsetGlow, Math.round((s.moonPhase ?? 0) * 50), s.aurora, s.shelf, s.market, s.holiday, s.busy?.join('|')]);
+    Math.round(s.windMph ?? -1), Math.round((s.windFrom ?? -1) / 10), Math.round(s.tempF ?? 99), s.sunsetGlow, Math.round((s.moonPhase ?? 0) * 50), s.aurora, s.meteors, s.shelf, s.market, s.holiday, s.busy?.join('|')]);
   useEffect(() => model.current?.setPose(props.pose), [on, props.pose]);
   useEffect(() => model.current?.setPins(props.pins), [on, props.pins.map((p) => `${p.east.toFixed(3)},${p.north.toFixed(3)}`).join('|')]);
   useEffect(() => model.current?.setHome(props.home), [on, props.home ? `${props.home.east.toFixed(3)},${props.home.north.toFixed(3)}` : '']);
@@ -866,14 +949,14 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
 
   return (
     <div class={`scene${ready ? ' on' : ''}`}>
-      <canvas ref={canvas} aria-label="A small model of Madison under the current sky. Decorative; everything it does is also available below." />
+      <canvas ref={canvas} aria-label={tr('A small model of {city} under the current sky. Decorative; everything it does is also available below.', { city: city.name })} />
       {ready && (
         <div class="scene-zoom">
-          <button type="button" aria-label="Zoom in" onClick={() => model.current?.zoom(0.7)}>+</button>
-          <button type="button" aria-label="Zoom out" onClick={() => model.current?.zoom(1 / 0.7)}>−</button>
+          <button type="button" aria-label={tr('Zoom in')} onClick={() => model.current?.zoom(0.7)}>+</button>
+          <button type="button" aria-label={tr('Zoom out')} onClick={() => model.current?.zoom(1 / 0.7)}>−</button>
         </div>
       )}
-      {ready && hint && <span class="scene-hint">{props.liveHint ?? (props.live.length ? 'Drag to look. Tap anything that’s on to see what it is.' : 'Drag to look around. Tap things.')}</span>}
+      {ready && hint && <span class="scene-hint">{props.liveHint ?? (props.live.length ? tr('Drag to look. Tap anything that’s on to see what it is.') : tr('Drag to look around. Tap things.'))}</span>}
     </div>
   );
 }
@@ -884,17 +967,18 @@ function Card(props: {
 }) {
   const { pick } = props;
   const o = pick.option;
-  const turn = pick.reason.startsWith('The left turn. ');
+  const turn = Boolean(pick.turn);
+  const turnSaid = `${tr('The left turn.')} `;
   return (
     <article class={`card g-${GROUP[o.category]}`}>
       <div class="plate">
         <span class="num" aria-hidden="true">{props.index + 1}</span>
-        <span class="kicker">{o.kind === 'event' ? 'Happening' : cap(o.category)} · {o.hood}</span>
+        <span class="kicker">{o.kind === 'event' ? tr('Happening') : tr(CATEGORY_SAID[o.category])} · {tr(o.hood)}</span>
         <span class="tags">
-          {turn && <b>The left turn</b>}
-          {pick.stretch && <b>A stretch</b>}
-          {o.source === 'osm' && <b>From the map</b>}
-          {o.price === 0 && <b>Free</b>}
+          {turn && <b>{tr('The left turn')}</b>}
+          {pick.stretch && <b>{tr('A stretch')}</b>}
+          {o.source === 'osm' && <b>{tr('From the map')}</b>}
+          {o.price === 0 && <b>{tr('Free')}</b>}
         </span>
         <svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 22 C 50 8, 100 34, 150 20 S 250 6, 300 22 S 370 32, 400 16" />
@@ -904,22 +988,22 @@ function Card(props: {
       <div class="body">
         <h3>{o.name}</h3>
         <p class="what">{o.what}</p>
-        <p class="reason">{turn ? pick.reason.slice(15) : pick.reason}</p>
+        <p class="reason">{turn && pick.reason.startsWith(turnSaid) ? pick.reason.slice(turnSaid.length) : pick.reason}</p>
         <p class="facts">
           <span class="open">{statusLine(pick, props.now, tz)}</span>
           <span>{cap(travelLabel(pick.travelMin, props.mode))}</span>
         </p>
         <p class="story">{o.story}</p>
-        {o.nudge && <p class="nudge"><span>Do this</span>{o.nudge}</p>}
-        {!o.nudge && props.venueNudge && <p class="nudge"><span>While you're there</span>{props.venueNudge}</p>}
-        {o.url && <p class="source"><a href={o.url} target="_blank" rel="noopener">{o.source === 'osm' ? 'Their website' : o.source ? `Details and tickets (${SOURCES[o.source] ?? 'source'})` : 'Their website'}</a></p>}
+        {o.nudge && <p class="nudge"><span>{tr('Do this')}</span>{o.nudge}</p>}
+        {!o.nudge && props.venueNudge && <p class="nudge"><span>{tr("While you're there")}</span>{props.venueNudge}</p>}
+        {o.url && <p class="source"><a href={o.url} target="_blank" rel="noopener">{o.source === 'osm' || !o.source ? tr('Their website') : tr('Details and tickets ({source})', { source: SOURCES[o.source] ?? tr('source') })}</a></p>}
       </div>
       <div class="actions">
-        <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>Take me there</a>
+        <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>{tr('Take me there')}</a>
         <div>
-          <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? 'Saved' : 'Save'}</button>
-          <button onClick={props.onShare}>Share</button>
-          <button onClick={props.onSkip} aria-label={`Not ${o.name}. Show me something else`}>Not this</button>
+          <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? tr('Saved') : tr('Save')}</button>
+          <button onClick={props.onShare}>{tr('Share')}</button>
+          <button onClick={props.onSkip} aria-label={tr('Not {name}. Show me something else', { name: o.name })}>{tr('Not this')}</button>
         </div>
       </div>
     </article>
@@ -958,10 +1042,10 @@ function Ribbon(props: { events: KeyEvent[]; chosen: string | null; now: number;
   const each = (w * 0.9) / Math.max(1, props.events.length);
   const gap = Math.min(10, each * 0.22);
   return (
-    <svg ref={ref} class="ribbon" viewBox={`0 0 ${w || 1} ${h || 1}`} role="group" aria-label="Key events today">
+    <svg ref={ref} class="ribbon" viewBox={`0 0 ${w || 1} ${h || 1}`} role="group" aria-label={tr('Key events today')}>
       {w > 0 && props.events.map((k, i) => {
         const d = piece(left + i * each + gap / 2, left + (i + 1) * each - gap / 2);
-        const say = `${whenShort(k, props.now, tz)}: ${k.option.name}, ${k.option.venue ?? k.option.hood}`;
+        const say = `${whenShort(k, props.now, tz)}: ${k.option.name}, ${k.option.venue ?? tr(k.option.hood)}`;
         return (
           <g key={k.option.id} role="button" tabindex={0} aria-pressed={props.chosen === k.option.id} aria-label={say} style={{ '--c': LOOK_COLOR[k.look], '--i': i }}
             onClick={() => props.onChoose(k.option.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.onChoose(k.option.id); } }}>
@@ -987,6 +1071,20 @@ const SPORT_ICON: Record<Sport, ComponentChildren> = {
   other: <><path class="fill" d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" /><path d="M12 13v4M8.5 20.5h7M9.5 17.5h5M7 5.5H4.5c0 2.8 1.1 4.4 3 4.8M17 5.5h2.5c0 2.8-1.1 4.4-3 4.8" /></>,
 };
 
+/** One moment's icon: a curtain of light, a falling star, a flake, the sun, the moon, a sunset, flat water. */
+function MomentIcon({ kind }: { kind: MomentKind }) {
+  const shapes: Record<MomentKind, ComponentChildren> = {
+    aurora: <path d="M3 17c2-6 3.5-10 4.5-10S9 14 11 14s2.5-9 4-9 2 9 3.5 9 2-2 2.5-3M3 21h18" />,
+    meteors: <><path d="M4 4l10 10" /><path class="fill" d="m16.5 12.8 1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" /><path d="M9 3.5l4 4M3.5 9l4 4" /></>,
+    snow: <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5" />,
+    warm: <><circle class="fill" cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
+    moon: <circle class="fill" cx="12" cy="12" r="7.5" />,
+    sunset: <><path class="fill" d="M6 16a6 6 0 0 1 12 0z" /><path d="M2.5 16h19M5 20h14M12 3.5V7M5.8 7.8l1.8 1.8M18.2 7.8l-1.8 1.8" /></>,
+    calm: <path d="M3 9h18M3 13.5h18M3 18h18" />,
+  };
+  return <svg class="look" viewBox="0 0 24 24" aria-hidden="true">{shapes[kind]}</svg>;
+}
+
 function LookIcon({ look, sport }: { look: Look; sport?: Sport }) {
   const shapes: Record<Look, ComponentChildren> = {
     game: SPORT_ICON[sport ?? 'other'],
@@ -1011,16 +1109,16 @@ function OnToday(props: { k: KeyEvent; now: number; mode: Mode; origin: LatLng |
   useEffect(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [o.id]);
   return (
     <article ref={ref} class="ev-card" style={{ '--c': LOOK_COLOR[k.look] }}>
-      <button type="button" class="close" aria-label="Close" onClick={props.onClose}>×</button>
-      <p class="kicker"><LookIcon look={k.look} sport={k.sport} />{kindWord(k)} · {o.hood}</p>
+      <button type="button" class="close" aria-label={tr('Close')} onClick={props.onClose}>×</button>
+      <p class="kicker"><LookIcon look={k.look} sport={k.sport} />{kindWord(k)} · {tr(o.hood)}</p>
       <h3>{o.name}</h3>
       <p class="when">{whenLong(k, props.now, tz)}</p>
       <p class="what">{o.what}</p>
       {o.story && o.story !== o.what && <p class="story">{o.story}</p>}
       <div class="ev-actions">
-        <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>Take me there</a>
-        {o.url && <a class="link" href={o.url} target="_blank" rel="noopener">{o.source && SOURCES[o.source] ? `Details (${SOURCES[o.source]})` : 'Their website'}</a>}
-        <button type="button" class="link" aria-pressed={props.saved} onClick={props.onSave}>{props.saved ? 'Saved' : 'Save'}</button>
+        <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>{tr('Take me there')}</a>
+        {o.url && <a class="link" href={o.url} target="_blank" rel="noopener">{o.source && SOURCES[o.source] ? tr('Details ({source})', { source: SOURCES[o.source]! }) : tr('Their website')}</a>}
+        <button type="button" class="link" aria-pressed={props.saved} onClick={props.onSave}>{props.saved ? tr('Saved') : tr('Save')}</button>
       </div>
     </article>
   );
@@ -1031,23 +1129,23 @@ function Shared(props: { id: string; options: Option[]; weather: Weather | null;
   const o = props.options.find((x) => x.id === decodeURIComponent(props.id));
   const now = Date.now();
   if (!o) {
-    return <section class="shared"><p>Someone sent you a suggestion, but it's over or no longer on the list.</p><button class="link" onClick={props.onClose}>OK</button></section>;
+    return <section class="shared"><p>{tr("Someone sent you a suggestion, but it's over or no longer on the list.")}</p><button class="link" onClick={props.onClose}>{tr('OK')}</button></section>;
   }
   const req: Request = { now, start: now, durationMin: 180, origin: city.center, mode: 'drive', intent: parseIntent(''), seed: 0 };
   const result = match(req, { city, options: [o], weather: props.weather, memory: summarize([], [o], now) });
   const pick = result.picks[0];
   return (
-    <section class="shared" aria-label="Sent to you">
-      <span class="kicker">A friend thought you'd like this</span>
+    <section class="shared" aria-label={tr('Sent to you')}>
+      <span class="kicker">{tr("A friend thought you'd like this")}</span>
       <h2>{o.name}</h2>
-      <p class="what">{o.what} · {o.hood}</p>
-      <p class="status"><span>{pick ? statusLine(pick, now, tz) : `Not right now: ${result.debug.rejected[0]?.why ?? 'closed'}`}</span></p>
+      <p class="what">{o.what} · {tr(o.hood)}</p>
+      <p class="status"><span>{pick ? statusLine(pick, now, tz) : tr('Not right now: {why}', { why: result.debug.rejected[0]?.why ?? tr('closed') })}</span></p>
       <p>{o.story}</p>
-      {o.nudge && <p class="nudge"><span>Do this</span>{o.nudge}</p>}
+      {o.nudge && <p class="nudge"><span>{tr('Do this')}</span>{o.nudge}</p>}
       <div class="actions">
-        <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode)} target="_blank" rel="noopener">Directions</a>
-        <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? 'Saved' : 'Save'}</button>
-        <button onClick={props.onClose}>Close</button>
+        <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode)} target="_blank" rel="noopener">{tr('Directions')}</a>
+        <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? tr('Saved') : tr('Save')}</button>
+        <button onClick={props.onClose}>{tr('Close')}</button>
       </div>
     </section>
   );
@@ -1062,7 +1160,7 @@ function Sheet(props: { onClose: () => void; children: ComponentChildren }) {
     <dialog ref={ref} class="sheet" onClose={props.onClose} onClick={(e) => { if (e.target === ref.current) props.onClose(); }}>
       <div class="sheet-body">
         {props.children}
-        <button class="go" onClick={props.onClose}>Done</button>
+        <button class="go" onClick={props.onClose}>{tr('Done')}</button>
       </div>
     </dialog>
   );

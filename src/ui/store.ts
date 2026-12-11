@@ -2,6 +2,7 @@
 // The one thing that leaves the device is what's typed in the "say it" box, and only when that is switched on (say-log.ts).
 
 import type { Entry } from '../core/history';
+import { LANGS, type Lang } from '../core/i18n';
 import type { Mode } from '../core/geo';
 import type { Weather } from '../core/weather';
 
@@ -13,6 +14,7 @@ const INTRO = 'gds:intro';
 const BEAMS = 'gds:beams'; // the old on/off switch, read once to carry its choice over
 const KEY_SHOW = 'gds:key-events';
 const FORECAST = 'gds:forecast';
+const LANG = 'gds:lang'; // read before the page loads, in index.html, to open the language chosen last
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -30,6 +32,13 @@ function write(key: string, value: unknown): void {
     // Private mode or full storage: the app still works, it just forgets.
   }
 }
+
+/** The language chosen with the switch, if one was: null until then. */
+export function loadLangChoice(): Lang | null {
+  const l = read<unknown>(LANG, null);
+  return LANGS.some((x) => x.code === l) ? (l as Lang) : null;
+}
+export const saveLangChoice = (l: Lang) => write(LANG, l);
 
 export function loadLog(): Entry[] {
   const log = read<unknown>(LOG, []);

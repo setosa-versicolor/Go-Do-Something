@@ -105,6 +105,30 @@ export interface Option extends LatLng {
   atBar?: boolean;
 }
 
+/** A place's own words in another language (src/cities/<city>/<lang>.ts). Whatever is missing stays as written. */
+export interface PlaceWords {
+  what?: string;
+  story?: string;
+  nudge?: string;
+  why?: Partial<Record<Mood, string>>;
+  /** The lines of its moments, in order. */
+  moments?: string[];
+}
+
+/** The place in those words. */
+export function withWords(o: Option, w: PlaceWords | undefined): Option {
+  if (!w) return o;
+  return {
+    ...o,
+    ...(w.what ? { what: w.what } : {}),
+    ...(w.story ? { story: w.story } : {}),
+    ...(w.nudge && o.nudge ? { nudge: w.nudge } : {}),
+    // Spread over the English, so the first mood stays first.
+    ...(w.why && o.why ? { why: { ...o.why, ...w.why } } : {}),
+    ...(w.moments && o.moments ? { moments: o.moments.map((m, i) => ({ ...m, line: w.moments![i] ?? m.line })) } : {}),
+  };
+}
+
 export interface City {
   id: string;
   name: string;

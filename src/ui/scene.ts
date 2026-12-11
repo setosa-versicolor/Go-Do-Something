@@ -46,6 +46,8 @@ export interface SkyInput {
   moonPhase?: number;
   /** The northern lights may be out. */
   aurora?: boolean;
+  /** A meteor shower's peak night, under an open sky: now and then a streak. */
+  meteors?: boolean;
   /** A storm warning is in force: a shelf cloud stands in the west. */
   shelf?: boolean;
   /** The weekly market is set up on the square. */
@@ -1914,7 +1916,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // The small things: wind, smoke, wakes, a train, market tents, a full stadium, the northern lights.
   const life = addLife({
     scene, shape, rand: seeded(1848), calm, glowPoints, wet, chimneys, rail,
-    lawn: 0.25 * CAP, centerHeight: 0.5 * CAP, fliers: shadowed ? [] : [plane, balloon], stadiumFoot: FOOT.stadium!,
+    lawn: 0.25 * CAP, centerHeight: 0.5 * CAP, fliers: shadowed ? [] : [plane, balloon], stadiumFoot: FOOT.stadium!, sharpLayer: LABELS,
   });
   for (const holiday of shape.holidayLights ?? []) touchable(holiday.name, holiday.east, holiday.north, holiday.radius, 0.1);
 

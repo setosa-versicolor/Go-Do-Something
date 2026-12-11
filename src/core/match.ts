@@ -13,17 +13,20 @@ import type { Memory } from './history';
 import { inSeason, inSeasonAt, openIntervals, parseHours } from './hours';
 import type { Intent } from './intent';
 import { sunFor, type Sun } from './sun';
-import { DAY, HOUR, MIN, endOfDay, fmtTime, toLocal } from './time';
+import { N, t as tr } from './i18n';
+import { DAY, DAY_NAMES, HOUR, MIN, MONTH_SHORT, endOfDay, fmtAt, fmtUntil, toLocal } from './time';
 
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 /** A listing that says it comes round once a year: "Annual event", "the 40th annual", "yearly". */
 const ANNUAL = /\b(annual|annually|yearly|once a year|every year)\b/i;
 import { GROUP, type Category, type City, type Mood, type Option } from './types';
 import { VIBES, vibeFit } from './vibes';
-import { AIR, airFor, alertLine, warningFor, type Live } from './live';
+import { AIR, airFor, alertLine, alertName, warningFor, type Live } from './live';
 import { moonNearFull } from './moon';
-import { conditionsFor, skyLook, type Conditions, type Weather } from './weather';
+import { conditionsFor, skyLook, type Conditions, type Weather, type WeatherWord } from './weather';
+
+/** What the weather is doing, said as a sentence, for a place to wait it out. */
+const WET_SAID: Partial<Record<WeatherWord, string>> = { storming: N("It's storming."), raining: N("It's raining."), snowing: N("It's snowing."), flurries: N('There are flurries.'), drizzly: N("It's drizzly.") };
 
 export interface Request {
   now: number;
@@ -87,12 +90,16 @@ export interface Pick {
    * Never shown first, always flagged, always said out loud in the reason.
    */
   stretch?: 'indoors' | 'off';
+  /** The left turn: said at the start of the reason, and tagged on the card. */
+  turn?: boolean;
 }
 
 export interface Result {
   picks: Pick[];
   /** Said out loud when there are fewer than three, or we didn't follow. */
   note: string | null;
+  /** With no picks, why: stay in, too far, nothing on, or nothing that fits. */
+  empty?: 'shelter' | 'far' | 'day' | 'none';
   /** Something official about the weather or the air that shaped these picks. Always shown when set. */
   alert: string | null;
   conditions: Conditions;
@@ -165,14 +172,14 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   const tz = city.tz;
   const id = opt.id;
 
-  if (req.exclude?.includes(id)) return reject(id, 'dismissed', 'you passed on it');
+  if (req.exclude?.includes(id)) return reject(id, 'dismissed', tr('you passed on it'));
   const went = memory.went.get(id);
-  if (went && !went.liked && req.now - went.t < TUNING.dislikedDays * DAY) return reject(id, 'disliked', "you went and weren't taken with it");
+  if (went && !went.liked && req.now - went.t < TUNING.dislikedDays * DAY) return reject(id, 'disliked', tr("you went and weren't taken with it"));
   // "Local today" is a wall: what's on, not what's always there.
-  if (intent.today && !happening(opt)) return reject(id, 'today', "it's always there, not something on that day");
-  if (intent.withKids && opt.kids === 0) return reject(id, 'kids', 'not a place for kids');
-  if (intent.cheap && opt.price >= 3) return reject(id, 'price', 'not cheap');
-  if (intent.inside && opt.setting === 'out') return reject(id, 'inside', "it's outdoors");
+  if (intent.today && !happening(opt)) return reject(id, 'today', tr("it's always there, not something on that day"));
+  if (intent.withKids && opt.kids === 0) return reject(id, 'kids', tr('not a place for kids'));
+  if (intent.cheap && opt.price >= 3) return reject(id, 'price', tr('not cheap'));
+  if (intent.inside && opt.setting === 'out') return reject(id, 'inside', tr("it's outdoors"));
 
   const wanted = Object.entries(intent.moods) as [Mood, number][];
   const company = Object.entries(intent.company ?? {}) as [Mood, number][];
@@ -186,7 +193,7 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
     // Asked for what's on, any event or market counts; other words only lean the order.
     if (moodFit === 0 && !kindFit && !intent.today) {
       // Not what they asked for. It may still earn a seat if it suits who's coming along, as a flagged stretch.
-      if (!suitsCompany) return reject(id, 'mood', "doesn't match what you asked for");
+      if (!suitsCompany) return reject(id, 'mood', tr("doesn't match what you asked for"));
       stretch = 'off';
     }
   }
@@ -195,12 +202,12 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
 
   const travelMin = travelMinutes(req.origin, opt, req.mode);
   if (travelMin > Math.min(TUNING.maxTravelMin, req.durationMin * TUNING.maxTravelShare)) {
-    return reject(id, 'far', `${travelMin} min each way is too much of your time`);
+    return reject(id, 'far', tr('{min} min each way is too much of your time', { min: travelMin }));
   }
 
   const [minStay, idealStay] = opt.minutes;
   const start = req.latest ? leaveFor(opt, req, travelMin, minStay, tz) : req.start;
-  if (start > (req.latest ?? Infinity)) return reject(id, 'late', 'not on until after that');
+  if (start > (req.latest ?? Infinity)) return reject(id, 'late', tr('not on until after that'));
   const arrive = start + travelMin * MIN;
   const leaveBy = start + req.durationMin * MIN - travelMin * MIN;
   let begin: number;
@@ -210,18 +217,18 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
     // A timed event: you have to be there when it starts.
     begin = opt.when.start;
     until = opt.when.end;
-    if (begin < arrive - TUNING.lateGraceMin * MIN) return reject(id, 'missed', "you'd miss the start");
-    if (begin > start + (req.durationMin * MIN) / 2) return reject(id, 'late', 'starts after the time you have');
-    if (until > leaveBy + TUNING.overrunMin * MIN) return reject(id, 'short', 'runs longer than you have');
+    if (begin < arrive - TUNING.lateGraceMin * MIN) return reject(id, 'missed', tr("you'd miss the start"));
+    if (begin > start + (req.durationMin * MIN) / 2) return reject(id, 'late', tr('starts after the time you have'));
+    if (until > leaveBy + TUNING.overrunMin * MIN) return reject(id, 'short', tr('runs longer than you have'));
   } else {
-    if (!inSeasonAt(opt, arrive, tz)) return reject(id, 'season', 'out of season');
+    if (!inSeasonAt(opt, arrive, tz)) return reject(id, 'season', tr('out of season'));
     const intervals = openIntervals(opt, arrive, leaveBy, tz);
     const iv = intervals.find(([s, e]) => s <= arrive + TUNING.maxWaitMin * MIN && e > arrive);
-    if (!iv) return reject(id, 'closed', intervals.length ? 'not open until later' : 'closed then');
+    if (!iv) return reject(id, 'closed', intervals.length ? tr('not open until later') : tr('closed then'));
     begin = Math.max(arrive, iv[0]);
     until = iv[1];
     if (Math.min(until, leaveBy) - begin < minStay * MIN) {
-      return reject(id, 'short', until < leaveBy ? 'closes too soon after you arrive' : 'not enough time once you get there');
+      return reject(id, 'short', until < leaveBy ? tr('closes too soon after you arrive') : tr('not enough time once you get there'));
     }
   }
 
@@ -234,24 +241,24 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   const twilight = TUNING.twilightMin * MIN;
   if (opt.needs?.includes('daylight')) {
     const lightLeft = (sun.sunset + twilight - begin) / MIN;
-    if (begin < sun.sunrise - twilight || lightLeft < minStay) return reject(id, 'dark', "it'd be dark");
+    if (begin < sun.sunrise - twilight || lightLeft < minStay) return reject(id, 'dark', tr("it'd be dark"));
     stayMin = Math.min(stayMin, Math.round(lightLeft));
   }
   if (opt.needs?.includes('snow')) {
     // We only send someone sledding if we can see snow on the ground.
-    if (!conditions.known) return reject(id, 'unconfirmed', "can't confirm there's snow");
-    if (conditions.snowIn < SLEDDING_SNOW_IN) return reject(id, 'weather', 'not enough snow');
+    if (!conditions.known) return reject(id, 'unconfirmed', tr("can't confirm there's snow"));
+    if (conditions.snowIn < SLEDDING_SNOW_IN) return reject(id, 'weather', tr('not enough snow'));
   }
   if (conditions.known) {
     if (opt.setting === 'out') {
-      if (conditions.sky === 'storm') return reject(id, 'weather', 'storms');
-      if (conditions.sky === 'wet') return reject(id, 'weather', "it's coming down");
-      if (conditions.feelsF < 0 && !opt.best?.includes('snow')) return reject(id, 'weather', 'dangerously cold');
+      if (conditions.sky === 'storm') return reject(id, 'weather', tr('storms'));
+      if (conditions.sky === 'wet') return reject(id, 'weather', tr("it's coming down"));
+      if (conditions.feelsF < 0 && !opt.best?.includes('snow')) return reject(id, 'weather', tr('dangerously cold'));
     }
-    if (opt.needs?.includes('warm') && conditions.feelsF < 66) return reject(id, 'weather', 'too cold for it');
-    if (opt.needs?.includes('mild') && conditions.feelsF < 45) return reject(id, 'weather', 'too cold to enjoy');
+    if (opt.needs?.includes('warm') && conditions.feelsF < 66) return reject(id, 'weather', tr('too cold for it'));
+    if (opt.needs?.includes('mild') && conditions.feelsF < 45) return reject(id, 'weather', tr('too cold to enjoy'));
     if (opt.category === 'water' && ((conditions.windMph ?? 0) >= TUNING.tooWindyMph || (conditions.gustMph ?? 0) >= TUNING.tooWindyMph * 1.5)) {
-      return reject(id, 'weather', 'too windy for the water');
+      return reject(id, 'weather', tr('too windy for the water'));
     }
   }
   // Official warnings and bad air, for the time you'd be there. Anything with a roof is still fine.
@@ -259,8 +266,8 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   const air = airFor(world.live, ...there);
   if (opt.setting === 'out') {
     const warn = warningFor(world.live, ...there);
-    if (warn) return reject(id, 'weather', `there's a ${warn.alert.event.toLowerCase()} out`);
-    if (air !== null && air >= AIR.bad) return reject(id, 'weather', 'the air is bad');
+    if (warn) return reject(id, 'weather', tr("there's a {what} out", { what: alertName(warn.alert.event).toLowerCase() }));
+    if (air !== null && air >= AIR.bad) return reject(id, 'weather', tr('the air is bad'));
   }
 
   // ------------------------------------------------------------ stage 2: score
@@ -278,36 +285,36 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   const look = skyLook(world.weather, sun.sunset);
   if (opt.best?.includes('sunset') && dryEnough && look !== 'hidden' && begin <= sun.sunset - 10 * MIN && end >= sun.sunset - 5 * MIN) {
     const spare = Math.round((sun.sunset - begin) / MIN);
-    const at = fmtTime(sun.sunset, tz);
-    if (look === 'colour') moments.push({ score: 0.6, line: `Sunset is at ${at}, and the forecast leaves high cloud for it to light up. You'd be there ${spare} minutes ahead.` });
-    else if (look === 'clear') moments.push({ score: 0.5, line: `Sunset is at ${at} under a clear sky. You'd be there ${spare} minutes ahead of it.` });
-    else moments.push({ score: look ? 0.35 : 0.5, line: `Sunset is at ${at}. You'd be there ${spare} minutes ahead of it.` });
+    const v = { at: fmtAt(sun.sunset, tz), spare };
+    if (look === 'colour') moments.push({ score: 0.6, line: tr("Sunset is {at}, and the forecast leaves high cloud for it to light up. You'd be there {spare} minutes ahead.", v) });
+    else if (look === 'clear') moments.push({ score: 0.5, line: tr("Sunset is {at} under a clear sky. You'd be there {spare} minutes ahead of it.", v) });
+    else moments.push({ score: look ? 0.35 : 0.5, line: tr("Sunset is {at}. You'd be there {spare} minutes ahead of it.", v) });
   }
   if (opt.best?.includes('sunrise') && dryEnough && begin <= sun.sunrise + 10 * MIN && end >= sun.sunrise) {
-    moments.push({ score: 0.5, line: `Sunrise is at ${fmtTime(sun.sunrise, tz)}. Almost nobody sees it from here. You could.` });
+    moments.push({ score: 0.5, line: tr('Sunrise is {at}. Almost nobody sees it from here. You could.', { at: fmtAt(sun.sunrise, tz) }) });
   }
   for (const m of opt.moments ?? []) {
     if (inSeason(m.season, local.mo, local.d)) moments.push({ score: 0.45, line: m.line });
   }
   if (conditions.known) {
     const feels = Math.round(conditions.feelsF);
-    if (opt.best?.includes('snow') && conditions.snowIn >= 3) moments.push({ score: 0.4, line: "There's snow on the ground. This is what it's for." });
-    if (opt.best?.includes('hot') && conditions.feelsF >= 84) moments.push({ score: 0.4, line: `It feels like ${feels}° out. This is the fix.` });
+    if (opt.best?.includes('snow') && conditions.snowIn >= 3) moments.push({ score: 0.4, line: tr("There's snow on the ground. This is what it's for.") });
+    if (opt.best?.includes('hot') && conditions.feelsF >= 84) moments.push({ score: 0.4, line: tr('It feels like {feels}° out. This is the fix.', { feels }) });
     if (outdoorsy && daylight && conditions.sky === 'dry' && conditions.feelsF >= 55 && conditions.feelsF <= 84) {
-      moments.push({ score: opt.setting === 'out' ? 0.3 : 0.2, line: `It's ${Math.round(conditions.tempF)}° and dry. Days like this are for being outside.` });
+      moments.push({ score: opt.setting === 'out' ? 0.3 : 0.2, line: tr("It's {temp}° and dry. Days like this are for being outside.", { temp: Math.round(conditions.tempF) }) });
     }
     if (opt.setting === 'in' && (opt.moods.cozy ?? 0) > 0) {
-      if (conditions.sky !== 'dry') moments.push({ score: 0.35, line: `It's ${conditions.summary.split(' and ')[1]}. This is where you wait it out.` });
-      else if (conditions.feelsF < 25) moments.push({ score: 0.3, line: `It feels like ${feels}° out there. In here it doesn't.` });
+      if (conditions.sky !== 'dry') moments.push({ score: 0.35, line: `${tr(WET_SAID[conditions.word] ?? WET_SAID.raining!)} ${tr('This is where you wait it out.')}` });
+      else if (conditions.feelsF < 25) moments.push({ score: 0.3, line: tr("It feels like {feels}° out there. In here it doesn't.", { feels }) });
     }
     if (opt.category === 'water' && conditions.windMph !== null && conditions.sky === 'dry' && daylight) {
-      if (conditions.windMph <= TUNING.calmMph) moments.push({ score: 0.3, line: 'Hardly any wind right now. The lake will be flat.' });
+      if (conditions.windMph <= TUNING.calmMph) moments.push({ score: 0.3, line: tr('Hardly any wind right now. The lake will be flat.') });
       else if (conditions.windMph >= TUNING.windyMph) parts.wind = -0.15;
     }
     // After dark, under a clear sky and a bright moon, a view or a shoreline is a different place.
     const moonlit = !daylight && begin > sun.sunset + 45 * MIN && conditions.sky === 'dry' && moonNearFull(begin) && skyLook(world.weather, begin) === 'clear';
     if (moonlit && outdoorsy && (opt.category === 'view' || opt.best?.includes('night') || opt.best?.includes('sunset'))) {
-      moments.push({ score: 0.3, line: 'The sky is clear and the moon is close to full. It will be bright out there.' });
+      moments.push({ score: 0.3, line: tr('The sky is clear and the moon is close to full. It will be bright out there.') });
     }
     if (opt.setting === 'out' && conditions.sky === 'damp') parts.drizzle = -0.2;
     if (opt.setting === 'out' && conditions.feelsF < 25 && !opt.best?.includes('snow')) parts.cold = -0.2;
@@ -316,30 +323,31 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   // A lawn or a trail is a lesser thing once you can't see it. Views, beer gardens and lit hills are not.
   const unlit = begin > sun.sunset + twilight || begin < sun.sunrise - twilight;
   if (unlit && opt.setting === 'out' && GROUP[opt.category] === 'outdoors' && opt.category !== 'view' && !opt.best?.includes('night')) parts.dark = -TUNING.afterDark;
-  if (opt.best?.includes('morning') && hour >= 5 && hour < 10.5) moments.push({ score: 0.2, line: "It's at its best in the morning, and it's morning." });
-  if (opt.best?.includes('night') && (hour >= 20 || hour < 3)) moments.push({ score: 0.2, line: 'It gets better after dark, and it is.' });
+  if (opt.best?.includes('morning') && hour >= 5 && hour < 10.5) moments.push({ score: 0.2, line: tr("It's at its best in the morning, and it's morning.") });
+  if (opt.best?.includes('night') && (hour >= 20 || hour < 3)) moments.push({ score: 0.2, line: tr('It gets better after dark, and it is.') });
   if (opt.when || intent.today) {
     const today = toLocal(req.now, tz);
     // Name the day: "then" leaves the reader to work out which.
     const ahead = Math.round((Date.UTC(local.y, local.mo - 1, local.d) - Date.UTC(today.y, today.mo - 1, today.d)) / DAY);
-    const weekday = WEEKDAY[local.dow]!;
+    const weekday = tr(DAY_NAMES[local.dow]!);
     const day =
-      ahead <= 0 ? (hour >= 17 ? 'tonight' : 'today')
-      : ahead === 1 ? (hour >= 17 ? 'tomorrow night' : 'tomorrow')
-      : ahead < 7 ? `on ${weekday}`
-      : `on ${weekday}, ${MONTH[local.mo - 1]} ${local.d}`;
+      ahead <= 0 ? (hour >= 17 ? tr('tonight') : tr('today'))
+      : ahead === 1 ? (hour >= 17 ? tr('tomorrow night') : tr('tomorrow'))
+      : ahead < 7 ? tr('on {weekday}', { weekday })
+      : tr('on {weekday}, {month} {d}', { weekday, month: tr(MONTH_SHORT[local.mo - 1]!), d: local.d });
     // For something with a start time, the sharpest thing to say is when, and how comfortably you'd make it.
     const spare = Math.round((begin - arrive) / MIN);
     // A single day is worth saying: miss it and it's gone. The calendars only see two weeks ahead, so say no
     // more than that. Most of these come round far less often (a yearly festival), and "two weeks" undersells them.
     // Where the listing says it comes round once a year, say so: that is the real reason not to miss it.
     const yearly = opt.kind === 'event' && ANNUAL.test(`${opt.name} ${opt.story}`);
-    const only = opt.oneOff ? (yearly ? ', one day a year' : ', for one day only') : yearly ? ', and only once a year' : '';
-    const starts = `It starts at ${fmtTime(begin, tz)} ${day}${only}`;
-    const timed = spare >= 10 ? `${starts}. You'd be there with ${spare} minutes in hand.` : only ? `${starts}. You'd just make it.` : `${starts}, and you'd just make it.`;
+    const only = opt.oneOff ? (yearly ? tr(', one day a year') : tr(', for one day only')) : yearly ? tr(', and only once a year') : '';
+    const v = { at: fmtAt(begin, tz), day, only, spare };
+    const starts = tr('It starts {at} {day}{only}', v);
+    const timed = spare >= 10 ? `${starts}. ${tr("You'd be there with {spare} minutes in hand.", v)}` : only ? `${starts}. ${tr("You'd just make it.")}` : `${starts}${tr(", and you'd just make it.")}`;
     // A market asked for as "what's on" earns the same credit as an event.
-    const open = only ? `It's on ${day}${only}. Turn up any time.` : `It's on ${day}, and you can turn up any time.`;
-    moments.push({ score: opt.oneOff && (opt.category === 'market' || opt.setting === 'out' || opt.kids === 2) ? 0.3 : 0.25, line: opt.when ? (opt.dropIn ? open : timed) : `It's open ${day}, and you can turn up any time.` });
+    const open = only ? tr("It's on {day}{only}. Turn up any time.", v) : tr("It's on {day}, and you can turn up any time.", v);
+    moments.push({ score: opt.oneOff && (opt.category === 'market' || opt.setting === 'out' || opt.kids === 2) ? 0.3 : 0.25, line: opt.when ? (opt.dropIn ? open : timed) : tr("It's open {day}, and you can turn up any time.", v) });
   }
   moments.sort((a, b) => b.score - a.score);
   if (moments.length) parts.moment = W.moment * Math.min(0.6, moments[0]!.score + 0.3 * moments.slice(1).reduce((s, m) => s + m.score, 0));
@@ -478,34 +486,34 @@ function choose(ranked: Candidate[], req: Request, memory: Memory): Candidate[] 
 
 /** [what it's for, also good for] — the softer line is used when the fit is partial. */
 const MOOD_LINE: Record<Mood, [string, string]> = {
-  think: ["You wanted quiet. This is the kind you don't have to ask for.", "Not silent, but there's room to be left alone."],
-  date: ["Made for two people who'd rather talk than look at their phones.", 'Works for two, if you let it.'],
-  kids: ['Built with kids in mind. They can be themselves here.', 'Kids are welcome here, not just tolerated.'],
-  showoff: ['This is the Madison you want a visitor to go home talking about.', 'A good one to show somebody from out of town.'],
-  move: ["You'll use your legs and forget you meant to.", 'Some moving involved, none of it punishing.'],
-  eat: ["You're hungry. This is worth being hungry for.", "There's food, and it's better than it needs to be."],
-  drink: ['A proper drink, no performance required.', 'You can get a drink here, and a decent one.'],
-  learn: ["You'll leave knowing something you didn't.", 'You might learn something by accident.'],
-  nature: ["Real trees, real water, closer than you'd think.", "More green than you'd expect this close in."],
-  cozy: ['Warm, dry, and in no hurry to move you along.', 'Indoors, and nobody will rush you.'],
-  lively: ['Other people, some noise, a reason to stay out.', "There'll be people around, in the good way."],
-  odd: ["You wouldn't have thought of it. That's the point.", 'A little off the usual list.'],
+  think: [N("You wanted quiet. This is the kind you don't have to ask for."), N("Not silent, but there's room to be left alone.")],
+  date: [N("Made for two people who'd rather talk than look at their phones."), N('Works for two, if you let it.')],
+  kids: [N('Built with kids in mind. They can be themselves here.'), N('Kids are welcome here, not just tolerated.')],
+  showoff: [N('This is the Madison you want a visitor to go home talking about.'), N('A good one to show somebody from out of town.')],
+  move: [N("You'll use your legs and forget you meant to."), N('Some moving involved, none of it punishing.')],
+  eat: [N("You're hungry. This is worth being hungry for."), N("There's food, and it's better than it needs to be.")],
+  drink: [N('A proper drink, no performance required.'), N('You can get a drink here, and a decent one.')],
+  learn: [N("You'll leave knowing something you didn't."), N('You might learn something by accident.')],
+  nature: [N("Real trees, real water, closer than you'd think."), N("More green than you'd expect this close in.")],
+  cozy: [N('Warm, dry, and in no hurry to move you along.'), N('Indoors, and nobody will rush you.')],
+  lively: [N('Other people, some noise, a reason to stay out.'), N("There'll be people around, in the good way.")],
+  odd: [N("You wouldn't have thought of it. That's the point."), N('A little off the usual list.')],
 };
 
 /** They named this kind of place. Worded by what was asked for, never by a word they may not have used. */
 const KIND_LINE: Partial<Record<Category, string>> = {
-  food: 'You wanted to eat. This is a place that exists to feed you.',
-  market: 'You wanted to eat. This is a market, so you can look before you choose.',
-  bar: 'You wanted a drink. This is a bar, so that part is covered.',
-  cafe: 'This is a cafe first and everything else second, which is what you asked for.',
-  treat: "You wanted something sweet. That's this place's whole job.",
-  museum: 'You wanted something to look at and think about. A museum is built for that.',
-  bookstore: 'You wanted books and ideas. This is a bookstore, so start at any shelf.',
-  library: 'You wanted books and ideas. A library has more of both than you can use.',
-  talk: 'You wanted ideas. This is someone explaining theirs out loud.',
-  music: "You wanted to be in an audience. Here it's for music.",
-  show: 'You wanted to be in an audience. This is a show, so take a seat.',
-  play: 'You wanted to play. This place is set up for exactly that.',
+  food: N('You wanted to eat. This is a place that exists to feed you.'),
+  market: N('You wanted to eat. This is a market, so you can look before you choose.'),
+  bar: N('You wanted a drink. This is a bar, so that part is covered.'),
+  cafe: N('This is a cafe first and everything else second, which is what you asked for.'),
+  treat: N("You wanted something sweet. That's this place's whole job."),
+  museum: N('You wanted something to look at and think about. A museum is built for that.'),
+  bookstore: N('You wanted books and ideas. This is a bookstore, so start at any shelf.'),
+  library: N('You wanted books and ideas. A library has more of both than you can use.'),
+  talk: N('You wanted ideas. This is someone explaining theirs out loud.'),
+  music: N("You wanted to be in an audience. Here it's for music."),
+  show: N('You wanted to be in an audience. This is a show, so take a seat.'),
+  play: N('You wanted to play. This place is set up for exactly that.'),
 };
 
 /**
@@ -514,33 +522,33 @@ const KIND_LINE: Partial<Record<Category, string>> = {
  */
 const GROUP_LINES: Record<string, string[]> = {
   outdoors: [
-    "It's close and it's outside. That's most of what you need.",
-    "You'll be outdoors, which is half the reason to leave the house.",
-    'Open air, and nobody setting the pace.',
-    'Being outside for a while tends to fix more than it should.',
+    N("It's close and it's outside. That's most of what you need."),
+    N("You'll be outdoors, which is half the reason to leave the house."),
+    N('Open air, and nobody setting the pace.'),
+    N('Being outside for a while tends to fix more than it should.'),
   ],
   consume: [
-    'Nothing to plan. You turn up and order.',
-    "It's on a short list that somebody wrote by hand.",
-    'A small decision that is hard to regret.',
-    "Open when you'd get there, and worth the trip on its own.",
-    'The note below says what to do there. That is the whole plan.',
+    N('Nothing to plan. You turn up and order.'),
+    N("It's on a short list that somebody wrote by hand."),
+    N('A small decision that is hard to regret.'),
+    N("Open when you'd get there, and worth the trip on its own."),
+    N('The note below says what to do there. That is the whole plan.'),
   ],
   mind: [
-    'An hour here goes somewhere.',
-    "You'll come out with something to talk about.",
-    'It asks for your attention and gives something back.',
-    'It gives your head something to do besides scroll.',
+    N('An hour here goes somewhere.'),
+    N("You'll come out with something to talk about."),
+    N('It asks for your attention and gives something back.'),
+    N('It gives your head something to do besides scroll.'),
   ],
   lively: [
-    "Something's actually happening here.",
-    'A place with something on, not only somewhere to be.',
-    "You won't have to make your own entertainment.",
-    'It gives the outing a centre: something to do, not just somewhere to sit.',
+    N("Something's actually happening here."),
+    N('A place with something on, not only somewhere to be.'),
+    N("You won't have to make your own entertainment."),
+    N('It gives the outing a centre: something to do, not just somewhere to sit.'),
   ],
 };
 
-const EVENT_LINES = ["Something's actually happening here.", "It's on the calendar, which most of this list isn't."];
+const EVENT_LINES = [N("Something's actually happening here."), N("It's on the calendar, which most of this list isn't.")];
 
 /** The same items, started from a place that depends only on `id`: a given option tends to get the same line. */
 function rotate<T>(items: T[], id: string): T[] {
@@ -558,33 +566,34 @@ function facts(c: Candidate, req: Request, world: World): string[] {
   const tz = world.city.tz;
   const out: string[] = [];
   if (o.when) {
-    if (o.venue) out.push(`It's at ${o.venue}, about ${c.travelMin} minutes from where you're starting.`);
+    if (o.venue) out.push(tr("It's at {venue}, about {min} minutes from where you're starting.", { venue: o.venue, min: c.travelMin }));
     return out;
   }
   const group = GROUP[o.category];
   const local = toLocal(c.begin, tz);
   const hour = local.h + local.mi / 60;
-  const open = o.hoursTrust === 'solid' ? 'Open' : 'Usually open';
+  const solid = o.hoursTrust === 'solid';
   const idealStay = o.minutes[1];
-  if (c.travelMin >= 2 && c.travelMin <= TUNING.closeMin) out.push(`Only ${c.travelMin} minutes away. You could be there before you talk yourself out of it.`);
-  if ((o.gem ?? 0.5) >= TUNING.vouchGem) out.push("One of the places on this list I'd vouch for hardest.");
+  if (c.travelMin >= 2 && c.travelMin <= TUNING.closeMin) out.push(tr('Only {min} minutes away. You could be there before you talk yourself out of it.', { min: c.travelMin }));
+  if ((o.gem ?? 0.5) >= TUNING.vouchGem) out.push(tr("One of the places on this list I'd vouch for hardest."));
   if (group !== 'outdoors' && c.until - c.begin < 20 * HOUR) {
-    if (hour >= 21 || hour < 4) out.push(`${open} until ${fmtTime(c.until, tz)}, which isn't a given at this hour.`);
-    else if (hour < 7.5 && !c.waits) out.push(`${open} this early, which most places aren't.`);
+    const until = fmtUntil(c.until, tz);
+    if (hour >= 21 || hour < 4) out.push(solid ? tr("Open {until}, which isn't a given at this hour.", { until }) : tr("Usually open {until}, which isn't a given at this hour.", { until }));
+    else if (hour < 7.5 && !c.waits) out.push(solid ? tr("Open this early, which most places aren't.") : tr("Usually open this early, which most places aren't."));
   }
   if (!req.intent.cheap && group !== 'outdoors') {
-    if (o.price === 0) out.push('It costs nothing to walk in.');
-    else if (o.price === 1 && o.category !== 'cafe' && o.category !== 'treat') out.push("It's on the cheap end: a few dollars covers it.");
+    if (o.price === 0) out.push(tr('It costs nothing to walk in.'));
+    else if (o.price === 1 && o.category !== 'cafe' && o.category !== 'treat') out.push(tr("It's on the cheap end: a few dollars covers it."));
   }
   if (o.hoursTrust === 'solid' && o.checked && Math.abs(req.now - Date.parse(o.checked)) < TUNING.freshCheckDays * DAY) {
-    out.push('The hours on this card were checked by hand, not guessed.');
+    out.push(tr('The hours on this card were checked by hand, not guessed.'));
   }
   if (c.stayMin >= idealStay) {
-    if (idealStay <= 30) out.push(`It doesn't ask for long. ${idealStay} minutes does it justice.`);
-    else if (idealStay >= 90) out.push('You have enough time to do it properly, not just look in.');
+    if (idealStay <= 30) out.push(tr("It doesn't ask for long. {min} minutes does it justice.", { min: idealStay }));
+    else if (idealStay >= 90) out.push(tr('You have enough time to do it properly, not just look in.'));
   }
   if (o.setting === 'in' && c.conditions.known && (c.conditions.sky !== 'dry' || c.conditions.feelsF < 25)) {
-    out.push("It's indoors, and in this weather that counts.");
+    out.push(tr("It's indoors, and in this weather that counts."));
   }
   return out;
 }
@@ -601,8 +610,8 @@ function explain(c: Candidate, req: Request, world: World, used: Set<string>): s
   const lines: string[] = [];
   const top = c.moments[0];
   if (top && top.score >= TUNING.strongMoment) lines.push(top.line);
-  if (world.memory.saved.includes(o.id)) lines.push("You saved this one. Now's a good time for it.");
-  if (c.parts.been && c.parts.been > 0) lines.push('You liked it last time.');
+  if (world.memory.saved.includes(o.id)) lines.push(tr("You saved this one. Now's a good time for it."));
+  if (c.parts.been && c.parts.been > 0) lines.push(tr('You liked it last time.'));
 
   const vibe = VIBES.find((v) => v.id === req.intent.vibe);
   // What they asked for, strongest first: the moods in their words, the feel they picked, then who's coming along.
@@ -618,40 +627,44 @@ function explain(c: Candidate, req: Request, world: World, used: Set<string>): s
   if (own) lines.push(own);
   if (top && top.score >= 0.2) lines.push(top.line);
 
-  const lineFor = (m: Mood) => MOOD_LINE[m][(o.moods[m] ?? 0) >= 1 ? 0 : 1].replace('Madison', world.city.name);
-  if (vibe && vibeFit(vibe, o.moods) >= 0.6) lines.push(vibe.line);
+  const lineFor = (m: Mood) => tr(MOOD_LINE[m][(o.moods[m] ?? 0) >= 1 ? 0 : 1]).replace('Madison', world.city.name);
+  if (vibe && vibeFit(vibe, o.moods) >= 0.6) lines.push(tr(vibe.line));
   const kind = req.intent.kinds.includes(o.category) ? KIND_LINE[o.category] : undefined;
-  if (kind) lines.push(kind);
+  if (kind) lines.push(tr(kind));
   if (wanted && wanted[1] > 0) lines.push(lineFor(wanted[0]));
   if (req.intent.withKids && wanted?.[0] !== 'kids' && (o.moods.kids ?? 0) > 0) lines.push(lineFor('kids'));
-  if (req.intent.cheap && o.price === 0) lines.push('And it costs nothing.');
+  if (req.intent.cheap && o.price === 0) lines.push(tr('And it costs nothing.'));
   if (lead) lines.push(lead);
   lines.push(...rotate(facts(c, req, world), o.id));
-  lines.push(...rotate(o.kind === 'event' ? EVENT_LINES : GROUP_LINES[GROUP[o.category]]!, o.id));
-  lines.push(`It fits the time you have: about ${c.stayMin} minutes there, ${c.travelMin} each way.`);
+  lines.push(...rotate(o.kind === 'event' ? EVENT_LINES : GROUP_LINES[GROUP[o.category]]!, o.id).map((l) => tr(l)));
+  lines.push(tr('It fits the time you have: about {stay} minutes there, {travel} each way.', { stay: c.stayMin, travel: c.travelMin }));
   // One reason. Never a list.
   // Two cards saying the same thing with different minutes in it are still saying the same thing.
   // (Not so for events: the time each one starts is the point.)
   const key = (l: string) => (o.kind === 'event' ? l : l.replace(/\d+/g, '#'));
   const line = lines.find((l) => !used.has(key(l))) ?? '';
   used.add(key(line));
-  return c.wildcard ? `The left turn. ${line}` : line;
+  return c.wildcard ? `${tr('The left turn.')} ${line}` : line;
 }
 
-const GATE_WORDS: Record<Gate, string> = {
-  dismissed: 'you passed on', disliked: "you didn't love", today: "aren't on that day", mood: "don't match what you asked for",
-  kids: "aren't for kids", price: "aren't cheap", inside: 'are outdoors', far: 'are too far for the time you have',
-  season: 'are out of season', closed: 'are closed then', short: "wouldn't leave you enough time",
-  missed: 'have already started', late: 'start after the time you have', dark: 'need daylight', weather: "don't suit the weather",
-  unconfirmed: "can't be confirmed",
+/** What ruled them out, for one place and for several: "is closed then", "are closed then". */
+const GATE_WORDS: Record<Gate, [one: string, many: string]> = {
+  dismissed: [N('you passed on'), N('you passed on')], disliked: [N("you didn't love"), N("you didn't love")],
+  today: [N("isn't on that day"), N("aren't on that day")], mood: [N("doesn't match what you asked for"), N("don't match what you asked for")],
+  kids: [N("isn't for kids"), N("aren't for kids")], price: [N("isn't cheap"), N("aren't cheap")], inside: [N('is outdoors'), N('are outdoors')],
+  far: [N('is too far for the time you have'), N('are too far for the time you have')], season: [N('is out of season'), N('are out of season')],
+  closed: [N('is closed then'), N('are closed then')], short: [N("wouldn't leave you enough time"), N("wouldn't leave you enough time")],
+  missed: [N('has already started'), N('have already started')], late: [N('starts after the time you have'), N('start after the time you have')],
+  dark: [N('needs daylight'), N('need daylight')], weather: [N("doesn't suit the weather"), N("don't suit the weather")],
+  unconfirmed: [N("can't be confirmed"), N("can't be confirmed")],
 };
 
 /** What a kind of place is called, in the plural, at the start of a sentence. */
 const KIND_WORDS: Record<Category, string> = {
-  park: 'Parks', trail: 'Trails', water: 'The beaches and boat rentals', garden: 'Gardens', view: 'Lookouts',
-  cafe: 'Cafes', bar: 'Bars', food: 'Places to eat', treat: 'Sweet shops',
-  museum: 'Museums', bookstore: 'Bookstores', library: 'Libraries', talk: 'Talks', oddity: 'Oddities',
-  music: 'Gigs', show: 'Shows', market: 'Markets', play: 'Places to play',
+  park: N('Parks'), trail: N('Trails'), water: N('The beaches and boat rentals'), garden: N('Gardens'), view: N('Lookouts'),
+  cafe: N('Cafes'), bar: N('Bars'), food: N('Places to eat'), treat: N('Sweet shops'),
+  museum: N('Museums'), bookstore: N('Bookstores'), library: N('Libraries'), talk: N('Talks'), oddity: N('Oddities'),
+  music: N('Gigs'), show: N('Shows'), market: N('Markets'), play: N('Places to play'),
 };
 
 /**
@@ -667,22 +680,18 @@ function missedFor(picks: Candidate[], rejected: Rejection[], req: Request, worl
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   };
   // Asked of the sky, not of the picks: a park that is also a sledding hill is still only a park without snow.
-  if (intent.snow && !conditions.known) return "I can't see the forecast just now, so I can't promise there's snow on the ground. Here's what else fits.";
-  if (intent.snow && conditions.snowIn < SLEDDING_SNOW_IN) return "There isn't enough snow on the ground for that, so here's what else fits.";
+  if (intent.snow && !conditions.known) return tr("I can't see the forecast just now, so I can't promise there's snow on the ground. Here's what else fits.");
+  if (intent.snow && conditions.snowIn < SLEDDING_SNOW_IN) return tr("There isn't enough snow on the ground for that, so here's what else fits.");
   const named = intent.kinds;
   const fits = (o: Option) => named.includes(o.category) || (o.kind === 'event' && named.some((k) => GROUP[k] === GROUP[o.category]));
   if (named.length === 0 || picks.some((p) => fits(p.option))) return null;
   const gate = why(new Set(world.options.filter((o) => named.includes(o.category)).map((o) => o.id)));
-  return gate ? `${KIND_WORDS[named[0]!]} ${GATE_WORDS[gate]}, so here's what else fits.` : null;
+  return gate ? tr("{kinds} {why}, so here's what else fits.", { kinds: tr(KIND_WORDS[named[0]!]), why: tr(GATE_WORDS[gate][1]) }) : null;
 }
-
-/** "are closed then" for one: "is closed then". */
-const singular = (words: string) =>
-  words.replace(/^(are|aren't|don't|have|start|need)\b/, (w) => ({ are: 'is', "aren't": "isn't", "don't": "doesn't", have: 'has', start: 'starts', need: 'needs' })[w]!);
 
 function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world: World): string | null {
   const { intent } = req;
-  const lost = intent.lost ? "I didn't follow that, so here's what's good regardless. " : '';
+  const lost = intent.lost ? `${tr("I didn't follow that, so here's what's good regardless.")} ` : '';
   if (picks.length >= 3) return lost || null;
   // Things that simply aren't what was asked for are not a reason; only count those when nothing else explains it.
   // Nor are the ordinary places a "what's on" request never meant.
@@ -695,7 +704,7 @@ function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world:
   const counts = new Map<Gate, number>();
   for (const r of counted) counts.set(r.gate, (counts.get(r.gate) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
-  const because = top.map(([g, n]) => `${n} ${n === 1 ? singular(GATE_WORDS[g]) : GATE_WORDS[g]}`).join(', and ');
+  const because = top.map(([g, n]) => `${n} ${tr(GATE_WORDS[g][n === 1 ? 0 : 1])}`).join(tr(', and '));
   if (picks.length === 0) {
     if (top[0]?.[0] === 'far') {
       // Say how far we were willing to look, and what the nearest miss was, so the fix is obvious.
@@ -705,22 +714,22 @@ function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world:
         .filter((o) => far.has(o.id))
         .map((o) => ({ o, min: travelMinutes(req.origin, o, req.mode) }))
         .sort((a, b) => a.min - b.min)[0];
-      const how = { walk: 'on foot', bike: 'by bike', drive: 'by car' }[req.mode];
-      const next = nearest ? ` The nearest is ${nearest.o.venue ?? nearest.o.name}, about ${nearest.min} minutes away.` : '';
-      const fix = req.mode === 'drive' ? 'Give it more time and it opens up.' : 'More time, or going by car, opens it up.';
-      return `${lost}Nothing close enough. With the time you have I only look within about ${reach} minutes ${how}, and nothing that fits is that near where you're starting.${next} ${fix}`;
+      const how = { walk: tr('on foot'), bike: tr('by bike'), drive: tr('by car') }[req.mode];
+      const next = nearest ? ` ${tr('The nearest is {name}, about {min} minutes away.', { name: nearest.o.venue ?? nearest.o.name, min: nearest.min })}` : '';
+      const fix = req.mode === 'drive' ? tr('Give it more time and it opens up.') : tr('More time, or going by car, opens it up.');
+      return `${lost}${tr("Nothing close enough. With the time you have I only look within about {reach} minutes {how}, and nothing that fits is that near where you're starting.", { reach, how })}${next} ${fix}`;
     }
     if (intent.today) {
-      const known = because ? `Of the events and markets I know about, ${because}.` : "I don't know of an event or a market then.";
+      const known = because ? tr('Of the events and markets I know about, {because}.', { because }) : tr("I don't know of an event or a market then.");
       return req.latest
-        ? `${lost}Nothing on for the rest of the day. ${known}`
-        : `${lost}Nothing on in the time you have. ${known} More time, or "any time today", would open things up.`;
+        ? `${lost}${tr('Nothing on for the rest of the day.')} ${known}`
+        : `${lost}${tr('Nothing on in the time you have.')} ${known} ${tr('More time, or "any time today", would open things up.')}`;
     }
-    const tip = top[0]?.[0] === 'mood' ? 'Try fewer words, or just ask for a surprise.' : 'A different start time would open things up.';
-    return `${lost}Nothing honest to suggest for that. Of the places I know, ${because || 'none fit'}. ${tip}`;
+    const tip = top[0]?.[0] === 'mood' ? tr('Try fewer words, or just ask for a surprise.') : tr('A different start time would open things up.');
+    return `${lost}${tr('Nothing honest to suggest for that. Of the places I know, {because}.', { because: because || tr('none fit') })} ${tip}`;
   }
-  const n = picks.length === 1 ? 'one thing' : 'two things';
-  return `${lost}Only ${n} really fit${picks.length === 1 ? 's' : ''} right now${because ? ` (${because})` : ''}. Better that than filler.`;
+  const v = { because: because ? ` (${because})` : '' };
+  return `${lost}${picks.length === 1 ? tr('Only one thing really fits right now{because}. Better that than filler.', v) : tr('Only two things really fit right now{because}. Better that than filler.', v)}`;
 }
 
 // ---------------------------------------------------------------- the one entry point
@@ -730,10 +739,10 @@ function alertFor(req: Request, world: World): string | null {
   const from = req.start;
   const to = (req.latest ?? req.start) + req.durationMin * MIN;
   const warn = warningFor(world.live, from, to);
-  if (warn) return `${alertLine(warn.alert, world.city.tz)} Nothing here needs you to be outdoors.`;
+  if (warn) return `${alertLine(warn.alert, world.city.tz)} ${tr('Nothing here needs you to be outdoors.')}`;
   const air = airFor(world.live, from, to);
-  if (air !== null && air >= AIR.bad) return `The air is bad just now (index ${Math.round(air)}). Nothing here needs you to be outdoors.`;
-  if (air !== null && air >= AIR.poor) return `The air is hazy just now (index ${Math.round(air)}), so I've leaned away from outdoor ideas.`;
+  if (air !== null && air >= AIR.bad) return `${tr('The air is bad just now (index {aqi}).', { aqi: Math.round(air) })} ${tr('Nothing here needs you to be outdoors.')}`;
+  if (air !== null && air >= AIR.poor) return tr("The air is hazy just now (index {aqi}), so I've leaned away from outdoor ideas.", { aqi: Math.round(air) });
   return null;
 }
 
@@ -743,7 +752,7 @@ export function match(req: Request, world: World): Result {
   // A tornado or a blizzard is not something to route around. Say so, and offer nothing.
   const danger = warningFor(world.live, req.start, req.start + Math.min(req.durationMin, 120) * MIN);
   if (danger?.level === 'shelter') {
-    return { picks: [], note: `${alertLine(danger.alert, world.city.tz)} Stay in. I'll have ideas when it lifts.`, alert: null, conditions, sun, debug: { ranked: [], rejected: [] } };
+    return { picks: [], note: `${alertLine(danger.alert, world.city.tz)} ${tr("Stay in. I'll have ideas when it lifts.")}`, empty: 'shelter', alert: null, conditions, sun, debug: { ranked: [], rejected: [] } };
   }
   const ranked: Candidate[] = [];
   const rejected: Rejection[] = [];
@@ -779,11 +788,12 @@ export function match(req: Request, world: World): Result {
     }
   }
   const borrowed = chosen.length - own;
-  const SAID = { indoors: 'Not outdoors, I know.', off: 'Not quite what you asked for.' };
+  const SAID = { indoors: tr('Not outdoors, I know.'), off: tr('Not quite what you asked for.') };
   const picks = chosen
     .map((c, i) => {
-      const why = i < own ? explain(c.stretch ? { ...c, wildcard: false } : c, req, world, used) : `Open, and about ${c.travelMin} minutes away. Beyond that, you'd be finding out for me.`;
-      return { ...c, reason: c.stretch ? `${SAID[c.stretch]} ${why}` : why };
+      const turn = i < own && c.wildcard && !c.stretch;
+      const why = i < own ? explain(c.stretch ? { ...c, wildcard: false } : c, req, world, used) : tr("Open, and about {min} minutes away. Beyond that, you'd be finding out for me.", { min: c.travelMin });
+      return { ...c, reason: c.stretch ? `${SAID[c.stretch]} ${why}` : why, ...(turn ? { turn } : {}) };
     })
     // What was asked for always comes first; a stretch follows it. (Stable, so the rest of the order holds.)
     .sort((a, b) => Number(Boolean(a.stretch)) - Number(Boolean(b.stretch)));
@@ -792,15 +802,18 @@ export function match(req: Request, world: World): Result {
   const missed = missedFor(picks, rejected, req, world, conditions);
   const note = borrowed
     ? own === 0
-      ? 'Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.'
-      : `Only ${own === 1 ? 'one' : 'two'} from my own list ${own === 1 ? 'fits' : 'fit'}, so the rest ${borrowed === 1 ? 'comes' : 'come'} from the map: open and nearby, but not vouched for.`
+      ? tr('Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.')
+      : own === 1
+        ? borrowed === 1 ? tr('Only one from my own list fits, so the rest comes from the map: open and nearby, but not vouched for.') : tr('Only one from my own list fits, so the rest come from the map: open and nearby, but not vouched for.')
+        : tr('Only two from my own list fit, so the rest comes from the map: open and nearby, but not vouched for.')
     : allStretch
       // Already said, and better, by what was missed.
-      ? missed ? null : `Nothing that is quite what you asked for fits right now, so ${picks.length === 1 ? 'this is' : 'these are'} the nearest I have. Each says where it departs.`
+      ? missed ? null : picks.length === 1 ? tr('Nothing that is quite what you asked for fits right now, so this is the nearest I have. Each says where it departs.') : tr('Nothing that is quite what you asked for fits right now, so these are the nearest I have. Each says where it departs.')
       : noteFor(picks, rejected, req, world);
   return {
     picks: picks.map(strip),
     note: [missed, note].filter(Boolean).join(' ') || null,
+    ...(picks.length ? {} : { empty: emptyFor(rejected, req, world) }),
     alert: alertFor(req, world),
     conditions,
     sun,
@@ -808,17 +821,38 @@ export function match(req: Request, world: World): Result {
   };
 }
 
+/** With nothing to offer, the gist of why: the heading over the empty page says it. */
+function emptyFor(rejected: Rejection[], req: Request, world: World): Result['empty'] {
+  const note = noteGate(rejected, req, world);
+  return note === 'far' ? 'far' : req.intent.today ? 'day' : 'none';
+}
+
+/** The commonest reason that day's places were ruled out, as noteFor counts them. */
+function noteGate(rejected: Rejection[], req: Request, world: World): Gate | undefined {
+  const dayEnd = endOfDay(Math.max(req.latest ?? 0, req.start + req.durationMin * MIN), world.city.tz);
+  const thatDay = new Set(world.options.filter((o) => !o.when || o.when.start < dayEnd).map((o) => o.id));
+  const onDay = rejected.filter((r) => thatDay.has(r.id));
+  const relevant = onDay.filter((r) => r.gate !== 'dismissed' && r.gate !== 'mood' && r.gate !== 'today');
+  const counted = relevant.length ? relevant : onDay.filter((r) => r.gate !== 'dismissed' && r.gate !== 'today');
+  const counts = new Map<Gate, number>();
+  for (const r of counted) counts.set(r.gate, (counts.get(r.gate) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /** "Open until 9 pm" — hedged with "usually" whenever the hours aren't verified. */
 export function statusLine(pick: Pick, now: number, tz: string): string {
   const { option: opt } = pick;
-  const usually = opt.hoursTrust === 'solid' ? '' : 'usually ';
-  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (opt.when && !opt.dropIn) return `Starts at ${fmtTime(pick.begin, tz)}`;
+  const solid = opt.hoursTrust === 'solid';
+  if (opt.when && !opt.dropIn) return tr('Starts {at}', { at: fmtAt(pick.begin, tz) });
   const future = pick.begin - now > 30 * MIN;
-  const closes = (pick.until - pick.begin) / MIN > 20 * 60 ? 'all day' : `until ${fmtTime(pick.until, tz)}`;
-  if (pick.waits) return cap(`${usually}opens at ${fmtTime(pick.begin, tz)}, ${closes}`);
-  const soon = pick.until - pick.begin < 60 * MIN ? ` (${Math.round((pick.until - pick.begin) / MIN)} min after you arrive)` : '';
-  return cap(`${usually}open ${future ? `at ${fmtTime(pick.begin, tz)}, ` : ''}${closes}${soon}`);
+  const v = {
+    at: fmtAt(pick.begin, tz),
+    closes: (pick.until - pick.begin) / MIN > 20 * 60 ? tr('all day') : fmtUntil(pick.until, tz),
+    soon: pick.until - pick.begin < 60 * MIN ? ` ${tr('({min} min after you arrive)', { min: Math.round((pick.until - pick.begin) / MIN) })}` : '',
+  };
+  if (pick.waits) return solid ? tr('Opens {at}, {closes}', v) : tr('Usually opens {at}, {closes}', v);
+  if (future) return solid ? tr('Open {at}, {closes}{soon}', v) : tr('Usually open {at}, {closes}{soon}', v);
+  return solid ? tr('Open {closes}{soon}', v) : tr('Usually open {closes}{soon}', v);
 }
 
 // ---------------------------------------------------------------- small deterministic helpers

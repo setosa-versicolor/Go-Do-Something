@@ -2,7 +2,7 @@
 // smoke that lean with the real wind, shadows under
 // whatever is flying, a freight train on the causeway, market tents on the
 // square, a full stadium, lights for the holidays, and now and then the
-// northern lights. Each is switched by the day's real conditions, passed in
+// northern lights, or a meteor on a shower's night. Each is switched by the day's real conditions, passed in
 // through SkyInput. Nothing here draws a person: crowds are dots.
 //
 // Built once by the diorama, which hands over what it already knows (where
@@ -32,6 +32,8 @@ export interface LifeContext {
   fliers: THREE.Object3D[];
   /** The stadium's footprint, as the diorama scaled it: miles east-west and north-south before its turn. */
   stadiumFoot: readonly [number, number];
+  /** The layer drawn after the lens blur, sharp and on top: for anything too thin to survive the blur. */
+  sharpLayer: number;
 }
 
 export interface LifeFrame {
@@ -65,7 +67,7 @@ export function addLife(ctx: LifeContext): Life {
   let sky: SkyInput | null = null;
   const toward = (now: number, goal: number, k: number) => now + (goal - now) * k;
   // Eased switches, so nothing pops in.
-  const on = { smoke: 0, market: 0, game: 0, arena: 0, holiday: 0, aurora: 0, shelf: 0 };
+  const on = { smoke: 0, market: 0, game: 0, arena: 0, holiday: 0, aurora: 0, meteors: 0, shelf: 0 };
   const turn = shape.gridTurn;
   const spin = (x: number, z: number, a: number): [number, number] => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 
@@ -317,6 +319,37 @@ export function addLife(ctx: LifeContext): Life {
   aurora.visible = false;
   scene.add(aurora);
 
+  // ---------------------------------------------------------------- meteors, on a shower's peak night
+
+  // A few streaks, each a thin quad that faces whoever is looking, brightest at its head, fading in and out
+  // along a short path down the sky. Every so often one, never a hailstorm: that's how a good shower looks.
+  const streakMat = () => new THREE.ShaderMaterial({
+    uniforms: { fade: { value: 0 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float fade; varying vec2 vUv;
+      void main(){
+        float tail = pow(vUv.x, 2.2);
+        float core = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
+        gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * tail * core * fade, 1.0);
+      }`,
+  });
+  const streaks = Array.from({ length: 3 }, () => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), streakMat());
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    // A streak is a few pixels wide: the tilt-shift blur over the sky would wipe it out, so it's drawn after.
+    mesh.layers.set(ctx.sharpLayer);
+    scene.add(mesh);
+    return { mesh, life: 0, span: 1, wait: 1 + rand() * 4, from: new THREE.Vector3(), to: new THREE.Vector3(), step: new THREE.Vector3(), turn: 0 };
+  });
+  const right = new THREE.Vector3();
+  const upward = new THREE.Vector3();
+  /** Whether the line of sight to a point in the sky stays off the ground until the fog has swallowed it. */
+  const skyBehind = (point: THREE.Vector3, eye: THREE.Vector3) => {
+    const dy = (point.y - eye.y) / point.distanceTo(eye);
+    return dy >= 0 || eye.y / -dy > 40;
+  };
+
   // ---------------------------------------------------------------- a shelf cloud, ahead of a storm warning
 
   const shelf = new THREE.Group();
@@ -372,6 +405,7 @@ export function addLife(ctx: LifeContext): Life {
       on.arena = toward(on.arena, sky?.busy?.includes(arena?.name ?? '') ? 1 : 0, k);
       on.holiday = toward(on.holiday, sky?.holiday ? 1 : 0, k);
       on.aurora = toward(on.aurora, sky?.aurora ? 1 : 0, k);
+      on.meteors = toward(on.meteors, sky?.meteors ? 1 : 0, k);
       on.shelf = toward(on.shelf, sky?.shelf ? 1 : 0, k);
 
       // The flag swings to the wind, ripples harder the more it blows, and hangs when it doesn't.
@@ -474,6 +508,43 @@ export function addLife(ctx: LifeContext): Life {
       aurora.visible = auroraUniforms.power.value > 0.01;
       auroraUniforms.time.value = calm ? 0 : clock;
       aurora.position.set(camera.position.x, 14, camera.position.z);
+
+      // Meteors: only after dark, only when the sky is open, and never for anyone who asked for stillness.
+      const showers = on.meteors * night * (1 - wetNow);
+      camera.matrixWorld.extractBasis(right, upward, new THREE.Vector3());
+      for (const s of streaks) {
+        const mat = s.mesh.material as THREE.ShaderMaterial;
+        if (calm || showers < 0.05) {
+          s.mesh.visible = false;
+          continue;
+        }
+        if (s.life <= 0) {
+          s.wait -= dt;
+          s.mesh.visible = false;
+          if (s.wait > 0) continue;
+          // Somewhere in the upper part of the view, where the sky is, heading down and to one side.
+          const dir = new THREE.Vector3((rand() - 0.5) * 1.5, 0.45 + rand() * 0.45, 0.5).unproject(camera).sub(camera.position).normalize();
+          s.from.copy(camera.position).addScaledVector(dir, 60);
+          // Falling, to one side or the other: an angle below the horizontal, between 25° and 155° down.
+          s.turn = -Math.PI * (0.14 + rand() * 0.72);
+          s.step.copy(right).multiplyScalar(Math.cos(s.turn)).addScaledVector(upward, Math.sin(s.turn));
+          // Drawn on top of everything, so only where nothing near is behind it, from head to tail: past the
+          // fog the ground is the colour of the sky, nearer it would show through. Looking straight down at
+          // the town there's no sky in view, and no shower to see.
+          s.wait = 2.5 + rand() * 6;
+          const end = s.to.copy(s.from).addScaledVector(s.step, 9);
+          if (!skyBehind(s.from, camera.position) || !skyBehind(end, camera.position)) continue;
+          s.life = s.span = 0.55 + rand() * 0.35;
+        }
+        s.life -= dt;
+        const p = 1 - Math.max(0, s.life) / s.span;
+        s.mesh.visible = true;
+        s.mesh.position.copy(s.from).addScaledVector(s.step, p * 9);
+        s.mesh.lookAt(camera.position);
+        s.mesh.rotateZ(s.turn);
+        s.mesh.scale.set(4 + p * 3, 0.26, 1);
+        mat.uniforms.fade!.value = Math.sin(Math.PI * p) * showers;
+      }
 
       // The shelf cloud hangs in the west and creeps.
       shelfMat.opacity = on.shelf * 0.94;

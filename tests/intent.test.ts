@@ -124,4 +124,65 @@ describe('asking to be outside', () => {
   it('cancels out when both are asked for at once', () => {
     expect(parseIntent('inside or outside')).toMatchObject({ inside: false, outside: false });
   });
+
+  describe('in Spanish', () => {
+    const es = (s: string) => parseIntent(s, 'es');
+
+    it('reads the example under the box', () => {
+      const i = es('tarde lluviosa, dos horas, barato');
+      expect(i).toMatchObject({ moods: { cozy: 1 }, inside: true, cheap: true, durationMin: 120, start: { at: 13 * 60 } });
+    });
+
+    it('tells tomorrow from the morning', () => {
+      expect(es('mañana').start).toEqual({ dayOffset: 1 });
+      expect(es('mañana por la mañana').start).toEqual({ dayOffset: 1, at: 9 * 60 });
+      expect(es('esta mañana').start).toEqual({ dayOffset: 0, at: 9 * 60 });
+      expect(es('pasado mañana').start).toEqual({ dayOffset: 2 });
+      expect(es('el sábado por la tarde').start).toEqual({ weekday: 6, at: 13 * 60 });
+      expect(es('esta noche').start).toEqual({ dayOffset: 0, at: 18 * 60 });
+      expect(es('al atardecer').start).toMatchObject({ sun: 'sunset' });
+    });
+
+    it('reads "más tarde" as later today, not the afternoon', () => {
+      const i = es('más tarde');
+      expect(i.anytime).toBe(true);
+      expect(i.start).toBeUndefined();
+    });
+
+    it('hears with or without accents, and says what it heard as it was typed', () => {
+      expect(es('musica en vivo').kinds).toEqual(['music', 'show']);
+      expect(es('Música en vivo').heard).toContain('música');
+      expect(es('niños').withKids).toBe(true);
+    });
+
+    it('reads durations', () => {
+      expect(es('media hora').durationMin).toBe(30);
+      expect(es('una hora y media').durationMin).toBe(90);
+      expect(es('90 minutos').durationMin).toBe(90);
+      expect(es('toda la tarde').durationMin).toBe(240);
+      expect(es('un par de horas').durationMin).toBe(120);
+    });
+
+    it('does not read Spanish words as English ones', () => {
+      expect(es('son las cinco').withKids).toBe(false); // "son" is "they are"
+      expect(es('solo una cerveza').moods).toEqual({ drink: 1 }); // "solo" is "only"
+      expect(parseIntent('my son', 'en').withKids).toBe(true);
+    });
+
+    it('still reads the canned English words of the tiles and the time choices', () => {
+      expect(es('food').kinds).toContain('food');
+      expect(es('tomorrow morning').start).toEqual({ dayOffset: 1, at: 9 * 60 });
+      expect(es('surprise me').surprise).toBe(true);
+    });
+
+    it('knows a free afternoon is about time, and "gratis" is about money', () => {
+      expect(es('tengo una tarde libre').cheap).toBe(false);
+      expect(es('algo gratis').cheap).toBe(true);
+    });
+
+    it('is never silent', () => {
+      expect(es('xyzzy').lost).toBe(true);
+      expect(es('sorpréndeme')).toMatchObject({ surprise: true, lost: false });
+    });
+  });
 });

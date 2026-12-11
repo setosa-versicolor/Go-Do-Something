@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export type Mode = 'walk' | 'bike' | 'drive';
 
 export interface LatLng {
@@ -26,7 +27,8 @@ export function travelMinutes(from: LatLng, to: LatLng, mode: Mode): number {
 }
 
 export function travelLabel(minutes: number, mode: Mode): string {
-  return `about ${minutes} min ${mode === 'walk' ? 'on foot' : mode === 'bike' ? 'by bike' : 'by car'}`;
+  const v = { min: minutes };
+  return mode === 'walk' ? t('about {min} min on foot', v) : mode === 'bike' ? t('about {min} min by bike', v) : t('about {min} min by car', v);
 }
 
 export function directionsUrl(name: string, cityLabel: string, mode: Mode, origin?: LatLng): string {
