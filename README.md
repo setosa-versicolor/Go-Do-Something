@@ -141,7 +141,7 @@ Past versions were wrong quietly. The rules now:
 
 ### Known gaps
 
-- The ~60 places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review).
+- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10, 2026, 45 of the 98 unchecked places were checked against their own websites. Of the 53 still due (`npm run review-queue`), most have sites that don't put their hours in the page (they load them with script, or only show today's), a few turn away automated readers (Olbrich, A Room of One's Own, Madison Boats), and the campus spots (the Terrace, the Rathskeller, the Sett) change hours by semester and close over winter break, which `reviews.json` can't say yet.
 - Coordinates are approximate (good to a few blocks). They're only used for travel estimates; directions search by name.
 - Travel times are straight-line estimates with a detour factor, not routing.
 - The target is 200+ places. Add them slowly.

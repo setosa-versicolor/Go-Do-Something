@@ -30,7 +30,13 @@
   "chazen": {
     "checked": "2026-12-10",
     "source": "https://chazen.wisc.edu/visit/",
-    "note": "Gallery hours. Closed on campus holidays, and for the winter from Dec 24, 2026 to Jan 10, 2027."
+    "hours": [
+      {
+        "season": "01-11..12-23",
+        "hours": "mo-fr 10:00-19:00; sa,su 11:00-17:00"
+      }
+    ],
+    "note": "Gallery hours. The museum closes every winter, this time Dec 24, 2026 to Jan 10, 2027, hence the season. Also closed on campus holidays."
   },
   "babcock": {
     "checked": "2026-12-10",
@@ -244,5 +250,21 @@
     "source": "https://www.mononaterrace.com/",
     "hours": "su-th 08:00-22:00; fr,sa 08:00-24:00",
     "note": "Rooftop hours. Closed in bad weather."
+  },
+  "farmers-market": {
+    "checked": "2026-12-10",
+    "source": "https://dcfm.org/markets/saturday-on-the-square",
+    "hours": [
+      {
+        "season": "04-10..11-13",
+        "hours": "sa 06:15-13:45"
+      }
+    ],
+    "note": "The 2027 dates. On July 10, 2027 the market is at Breese Stevens Field, and on Sept 4 it closes at 1."
+  },
+  "pheasant-branch": {
+    "checked": "2026-12-10",
+    "source": "https://pheasantbranch.org/the-conservancy/",
+    "hours": "daily 07:00-22:00"
   }
 }
