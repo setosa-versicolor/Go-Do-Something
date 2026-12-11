@@ -659,6 +659,9 @@ export function App() {
         </svg>
         {stage === 'mood' && keyShow === 'ribbon' && key.length > 0 && <Ribbon events={key} chosen={onToday} now={Date.now()} onChoose={choose} />}
         {intro && <Intro ready={shown} onDone={endIntro} />}
+        {intro && offerEs && (
+          <a class="intro-lang" lang="es" href={`${root()}es/`} hreflang="es" onClick={() => saveLangChoice('es')}>Ver en español</a>
+        )}
       </header>
 
       {stage === 'mood' && (

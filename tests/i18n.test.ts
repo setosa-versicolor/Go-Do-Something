@@ -34,6 +34,7 @@ describe('the languages', () => {
     try {
       expect(t('Coming up')).toBe('Lo que viene');
       expect(t(N('{count} for {day}.'), { count: t('Three'), day: t('today') })).toBe('Tres para hoy.');
+      expect(t(N('{count} for {day}.'), { count: 'Tres', day: '4 p.m.' })).toBe('Tres para 4 p.m.');
       expect(root()).toBe('../');
       expect(root(1)).toBe('../../');
     } finally {

@@ -430,6 +430,8 @@ footer .langs a { font-weight: 600; }
 .intro-dots { display: flex; gap: 0.4rem; }
 .intro-dots i { width: 1.1rem; height: 2px; border-radius: 2px; background: rgb(255 255 255 / 0.28); transition: background 0.6s; }
 .intro-dots i.on { background: rgb(255 255 255 / 0.85); }
+/* On the English page for a Spanish browser, the way to Spanish shows from the first line of the intro. */
+.intro-lang { position: absolute; z-index: 6; top: calc(0.9rem + env(safe-area-inset-top)); right: 1rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.5); border-radius: 999px; background: rgb(0 0 0 / 0.25); color: #fff; font-size: 0.85rem; font-weight: 600; text-decoration: none; backdrop-filter: blur(4px); }
 .intro-skip { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.62; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
 .intro.leaving { opacity: 0; transition: opacity 0.7s; }
 

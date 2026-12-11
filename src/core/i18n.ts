@@ -42,7 +42,13 @@ export const langInfo = (l: Lang = lang): LangInfo => LANGS.find((x) => x.code =
 /** The phrase in the page's language, with `{name}` filled in from `vars`. A phrase not yet translated stays English. */
 export function t(en: string, vars?: Record<string, string | number>): string {
   const said = DICTS[lang]?.[en] ?? en;
-  return vars ? said.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all)) : said;
+  if (!vars) return said;
+  // A blank filled with something ending in a dot ("4:22 p.m.") before the sentence's own dot keeps just one.
+  return said.replace(/\{(\w+)\}(\.?)/g, (all, k: string, dot: string) => {
+    if (!(k in vars)) return all;
+    const v = String(vars[k]);
+    return v + (dot && v.endsWith('.') ? '' : dot);
+  });
 }
 
 /** Marks a phrase kept for later, so it's found and translated; says it unchanged. Translate it with `t` when it's used. */

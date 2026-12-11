@@ -23,7 +23,7 @@ export const plain = (text: string): string =>
   }).join('');
 
 export const LEXICON_ES: Entry[] = [
-  { re: /\b(pensar|despejar(me)? la mente|despejarme|calma|silencio|a solas|paz|reflexionar|leer|lectura|escribir|triste|estresad[oa]|agobiad[oa]|abrumad[oa]|inquiet[oa])\b/, moods: { think: 1 } },
+  { re: /\b(pensar|despejar(me)? la mente|despejarme|calma|tranquil[oa]|silencio|a solas|paz|reflexionar|leer|lectura|escribir|triste|estresad[oa]|agobiad[oa]|abrumad[oa]|inquiet[oa])\b/, moods: { think: 1 } },
   { re: /\b(cita|romantic[oa]|aniversario|novi[oa]|esposa|esposo|pareja|mi amor|impresionar)\b/, moods: { date: 1 } },
   { re: /\b(nin[oa]s?|hij[oa]s?|familia|chiquit[oa]s|chiquillos|peques?|bebes?|adolescentes|sobrin[oa]s?|niet[oa]s?)\b/, moods: { kids: 1 }, flag: 'withKids' },
   { re: /\b(de visita|visitas?|visitantes?|de fuera|turistas?|invitad[oa]s|mis (papas|padres|suegros)|primera vez|ensenarles|mostrarles)\b/, moods: { showoff: 1 } },
@@ -47,7 +47,7 @@ export const LEXICON_ES: Entry[] = [
   { re: /\b(musica|conciertos?|bandas?|jazz|shows?|espectaculos?|comedia|teatro|peliculas?|cine|escenario|microfono abierto)\b/, moods: { lively: 1 }, kinds: ['music', 'show'] },
   { re: /\b(jugar|juegos?|arcade|maquinitas|pinball|boliche|mini ?golf|escalar|escalada|billar|dardos|juegos de mesa)\b/, moods: { lively: 0.6, move: 0.5 }, kinds: ['play'] },
   { re: /\b(rar[oa]|extran[oa]|diferente|inusual|escondid[oa]|secret[oa]|nunca he ido|algo nuevo|aburrid[oa])\b/, moods: { odd: 1 } },
-  { re: /\b(relajarme|relajarnos|relajar(se)?|relax|tranquil[oa]|descansar|chill|estudiar|tarea|laptop|trabajar)\b/, moods: { think: 0.7, cozy: 0.6 } },
+  { re: /\b(relajarme|relajarnos|relajar(se)?|relax|descansar|chill|estudiar|tarea|laptop|trabajar)\b/, moods: { think: 0.7, cozy: 0.6 } },
   { re: /\b(arquitectura|monumentos?|frank lloyd wright)\b/, moods: { learn: 1, showoff: 0.6 } },
   // "una tarde libre" is about time, not money: "libre" is never "free of charge" here.
   { re: /\b(barat[oa]s?|gratis|gratuit[oa]|sin dinero|sin lana|poco dinero|economic[oa]|presupuesto)\b/, flag: 'cheap' },
