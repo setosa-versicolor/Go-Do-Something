@@ -3,6 +3,8 @@
 // and inspectable: `heard` lists exactly which phrases were understood.
 
 import type { Category, Mood } from './types';
+import { getLang, type Lang } from './i18n';
+import { ANYTIME_ES, durationEs, FALSE_FRIENDS, LEXICON_ES, plain, startEs } from './intent-es';
 import { fromLocal, localDatePlus, toLocal } from './time';
 
 export interface StartHint {
@@ -139,26 +141,41 @@ function parseStart(text: string, heard: string[]): StartHint | undefined {
   return hint.dayOffset !== undefined || hint.weekday !== undefined || hint.at !== undefined || hint.sun ? hint : undefined;
 }
 
-export function parseIntent(raw: string): Intent {
-  const text = raw.toLowerCase().replace(/[’]/g, "'").trim();
+/**
+ * On a Spanish page, Spanish words are read as well as English ones: the tiles and the time choices are canned
+ * English words, and people mix the two.
+ */
+export function parseIntent(raw: string, lang: Lang = getLang()): Intent {
+  const typed = raw.toLowerCase().normalize('NFC').replace(/[’]/g, "'").trim();
+  const es = lang === 'es';
+  // On a Spanish page, "son" and "solo" are Spanish words, not a son and being alone.
+  const text = es ? typed.replace(FALSE_FRIENDS, (w) => ' '.repeat(w.length)) : typed;
+  const flat = plain(typed);
+  // What was heard, as it was typed (with its accents), from a match in the text without them.
+  const said = (from: number, to: number) => typed.slice(from, to);
   const intent: Intent = { moods: {}, kinds: [], withKids: false, cheap: false, inside: false, outside: false, surprise: false, today: false, snow: false, anytime: false, heard: [], lost: false };
-  for (const e of LEXICON) {
-    const m = e.re.exec(text);
-    if (!m) continue;
-    intent.heard.push(m[0]);
-    if (e.flag) intent[e.flag] = true;
-    for (const k of e.kinds ?? []) if (!intent.kinds.includes(k)) intent.kinds.push(k);
-    for (const [mood, w] of Object.entries(e.moods ?? {}) as [Mood, number][]) {
-      intent.moods[mood] = Math.max(intent.moods[mood] ?? 0, w);
+  const read = (lexicon: Entry[], words: string, heard: (m: RegExpExecArray) => string) => {
+    for (const e of lexicon) {
+      const m = e.re.exec(words);
+      if (!m) continue;
+      intent.heard.push(heard(m));
+      if (e.flag) intent[e.flag] = true;
+      for (const k of e.kinds ?? []) if (!intent.kinds.includes(k)) intent.kinds.push(k);
+      for (const [mood, w] of Object.entries(e.moods ?? {}) as [Mood, number][]) {
+        intent.moods[mood] = Math.max(intent.moods[mood] ?? 0, w);
+      }
     }
-  }
-  const anytime = /\b(any ?time( today)?|later today|sometime today|whenever today|rest of the day)\b/.exec(text);
+  };
+  read(LEXICON, text, (m) => m[0]);
+  if (es) read(LEXICON_ES, flat, (m) => said(m.index, m.index + m[0].length));
+  const anytime = /\b(any ?time( today)?|later today|sometime today|whenever today|rest of the day)\b/.exec(text) ?? (es ? ANYTIME_ES.exec(flat) : null);
   if (anytime) {
     intent.anytime = true;
-    intent.heard.push(anytime[0]);
+    intent.heard.push(said(anytime.index, anytime.index + anytime[0].length));
   }
-  intent.durationMin = parseDuration(text, intent.heard);
-  intent.start = parseStart(text, intent.heard);
+  const hear = (from: number, to: number) => intent.heard.push(said(from, to));
+  intent.durationMin = parseDuration(text, intent.heard) ?? (es ? durationEs(flat, hear) : undefined);
+  intent.start = (es ? startEs(flat, hear) : undefined) ?? parseStart(text, intent.heard);
   // "Surprise me" wins over any accidental mood words.
   if (intent.surprise) {
     intent.moods = {};
