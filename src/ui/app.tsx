@@ -194,6 +194,7 @@ export function App() {
   const [toast, setToast] = useState('');
   const [active, setActive] = useState<number | null>(null); // the card the model is looking at
   const [theme, setTheme] = useState<Theme>(loadTheme);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [, setWeatherTick] = useState(0);
   const [shared, setShared] = useState<string | null>(() => /^#\/p\/(.+)$/.exec(location.hash)?.[1] ?? null);
   /** A browser set to Spanish, on the English page, is offered the Spanish one once, until they choose. */
@@ -838,18 +839,23 @@ export function App() {
       <footer>
         <div class="row">
           <button class="link" onClick={() => setSheet(true)}>{tr('Saved ({n}/{max}) · Been ({been})', { n: memory.saved.length, max: MAX_SAVED, been: memory.went.size })}</button>
-          <button class="link" onClick={() => { const next: Theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; setTheme(next); saveTheme(next); }}>{tr('Theme: {theme}', { theme: tr(THEME_SAID[theme]) })}</button>
+          <span class="langs">
+            {LANGS.filter((l) => l.code !== getLang()).map((l) => <a href={`${root()}${l.path}${location.hash}`} lang={l.code} hreflang={l.code} onClick={() => saveLangChoice(l.code)}>{l.name}</a>)}
+          </span>
         </div>
-        <fieldset class="keyshow">
-          <legend>{tr('Key events in {city}', { city: city.name })}</legend>
-          {KEY_SHOWS.map(([v, label]) => (
-            <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{tr(label)}</label>
-          ))}
-        </fieldset>
-        <p><a href={getLang() === 'es' ? GUIDE_ES : GUIDE}>{tr('All the things to do in {city}, by kind', { city: city.name })}</a>{tr(', and what’s on today. In the sky:')} {SKY.map((x, i) => <>{i ? ', ' : ''}<a href={getLang() === 'es' ? x.es : x.path}>{tr(x.name)}</a></>)}.</p>
-        <p class="langs">
-          {LANGS.filter((l) => l.code !== getLang()).map((l) => <a href={`${root()}${l.path}${location.hash}`} lang={l.code} hreflang={l.code} onClick={() => saveLangChoice(l.code)}>{l.name}</a>)}
-        </p>
+        <button class="link settings-toggle" aria-expanded={settingsOpen} aria-controls="settings" onClick={() => setSettingsOpen(!settingsOpen)}>{tr('Settings')}</button>
+        {settingsOpen && (
+          <div id="settings" class="settings">
+            <button class="link" onClick={() => { const next: Theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; setTheme(next); saveTheme(next); }}>{tr('Theme: {theme}', { theme: tr(THEME_SAID[theme]) })}</button>
+            <fieldset class="keyshow">
+              <legend>{tr('Key events in {city}', { city: city.name })}</legend>
+              {KEY_SHOWS.map(([v, label]) => (
+                <label><input type="radio" name="keyshow" value={v} checked={keyShow === v} onChange={() => { setKeyShow(v); saveKeyShow(v); setOnToday(null); }} />{tr(label)}</label>
+              ))}
+            </fieldset>
+            <p><a href={getLang() === 'es' ? GUIDE_ES : GUIDE}>{tr('All the things to do in {city}, by kind', { city: city.name })}</a>{tr(', and what’s on today. In the sky:')} {SKY.map((x, i) => <>{i ? ', ' : ''}<a href={getLang() === 'es' ? x.es : x.path}>{tr(x.name)}</a></>)}.</p>
+          </div>
+        )}
         <section class="thanks" aria-labelledby="thanks">
           <h2 id="thanks">{tr('With thanks')}</h2>
           <p>{thanks().map((x) => (typeof x === 'string' ? x : <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a>))}</p>

@@ -775,6 +775,7 @@ export const es: Record<string, string> = {
   'Start over': 'Empezar de nuevo',
   'Saved ({n}/{max}) · Been ({been})': 'Guardados ({n}/{max}) · Visitados ({been})',
   'Theme: {theme}': 'Tema: {theme}',
+  'Settings': 'Ajustes',
   'Key events in {city}': 'Eventos destacados en {city}',
   'All the things to do in {city}, by kind': 'Todas las cosas que hacer en {city}, por tipo',
   ', and what’s on today. In the sky:': ', y lo que hay hoy. En el cielo:',
