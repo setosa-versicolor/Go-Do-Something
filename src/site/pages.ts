@@ -243,10 +243,10 @@ ${list.length ? `<h2>${esc(tr('On {day}', { day: dayName(now, tz) }))}</h2>\n${e
 
 /** The words of the app's page (index.html) that a person or a search engine reads before the script runs. */
 const SHELL = [
-  N('Use a guided interactive experience of today’s live events and the best spots in Madison so you can decide what to do. There’s a lot of great options so go do something.'),
+  N('Today’s live events and the best spots in Madison on an interactive map, with a guide to help you pick. Lots of great options, so go do something.'),
   N('A model of Madison between Lake Mendota and Lake Monona, with the Capitol in the middle.'),
   N('Things to do in Madison, WI right now: three good ideas for the hour, the weather and who’s coming, and what’s on today.'),
-  N('Do Something Madison • See Things to Do in Madison, WI on an Interactive Map'),
+  N('Things to Do in Madison, WI Today on an Interactive Map'),
   N('Drawing the lakes…'),
   N('Looking at the sky…'),
   N('Seeing what’s open…'),
