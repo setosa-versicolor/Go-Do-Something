@@ -843,7 +843,10 @@ export function App() {
             {LANGS.filter((l) => l.code !== getLang()).map((l) => <a href={`${root()}${l.path}${location.hash}`} lang={l.code} hreflang={l.code} onClick={() => saveLangChoice(l.code)}>{l.name}</a>)}
           </span>
         </div>
-        <button class="link settings-toggle" aria-expanded={settingsOpen} aria-controls="settings" onClick={() => setSettingsOpen(!settingsOpen)}>{tr('Settings')}</button>
+        <button class="link settings-toggle" aria-expanded={settingsOpen} aria-controls="settings" onClick={() => setSettingsOpen(!settingsOpen)}>
+          <svg class="gear" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M16.55 7.53 19.02 8.17 19.02 11.83 16.55 12.47 16.38 12.89 17.67 15.08 15.08 17.67 12.89 16.38 12.47 16.55 11.83 19.02 8.17 19.02 7.53 16.55 7.11 16.38 4.92 17.67 2.33 15.08 3.62 12.89 3.45 12.47 0.98 11.83 0.98 8.17 3.45 7.53 3.62 7.11 2.33 4.92 4.92 2.33 7.11 3.62 7.53 3.45 8.17 0.98 11.83 0.98 12.47 3.45 12.89 3.62 15.08 2.33 17.67 4.92 16.38 7.11ZM12.8 10a2.8 2.8 0 1 0-5.6 0 2.8 2.8 0 1 0 5.6 0Z" /></svg>
+          {tr('Settings')}
+        </button>
         {settingsOpen && (
           <div id="settings" class="settings">
             <button class="link" onClick={() => { const next: Theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; setTheme(next); saveTheme(next); }}>{tr('Theme: {theme}', { theme: tr(THEME_SAID[theme]) })}</button>

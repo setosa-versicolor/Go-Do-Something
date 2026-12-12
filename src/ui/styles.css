@@ -245,7 +245,10 @@ footer p { margin: 0.8rem 0 0; }
 footer p a { color: var(--accent); }
 footer .langs { align-self: center; }
 footer .langs a { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
-.settings-toggle { margin-top: 0.9rem; }
+.settings-toggle { margin-top: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+.gear { width: 1.05rem; height: 1.05rem; fill: currentColor; transition: transform 0.25s ease; }
+.settings-toggle[aria-expanded='true'] .gear { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .gear { transition: none; } }
 .settings { margin-top: 0.4rem; }
 .settings > .link { margin-top: 0.4rem; }
 .lang-offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin: 0 0 1.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.92rem; }
