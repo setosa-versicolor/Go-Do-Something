@@ -140,13 +140,13 @@ export const VENUES: Venue[] = [
   { match: 'cherokee marsh', lat: 43.1668, lng: -89.3643, hood: 'North Side', placeId: 'cherokee-marsh', outdoor: true },
 
   // Just outside the city, still within reach.
-  { match: 'louisianne', lat: 43.0954, lng: -89.5104, hood: 'Middleton', usual: 'music', bar: true },
+  { match: 'louisianne', lat: 43.0954, lng: -89.5104, hood: 'Middleton', usual: 'music', dinner: true },
   { match: 'hidden cave cidery', lat: 43.1037, lng: -89.537, hood: 'Middleton', bar: true },
   { match: 'the kickback', lat: 43.0972, lng: -89.5043, hood: 'Middleton' },
-  { match: 'zafferano', lat: 43.0171, lng: -89.4242, hood: 'Fitchburg', usual: 'music' },
+  { match: 'zafferano', lat: 43.0171, lng: -89.4242, hood: 'Fitchburg', usual: 'music', dinner: true },
   { match: 'yahara bay distillers', lat: 43.0108, lng: -89.4786, hood: 'Fitchburg', usual: 'show', bar: true },
   { match: 'ten pin alley', lat: 43.008, lng: -89.4814, hood: 'Fitchburg', usual: 'music', bar: true },
-  { match: "quivey's grove", lat: 43.0091, lng: -89.4809, hood: 'Fitchburg', usual: 'music' },
+  { match: "quivey's grove", lat: 43.0091, lng: -89.4809, hood: 'Fitchburg', usual: 'music', dinner: true },
   { match: "paddy mac's", lat: 42.9887, lng: -89.5466, hood: 'Verona', usual: 'music', bar: true },
   { match: 'art house 360', lat: 42.9893, lng: -89.538, hood: 'Verona', usual: 'show' },
 
@@ -213,7 +213,7 @@ export const VENUES: Venue[] = [
   { match: 'the loft at 132', lat: 43.1819, lng: -89.2114, hood: 'Sun Prairie', usual: 'music' },
   { match: 'fairway lounge', lat: 43.0023, lng: -89.4241, hood: 'Fitchburg', usual: 'music', bar: true },
   { match: 'copa, fitchburg', lat: 43.0293, lng: -89.4055, hood: 'Fitchburg', usual: 'music' },
-  { match: "ruth's chris", lat: 43.0977, lng: -89.5235, hood: 'Middleton', usual: 'music', bar: true },
+  { match: "ruth's chris", lat: 43.0977, lng: -89.5235, hood: 'Middleton', usual: 'music', dinner: true },
   { match: "skip's after market", lat: 43.0556, lng: -89.5245, hood: 'West Side', usual: 'music', bar: true },
   { match: 'wings arena', lat: 43.1916, lng: -89.3225, hood: 'DeForest', usual: 'show' },
 

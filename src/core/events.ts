@@ -82,6 +82,8 @@ export interface Venue {
   usual?: Category;
   /** A bar: fine for a date, not for kids. */
   bar?: boolean;
+  /** A restaurant whose music plays through dinner: a pianist or a jazz duo while you eat. Fine for kids, unlike a bar. */
+  dinner?: boolean;
   /** What happens here happens outdoors, April to October. 'summer' for a place with a shorter season (May to September). */
   outdoor?: boolean | 'summer';
   /** The curated place at this venue, so the event can borrow its nudge. */
@@ -131,6 +133,11 @@ const PROGRAM_CUES: [Mood, RegExp][] = [
 // Classical music, from what the listing names: the form, the ensemble, the instrument, or the music school putting it on.
 // "Quartet" or "trio" alone is not enough: the Russ Johnson Quartet is a jazz band in a bar.
 const CLASSICAL = /\b(recitals?|chamber (music|orchestra|ensemble)|baroque|string quartet|piano trio|symphon(y|ic)|philharmonic|orchestra|concertos?|sonatas?|cantatas?|oratorio|violin|viola|cello|cellist|harpsichord|school of music|faculty artist)\b/i;
+/**
+ * A play, a musical, an opera or a dance company's concert: something to watch from your seat. Not "play" or "musical"
+ * on their own ("we play farmers' markets", "his musical journey"), nor "dance" on its own (a dance party, a pole showcase).
+ */
+const STAGE = /\b(theat(er|re)|broadway|opera|panto(mime)?|dance (company|concert|department|performance|theat(er|re)))\b/i;
 /** A documentary film: something to learn from as well as think about. */
 const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
 
@@ -144,9 +151,15 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   // Before shows, so that a contra dance or a tango night is something you do, not something you watch.
   { category: 'play', label: 'Folk dance', re: FOLK_DANCE, moods: { move: 1, lively: 0.6, odd: 0.6, date: 0.6 }, dropIn: true },
   { category: 'play', label: 'Social dance', re: SOCIAL_DANCE, moods: { move: 1, lively: 0.6, date: 0.6 }, dropIn: true },
+  // A ballet has an orchestra in the pit, and is still a ballet: watched like a play (see STAGE below).
+  { category: 'show', label: 'Show', re: /\bballet\b/i, moods: { date: 0.6, think: 0.6 } },
   // Classical music is listened to seated and quiet, from the first note: a date, warm and thoughtful, never "lively".
   // Before shows and live music, so that a recital, a chamber orchestra or a string quartet isn't treated like a band.
   { category: 'music', label: 'Classical concert', re: CLASSICAL, moods: { date: 0.6, cozy: 0.6, think: 0.6 } },
+  // A play, a musical or a dance concert is watched seated and quiet, from the curtain, and talked over afterwards: a date, something to think about, not "lively".
+  { category: 'show', label: 'Show', re: STAGE, moods: { date: 0.6, think: 0.6 } },
+  // Comedy, burlesque, drag and the rest are a loud room that laughs and cheers: lively. Last of the shows, so a venue known for shows
+  // (a comedy club, a cabaret bar) falls back on this one when the listing says nothing.
   { category: 'show', label: 'Show', re: /\b(comedy|stand-?up|improv|theat(er|re)|dance|ballet|opera|burlesque|drag|fashion show)\b/i, moods: { lively: 1, date: 0.6 } },
   // Nobody waits for the first act of an open mic or a jam: you turn up when you like. It's a room of strangers taking turns, not a date.
   { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|bluegrass jam|song circle)\b/i, moods: { lively: 1 }, dropIn: true },
@@ -231,12 +244,14 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const adults = ADULTS_ONLY.test(text) || RATED_FOR_ADULTS.test(text);
   const families = !adults && FOR_FAMILIES.test(text);
   const kids: Option['kids'] = raw.preset?.kids ?? (adults ? 0 : families ? 2 : ALL_AGES.test(text) ? 1 : venue?.bar ? 0 : 1);
+  // Music at a restaurant plays through dinner: you come to eat, any time, and it's a date. Not a gig in a bar.
+  const dinnerMusic = !raw.preset && Boolean(venue?.dinner) && kind.category === 'music';
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
-  const kindMoods = raw.preset?.kids === 2
+  const kindMoods = dinnerMusic ? { eat: 1, date: 0.6, cozy: 0.6 } : raw.preset?.kids === 2
     ? { kids: raw.preset.moods.kids ?? 1, ...Object.fromEntries(PROGRAM_CUES.filter(([, re]) => re.test(description)).map(([m]) => [m, 0.6])) }
     : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 } : kind.moods;
   // A band in a bar plays for a couple of hours to whoever walks in; a concert hall wants you in your seat at the start.
-  const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(venue?.bar) && length >= 90);
+  const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || dinnerMusic || (kind.category === 'music' && Boolean(venue?.bar) && length >= 90);
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.
   const atTheBar = Boolean(venue?.bar) && dropIn;
   // An outdoor event is also an answer to "outside"; a family one to "kids". Neither is taken away from what it already was.
@@ -257,7 +272,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
       moods, gem: kind.category === 'market' ? 0.6 : 0.4, when: { start: raw.start, end },
       dropIn,
       hoursTrust: 'solid', url: raw.url, source: raw.source, venue: venueName, placeId: venue?.placeId ?? raw.placeId,
-      ...(venue?.bar ? { atBar: true } : {}),
+      ...(venue?.bar || venue?.dinner ? { atBar: true } : {}),
     },
   };
 }

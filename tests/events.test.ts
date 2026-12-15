@@ -147,6 +147,34 @@ describe('event listings', () => {
     expect(o({ title: 'Ben Dameron Quartet', description: 'Standards/originals. Free.', venue: 'Cafe Coda' })).toMatchObject({ what: 'Live music at Cafe Coda', moods: { lively: 1 } });
   });
 
+  it('watches a play, a musical or a ballet seated and quiet, and keeps comedy and dance parties lively', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    const play = o({ title: 'All is Calm: The Christmas Truce of 1914', description: 'Four Seasons Theatre musical, 12/10-20, Playhouse.', venue: 'Overture Center-Playhouse' });
+    expect(play).toMatchObject({ category: 'show', dropIn: false, moods: { date: 0.6, think: 0.6 } });
+    expect(play.moods.lively).toBeUndefined();
+    expect(o({ title: 'UW Dance Department', description: 'Annual faculty concert, the dance department.', venue: 'UW Lathrop Hall' }).moods.lively).toBeUndefined();
+    // A ballet with an orchestra in the pit is a ballet, not a classical concert.
+    expect(o({ title: 'The Nutcracker', description: 'Madison Ballet holiday classic, accompanied by Wisconsin Chamber Orchestra.', venue: 'Overture Center-Overture Hall' })).toMatchObject({ category: 'show', moods: { date: 0.6, think: 0.6 } });
+    // Near misses: comedy, a dance party, and a comedy club that says nothing stay lively; "play" and "musical" in passing make nothing a play.
+    expect(o({ title: 'Jamie Lissow', description: 'Stand-up comedy. $31.', venue: 'Comedy on State' }).moods.lively).toBe(1);
+    expect(o({ title: 'Jamie Lissow', description: '$31.', venue: 'Comedy on State' }).moods.lively).toBe(1);
+    expect(o({ title: 'DJ Meabh', description: 'Trans/queer dance party. $10.', venue: 'Cardinal Bar' }).moods.lively).toBe(1);
+    expect(o({ title: 'Moldy Jam', description: 'Old-time tunes; we play farmers markets. His musical journey.', venue: 'Muso' }).moods.think).toBeUndefined();
+  });
+
+  it('hears music at a restaurant as dinner with music: eat, a date, come any time, fine for kids', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    const dinner = o({ title: 'Jim Erickson', description: 'Jazz, 5:30 pm Saturdays. Free.', venue: "Louisianne's, Etc., Middleton" });
+    expect(dinner).toMatchObject({ category: 'music', dropIn: true, kids: 1, moods: { eat: 1, date: 0.6, cozy: 0.6 } });
+    expect(dinner.moods.lively).toBeUndefined();
+    expect(dinner.moods.drink).toBeUndefined();
+    expect(o({ title: 'Borris', description: 'Piano, 6 pm Wednesdays.', venue: 'Zafferano Ristorante, Fitchburg' }).moods.eat).toBe(1);
+    // Near miss: the same jazz in a bar is a gig, with a drink and no dinner.
+    const gig = o({ title: 'Lee Kanehira Quartet', description: 'Blues/jazz. Free.', venue: 'Lucille' });
+    expect(gig.moods).toMatchObject({ lively: 1, drink: 0.6 });
+    expect(gig.moods.eat).toBeUndefined();
+  });
+
   it('does not call an open mic a date, though a band still can be', () => {
     const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
     expect(o({ title: 'Open Mic', description: '10 pm Sundays. Free.', venue: "Mickey's Tavern", start: at(2026, 11, 15, 22), end: at(2026, 11, 16, 0) }).moods.date).toBeUndefined();
