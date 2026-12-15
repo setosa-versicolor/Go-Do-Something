@@ -3639,6 +3639,612 @@
     "kids": 1,
     "dropIn": false
    }
+  },
+  {
+   "id": "2026-12-15/00",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A live sports-radio broadcast at a restaurant in Mount Horeb: more than 12 miles out.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Live broadcast with Wisconsin basketball coach. Free.",
+    "url": "https://isthmus.com/events/greg-gard-radio-show-buck-honeys-mh/?occ_dtstart=2026-12-15T19:00",
+    "title": "Greg Gard Radio Show",
+    "start": 1797382800000,
+    "venue": "Buck and Honey's, Mount Horeb"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-15/01",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A ticketed solo guitarist at a music bar: a listening show from the start, a good date, not a party.",
+   "listing": {
+    "source": "isthmus",
+    "description": "$35 ($30 adv.).",
+    "url": "https://isthmus.com/events/goran-ivanovic-2026/?occ_dtstart=2026-12-16T20:00",
+    "title": "Goran Ivanovic",
+    "start": 1797472800000,
+    "venue": "The Bur Oak"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "date",
+     "cozy"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/02",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "Free blues and jazz in a downtown cocktail-bar basement: drop in with a drink, a good date.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Blues/jazz. Free.",
+    "url": "https://isthmus.com/events/lee-kanehira-quartet-lucille/?occ_dtstart=2026-12-16T20:00",
+    "title": "Lee Kanehira Quartet",
+    "start": 1797472800000,
+    "end": 1797480000000,
+    "venue": "Lucille"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "date",
+     "cozy"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/03",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A free jazz/funk trio in a neighbourhood tavern: turn up any time with a drink.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Jazz/funk, first &amp;amp; third Thursdays. Free.",
+    "url": "https://isthmus.com/events/charlie-painter-trio-third-thursday/?occ_dtstart=2026-12-17T18:00",
+    "title": "Charlie Painter Trio",
+    "start": 1797552000000,
+    "end": 1797562800000,
+    "venue": "Ohio Tavern"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/04",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A free songwriters' showcase in a neighbourhood bar: quiet listening, a drink, a good date; not a party.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"Harmonious: A Songwriters' Showcase.\" Free.",
+    "url": "https://isthmus.com/events/kelly-hepper-paige-kleber-jt-spartz/?occ_dtstart=2026-12-17T18:30",
+    "title": "Kelly Hepper, Paige Kleber, JT Spartz",
+    "start": 1797553800000,
+    "end": 1797561000000,
+    "venue": "Harmony Bar and Grill"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "date",
+     "cozy",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/05",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "Stand-up comedy mixed with short talks by a professor and others, at a bar-theatre: a show to watch from the start, and an unexpected mix.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Cheshire Cat Comedy stand-up mixed with TED Talks, with talks by Adyn Hamann, Sasha Rosser, Dr. Shanny Luft. $20 ($15 adv.).",
+    "url": "https://isthmus.com/events/words-with-nerds-dec-17/?occ_dtstart=2026-12-17T19:00",
+    "title": "Words with Nerds",
+    "start": 1797555600000,
+    "venue": "Crucible"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "learn",
+     "odd",
+     "date"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/06",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A local theatre company's a cappella musical about the 1914 Christmas truce: seated from the start, moving rather than lively.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Four Seasons Theatre musical, 12/10-20, Playhouse, at 7:30 pm Thursday-Friday and 2 pm Saturday-Sunday.",
+    "url": "https://isthmus.com/events/all-is-calm-the-christmas-truce-of-1914/?occ_dtstart=2026-12-17T19:30",
+    "title": "All is Calm: The Christmas Truce of 1914",
+    "start": 1797557400000,
+    "venue": "Overture Center-Playhouse"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "date",
+     "think"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/07",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A salsa lesson then a live Latin band and DJ in a bar: you dance, and arriving an hour in you still get the band.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Capitol Social salsa lesson 8:30 pm, band 9:30 pm, third Thursdays (usually). $10.",
+    "url": "https://isthmus.com/events/la-combi-third-thursday-cardinal/?occ_dtstart=2026-12-17T20:30",
+    "title": "La Combi, DJ Luis Armacanqui",
+    "start": 1797561000000,
+    "end": 1797577200000,
+    "venue": "Cardinal Bar"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "lively",
+     "date",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/08",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "The Madison Ballet's Nutcracker with orchestra at Overture Hall: a holiday family classic, seated from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Madison Ballet holiday classic, accompanied by Wisconsin Chamber Orchestra, 12/11-20, Overture Hall, at 7 pm Friday, 2 &amp;amp; 7 pm Saturday and 2 pm Sunday, plus 7 pm, 12/20.",
+    "url": "https://isthmus.com/events/the-nutcracker-madison-ballet-annual/?occ_dtstart=2026-12-18T19:00",
+    "title": "The Nutcracker",
+    "start": 1797642000000,
+    "venue": "Overture Center-Overture Hall"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "date",
+     "showoff",
+     "kids"
+    ],
+    "kids": 2,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/09",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A circus-themed burlesque and variety show with clowns at a bar-venue: a show to watch, and odd in the good way.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Sworld Haus circus-themed burlesque/variety show, with \"Jesus vs. Santa\" theme, featuring Anita Spanx, Holly Garland, Cakes the Clown, Kimmiko the Clown, Chiana Bliss, Lady Ve'Lush, Bubblez, Cocoa Pearlesque, Blaque Diamond, host Neimo Cristal. $20",
+    "url": "https://isthmus.com/events/cirquelesque-crucible/?occ_dtstart=2026-12-18T20:00",
+    "title": "Cirquelesque",
+    "start": 1797645600000,
+    "venue": "Crucible"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "lively",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/10",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A touring comedy screening of strange VHS finds at the Barrymore: a show from the start, and not what you'd have thought of.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Screening of unearthed VHS gems.",
+    "url": "https://isthmus.com/events/found-footage-festival/?occ_dtstart=2026-12-18T20:00",
+    "title": "Found Footage Festival",
+    "start": 1797645600000,
+    "venue": "Barrymore Theatre"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "odd",
+     "lively",
+     "date"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/11",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A Saturday holiday bazaar of local food makers at a food-business kitchen: wander in and eat.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Local food vendors. Free admission.",
+    "url": "https://isthmus.com/events/feed-kitchens-holiday-bazaar/?occ_dtstart=2026-12-19T09:00",
+    "title": "FEED Holiday Bazaar",
+    "start": 1797692400000,
+    "end": 1797706800000,
+    "venue": "FEED Kitchens"
+   },
+   "expect": {
+    "keep": true,
+    "category": "market",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "lively"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/12",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A modern dance company's concert in a youth arts space: a performance to watch, seated from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "“Windows,” 2:30 &amp;amp; 7:30 pm. $25 ($55 family ticket includes concurrent movement class for ages 4-8; $15 class only).",
+    "url": "https://isthmus.com/events/liz-sexe-dance-windows/?occ_dtstart=2026-12-19T14:30",
+    "title": "Liz Sexe Dance",
+    "start": 1797712200000,
+    "venue": "Madison Youth Arts"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "date",
+     "think"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/13",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A string quartet's Christmas concert by candlelight: seated, warm, a date; not lively.",
+   "listing": {
+    "source": "isthmus",
+    "description": "\"Candlelight\" concerts, with room lit by candles: Christmas concert, 6:30 pm on 12/11 and 4:15, 6:30 &amp;amp; 8:45 pm, 12/19. $66-$33.50.",
+    "url": "https://isthmus.com/events/listeso-string-quartet-christmas/?occ_dtstart=2026-12-19T16:15",
+    "title": "Listeso String Quartet",
+    "start": 1797718500000,
+    "venue": "Monona Terrace"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "date",
+     "cozy"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-15/14",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A jazz pianist through Saturday dinner at a Creole restaurant: a dinner date with music, come any time.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Jazz, 5:30 pm Saturdays. Free. Closed on most holidays.",
+    "url": "https://isthmus.com/events/Jim-Erickson-saturdays/?occ_dtstart=2026-12-19T17:30",
+    "title": "Jim Erickson",
+    "start": 1797723000000,
+    "end": 1797733800000,
+    "venue": "Louisianne's, Etc., Middleton"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "date",
+     "cozy"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/15",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A free Irish session in a coffee house: tunes round a table, sit with a coffee, come and go.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/irish-jam/?occ_dtstart=2026-12-19T19:00",
+    "title": "Irish Session",
+    "start": 1797728400000,
+    "end": 1797735600000,
+    "venue": "Lakeside Street Coffee House"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "cozy",
+     "odd",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/16",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "An Americana act at a downtown beer hall: drop in with a beer.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Americana.",
+    "url": "https://isthmus.com/events/dp-knudten-bierock/?occ_dtstart=2026-12-19T20:00",
+    "title": "D.P. Knudten",
+    "start": 1797732000000,
+    "venue": "Bierock"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/17",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A neighbourhood solstice bonfire in a lakeside park with music and refreshments: outdoors, come and go, children welcome.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Annual Friends of Starkweather Creek and Schenk-Atwood-Starkweather-Yahara &amp;amp; Eastmorland neighborhood associations gathering, with music, refreshments. Free.",
+    "url": "https://isthmus.com/events/starkweather-winter-solstice-celebration/?occ_dtstart=2026-12-21T16:00",
+    "title": "Winter Solstice Bonfire Celebration",
+    "start": 1797890400000,
+    "end": 1797901200000,
+    "venue": "Olbrich Park"
+   },
+   "expect": {
+    "keep": true,
+    "category": "park",
+    "setting": "out",
+    "moods": [
+     "nature",
+     "cozy",
+     "odd",
+     "kids"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/18",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A free set in a pub: drop in with a drink.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/mike-droho-up-north/?occ_dtstart=2026-12-22T18:00",
+    "title": "Mike Droho",
+    "start": 1797984000000,
+    "end": 1797994800000,
+    "venue": "Up North Pub"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/19",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "Celtic music in a beer bar: drop in with a drink.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Celtic, fourth Tuesdays (usually).",
+    "url": "https://isthmus.com/events/slipjig-fourth-tuesdays/?occ_dtstart=2026-12-22T19:00",
+    "title": "Slipjig",
+    "start": 1797987600000,
+    "end": 1797994800000,
+    "venue": "Malt House"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-15/20",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-15"
+   },
+   "why": "A meditation class for UW students and Rec members only, registration required.",
+   "listing": {
+    "source": "uw",
+    "title": "Mindful Meditation",
+    "description": "**Only open to UW students and Rec Well members**Registration is required. Research has shown that a regular mindfulness practice increases resiliency, focus, awareness, and attention. Our in-person meditation classes are a time to unwind and focus on the present moment. We will incorporate elements of guided meditation, mindfulness, and relaxation practices. No previous meditation experience is required.",
+    "start": 1797444000000,
+    "end": 1797445800000,
+    "venue": "Nicholas Recreation Center",
+    "url": "https://today.wisc.edu/events/view/223309",
+    "lat": 43.07053495954789,
+    "lng": -89.39826565824161,
+    "tags": [
+     "recreation",
+     "fun",
+     "sports",
+     "rec sports",
+     "student affairs",
+     "Activities",
+     "wellbeing",
+     "alcohol free",
+     "rec well",
+     "recreation & wellbeing",
+     "recwell"
+    ]
+   },
+   "expect": {
+    "keep": false
+   }
   }
  ]
 }

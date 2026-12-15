@@ -204,3 +204,27 @@ Left alone: the Hmong New Year festival, the Frosty Feast dinner show and the Da
 For the owner: merge one of #10 and #11 and close the other. This branch, #10 and #11 each append to `golden.json`, `baseline.json` and `history.jsonl`, so whichever lands second needs those files merged by hand (the key items don't overlap: different dates and ids), and the floor set again with `--raise-floor` after.
 
 Next: after the films fix lands, the calendar-tag rule above. Then "date" on 81% of events, most of it bar music.
+
+### 2026-12-15: plays and ballet aren't "lively"; music at a restaurant is dinner
+
+Ran on its schedule. 508 listings, refreshed on a Tuesday; the Isthmus feed read to the end, but the Aldo Leopold Nature Center calendar returned 403, so none of its listings are in this week's profile. Key grown by 21 (16 dev, 5 holdout): 11 drawn at random (seeded by the date, one per series), 10 at weak spots (stage shows, odd things, a bonfire outdoors, a food bazaar, a candlelit quartet, an Irish session, jazz at Lucille). Old rules against new, on the same 152 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (116) | before | 84% | 92% | 100% | 90% | 89% | 79% | 77% | 78% |
+| dev (116) | after | 84% | 94% | 100% | 93% | 91% | 83% | 80% | 81% |
+| holdout (36) | before | 83% | 96% | 100% | 93% | 82% | 87% | 88% | 88% |
+| holdout (36) | after | 83% | 96% | 100% | 93% | 82% | 87% | 88% | 88% |
+
+Fixed (part of pattern 2, "lively" as a default):
+
+- **A play, a musical, an opera, a panto or a dance company's concert** is `date` and `think`, not `lively`; a ballet is a show even with an orchestra in the pit (the Nutcracker was a "Classical concert"). Comedy, burlesque, drag and dance parties stay lively, and so does a show venue's listing that says nothing (Comedy on State). "Play", "musical" and "dance" on their own are not enough: they caught a ping-pong group, a DJ's "musical journey" and a dance party when tried.
+- **Music at a restaurant is dinner with music**: a `dinner: true` venue (Zafferano, Louisianne's, Quivey's Grove, Ruth's Chris) gives its music `eat`, `date`, `cozy`, drop-in, fine for kids, no `drink`. Louisianne's and Ruth's Chris were `bar: true`.
+
+Week: "lively" 86% → 78% of events, "think" 8% → 15%, "eat" 2% → 4%, mood diversity 0.73 → 0.75; Upbeat vibe 86% → 78%. Coverage and "couldn't classify" unchanged (50%, 10%): nothing newly kept or dropped. The floor came out lower on some numbers (dev kind 96% → 94%, dev mood F1 83% → 81%, holdout turn-up 83% → 82%) because the new listings are harder; the table above is the fair test.
+
+Tried and taken out: a band in a bar is not a `date` unless it's jazz, soul or songwriters. Dev mood F1 83%, but holdout fell 88% → 86% (bluegrass and Cajun at the Harmony and Ced Ba'etch' at the Perch are labelled dates), and "date" would have gone from 73% to 49% of events. The labels themselves split along no line a rule can read (the venue's feel, not the genre): for the owner, or a model.
+
+Left alone: the Found Footage Festival is a "Market" because "festival" comes first (one listing). Liz Sexe Dance is dropped as filler for the "movement class" its family ticket includes (one listing). DJ nights never carry `date`, though both dev DJ nights are labelled with it. Overture's big shows (Broadway, the Nutcracker, Kanopy) are labelled `showoff` and get `think`. Aldo Leopold Nature Center is still not in `venues.ts`, per the 2026-12-10 note there: with its own calendar down this week, the question is open.
+
+Next: the bar-band `date` question needs a person's call on the standard before any rule. Then "odd" (2% of events: burlesque-circus, found footage, an Irish session, a solstice bonfire all miss it) and the Found Footage "festival".
