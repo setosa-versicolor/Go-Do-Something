@@ -104,8 +104,10 @@ export function addLife(ctx: LifeContext): Life {
 
   // ---------------------------------------------------------------- chimney smoke, when it's cold
 
-  const PUFFS = 5;
-  const stacks = ctx.chimneys.filter((c) => Math.hypot(c.x, c.z) < 3).sort(() => rand() - 0.5).slice(0, 44);
+  // Many small, faint puffs per stack make a thin wisp rather than a chain of blobs, and fewer stacks
+  // keep it to a scattering of houses: a dense field of bright plumes reads as a neighbourhood on fire.
+  const PUFFS = 12;
+  const stacks = ctx.chimneys.filter((c) => Math.hypot(c.x, c.z) < 3).sort(() => rand() - 0.5).slice(0, 30);
   const smoke = ctx.glowPoints(stacks.flatMap((s) => Array.from({ length: PUFFS }, () => ({ x: s.x, y: 0.06, z: s.z, color: '#f3f4f5', size: 0.05 }))), { attenuate: true, twinkle: 0, speed: 0, sharp: 1, blend: 'normal' });
   scene.add(smoke.points);
   points.push(smoke);
@@ -366,8 +368,9 @@ export function addLife(ctx: LifeContext): Life {
 
   // ---------------------------------------------------------------- each frame
 
-  let trainAt = -2;
-  let smokeOnSnow = false; // seconds into its run; negative while it waits out of sight
+  let trainAt = -2; // seconds into its run; negative while it waits out of sight
+  let smokeOnSnow = false;
+  let smokeTint = -1; // the day-light level the smoke was last tinted for
   const TRAIN_SPEED = 0.11;
   const GAP = 0.066;
 
@@ -385,10 +388,7 @@ export function addLife(ctx: LifeContext): Life {
       const snowy = next.snowIn >= 1 || (next.snowing && next.wet > 0.6);
       if (snowy !== smokeOnSnow) {
         smokeOnSnow = snowy;
-        const c = new THREE.Color(snowy ? '#b4bcc5' : '#f3f4f5');
-        const tint = smoke.geo.attributes.tint!;
-        for (let i = 0; i < tint.count; i++) tint.setXYZ(i, c.r, c.g, c.b);
-        tint.needsUpdate = true;
+        smokeTint = -1;
       }
     },
     tick({ dt, clock, glow, e, wet: wetNow, camera }) {
@@ -422,24 +422,41 @@ export function addLife(ctx: LifeContext): Life {
       }
       pos.needsUpdate = true;
 
-      // Smoke: each puff climbs, drifts downwind, swells and thins.
+      // Smoke: each puff pops up out of the stack, then bends over and trails off downwind, wandering
+      // and thinning as it goes. Even on a still night it leans a little: a plume that only climbs
+      // straight up reads as a column from a fire, one that curls away reads as a chimney.
       smoke.points.visible = on.smoke > 0.02;
       if (smoke.points.visible) {
-        const lean = 0.05 + wind.mph * 0.012;
-        const rise = 0.34 / (1 + blow * 1.6);
+        // By day it's white (grey over snow); at night nothing lights it but the town, so it's a dim
+        // blue-grey that never outshines the windows below it.
+        const lit = Math.round(day * 20) / 20;
+        if (lit !== smokeTint) {
+          smokeTint = lit;
+          const c = new THREE.Color('#a2abb8').lerp(new THREE.Color(smokeOnSnow ? '#b4bcc5' : '#f3f4f5'), lit);
+          const tint = smoke.geo.attributes.tint!;
+          for (let i = 0; i < tint.count; i++) tint.setXYZ(i, c.r, c.g, c.b);
+          tint.needsUpdate = true;
+        }
+        const len = 0.1 + wind.mph * 0.012;
+        const rise = 0.26 / (1 + blow * 1.6);
+        const dx = Math.hypot(wind.x, wind.z) > 0.01 ? wind.x : 1;
+        const dz = Math.hypot(wind.x, wind.z) > 0.01 ? wind.z : 0;
         stacks.forEach((s, si) => {
           for (let p = 0; p < PUFFS; p++) {
             const i = si * PUFFS + p;
-            const a = calm ? p / PUFFS : (clock * 0.16 + p / PUFFS + si * 0.37) % 1;
-            smoke.pos[i * 3] = s.x + wind.x * lean * a * a + Math.sin(si + a * 5) * 0.006;
-            smoke.pos[i * 3 + 1] = 0.058 + rise * a;
-            smoke.pos[i * 3 + 2] = s.z + wind.z * lean * a * a;
-            smoke.size[i] = 0.04 + a * 0.12;
-            smoke.fade[i] = Math.sin(Math.min(1, a * 6) * Math.PI * 0.5) * (1 - a * a);
+            const a = calm ? p / PUFFS : (clock * 0.09 + p / PUFFS + si * 0.37) % 1;
+            const up = 1 - (1 - a) * (1 - a); // quick to climb, then levels off
+            const along = len * a * (0.35 + 0.65 * a);
+            const wander = Math.sin((calm ? 0 : clock * 0.6) + si * 1.7 + a * 7) * 0.02 * a;
+            smoke.pos[i * 3] = s.x + dx * along - dz * wander;
+            smoke.pos[i * 3 + 1] = 0.058 + rise * up + Math.sin(si * 2.3 + a * 5) * 0.006 * a;
+            smoke.pos[i * 3 + 2] = s.z + dz * along + dx * wander;
+            smoke.size[i] = 0.035 + a * 0.13;
+            smoke.fade[i] = Math.sin(Math.min(1, a * 5) * Math.PI * 0.5) * (1 - a) ** 1.6;
           }
         });
         for (const name of ['position', 'size', 'fade']) smoke.geo.attributes[name]!.needsUpdate = true;
-        smoke.uniforms.opacity.value = on.smoke * (0.4 + 0.5 * Math.max(day, 0.25));
+        smoke.uniforms.opacity.value = on.smoke * (0.42 + 0.28 * day);
       }
 
       // Shadows: only when there's a sun to throw them.
