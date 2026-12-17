@@ -568,7 +568,7 @@ export function App() {
     time: skyTime, sunrise: sun.sunrise, sunset: sun.sunset,
     wet: !conditions.known ? 0 : { dry: 0, damp: 0.45, wet: 0.85, storm: 1 }[conditions.sky],
     fog: conditions.known && conditions.foggy ? 1 : 0,
-    snowing: /snow|flurr/.test(conditions.summary), storm: conditions.known && conditions.sky === 'storm', snowIn: conditions.known ? conditions.snowIn : 0,
+    snowing: conditions.known && (conditions.word === 'snowing' || conditions.word === 'flurries'), storm: conditions.known && conditions.sky === 'storm', snowIn: conditions.known ? conditions.snowIn : 0,
     // The lakes as the people who watch them call them, not the thermometer: a cold night doesn't close a lake,
     // and a warm afternoon doesn't open one.
     frozen: lakesUnderIce(lakesCalled.current, ice.lakes, skyTime, tz), month: local.mo,

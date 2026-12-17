@@ -110,6 +110,17 @@ function skyOf(h: WeatherHour): Sky {
   return 'dry';
 }
 
+/**
+ * Whether what's falling this hour is snow. The forecast's weather code often only says
+ * "drizzle", "light rain" or just "overcast" with a chance of precipitation, even when it's
+ * well below freezing and plainly snowing. So below freezing, anything falling is snow,
+ * unless the code specifically says freezing drizzle or freezing rain.
+ */
+function snowyHour(h: WeatherHour, sky: Sky): boolean {
+  if ((h.code >= 71 && h.code <= 77) || h.code === 85 || h.code === 86) return true;
+  return sky !== 'dry' && h.tempF <= 32 && ![56, 57, 66, 67].includes(h.code);
+}
+
 const RANK: Record<Sky, number> = { dry: 0, damp: 1, wet: 2, storm: 3 };
 
 /** The worst of the weather across [from, to]. Unknown if the forecast doesn't cover it. */
@@ -122,7 +133,7 @@ export function conditionsFor(w: Weather | null, from: number, to: number): Cond
   for (const h of hours) {
     const s = skyOf(h);
     if (RANK[s] > RANK[sky]) sky = s;
-    if ((h.code >= 71 && h.code <= 77) || h.code === 85 || h.code === 86) snowy = true;
+    if (snowyHour(h, s)) snowy = true;
   }
   const first = hours[0]!;
   const feelsF = Math.min(...hours.map((h) => h.feelsF));
