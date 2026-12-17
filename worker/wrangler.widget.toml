@@ -1,0 +1,14 @@
+# The widget API (date night and local today), for Home Screen widgets. A Worker of its own: no database, no
+# secrets, nothing shared with the say-log collector (wrangler.toml). Deploy from this folder with:
+#   npx wrangler deploy -c wrangler.widget.toml
+name = "do-something-widget"
+main = "widget.ts"
+compatibility_date = "2026-11-01"
+
+# Nothing is logged: no Workers Logs, no Logpush. A request carries a location, so none is kept.
+[observability]
+enabled = false
+
+[vars]
+# Where the site is served. events.json and nearby.json are read from here, and each pick links back into the app.
+SITE_URL = "https://dosomethingmadison.com/"

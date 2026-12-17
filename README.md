@@ -18,7 +18,7 @@ npm run explain -- "date night" --at 2026-11-13T19:00 --hours 3 --mode walk --we
 
 ## How it's built
 
-A static site. No accounts, no API keys, and one optional collector (see "What people type"); without it, no server and no database.
+A static site. No accounts, no API keys, one optional collector (see "What people type") and one optional API for widgets (see "Widget API"); without them, no server and no database.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ A static site. No accounts, no API keys, and one optional collector (see "What p
 | Live conditions | `src/core/live.ts`, from the browser | Weather Service alerts, air quality (Open-Meteo) and the K index (NOAA). Free, no keys. See "Right now". |
 | Matching | `src/core/match.ts` | One pure function. The only copy of the logic. |
 | Memory | `localStorage` | Stays on the device. Location is used in memory only and never stored. |
+| Widget API | `worker/widget.ts`, a second Cloudflare Worker | Optional, and separate from the collector. `POST /date-night` and `POST /local-today` with a location give three picks, for Home Screen widgets. The location is used for that answer only: never stored, logged or put in a URL. See "Widget API". |
 | What people type | `worker/`, a Cloudflare Worker | Optional, and off until set up. The words typed in the "say it" box and what the app made of them. Nothing about who typed. |
 | Visit counts | Cloudflare Web Analytics | Added by Cloudflare at the edge (automatic setup), not by the app. See "Counting visits". |
 | Pages for search | `src/site/pages.ts`, written by `scripts/pages.ts` | Plain HTML after each build: the guide at `/things-to-do/`, the day's list inside the app's page, and the sitemap. See "Being found". |
@@ -195,6 +196,22 @@ The "or say it" box is where the app finds out what it doesn't understand, so wh
 - **The collector** is `worker/say-log.js`, a Cloudflare Worker with one table. It accepts writes only from the site's own addresses, stops writing in a flood, and hands the rows over only to whoever holds the export token. Setting it up takes about ten minutes: `worker/README.md`. The site learns the collector's address from the `SAY_LOG_URL` repository variable at build time; deleting the variable turns logging off.
 - **Reading it:** `npm run says` (with `SAY_EXPORT_URL` and `SAY_EXPORT_TOKEN` set) prints the share of typed requests the app understood none of, understood only in part, or answered with no picks; the phrases it is lost on; and the words it steps over, commonest first. Every phrase is read again with the parser as it is today, so a fix shows up as phrases "lost when typed, understood now".
 - **Improving it:** the words it steps over are the vocabulary `src/core/intent.ts` is missing. Add them to the lexicon with a test in `tests/intent.test.ts`. The phrases are things strangers typed: never copy them into the repository or anywhere public. A test should use a phrase of your own that makes the same point.
+
+## Widget API
+
+`worker/widget.ts` is a second, separate Cloudflare Worker for iPhone Home Screen widgets. Two endpoints take `{ "lat", "lng" }` and answer with three picks from that point:
+
+- `POST /date-night`: tonight's date night, asked as the app asks when someone chooses "A date" and the "Romantic" feel.
+- `POST /local-today`: what's on today, asked as the app asks for the "Local today" tile (only events and markets, any time from now until midnight).
+
+Both call the same `match()` over the same places, events, map tier, forecast and live conditions. Setting it up, the request and the answer are in `worker/README.md`.
+
+What it does with a location:
+
+- **Used for that one answer and nothing else.** It is rounded to two decimals (about half a mile) as it arrives, and only travel times are worked out from it.
+- **Never stored, logged or sent on.** The Worker has no database and no logging, and shares nothing with the "say it" collector: nothing from it reaches the `says` table. The weather and alerts are asked for the city centre, so the location never reaches a weather service.
+- **Never in a URL.** It goes in the request body only; the address carries nothing about the caller.
+- **The rate limit** counts requests by IP address in memory for a minute, and keeps nothing.
 
 ## Counting visits
 
