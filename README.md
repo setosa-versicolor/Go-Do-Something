@@ -204,7 +204,7 @@ The "or say it" box is where the app finds out what it doesn't understand, so wh
 - `POST /date-night`: tonight's date night, asked as the app asks when someone chooses "A date" and the "Romantic" feel.
 - `POST /local-today`: what's on today, asked as the app asks for the "Local today" tile (only events and markets, any time from now until midnight).
 
-Both call the same `match()` over the same places, events, map tier, forecast and live conditions. Setting it up, the request and the answer are in `worker/README.md`.
+Both call the same `match()` over the same places, events, map tier, forecast and live conditions. A local-today pick links to `#/e/<id>`, which opens the card the map opens for that event (`keyEventFor` in `src/core/key.ts`), even when it isn't one of the day's key events; a shared link (`#/p/<id>`) opens the "A friend thought you'd like this" card, which also links to the event's source. Setting it up, the request and the answer are in `worker/README.md`.
 
 What it does with a location:
 

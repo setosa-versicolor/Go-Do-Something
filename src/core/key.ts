@@ -85,6 +85,24 @@ function keyed(option: Option, start: number, end: number): KeyEvent {
   return look === 'game' ? { option, start, end, look, sport: sportOf(option) ?? 'other' } : { option, start, end, look };
 }
 
+/**
+ * One thing on for the rest of today, as the map's card shows it, whether or not it is among the key events: a dated
+ * event you could still get to, or a market on the list on one of its days, from when it opens. Null if it is neither.
+ */
+export function keyEventFor(o: Option, now: number, tz: string): KeyEvent | null {
+  const until = endOfDay(now, tz);
+  if (o.when) {
+    const { start, end } = o.when;
+    const makeable = (o.dropIn ? end - 30 * MIN : start + TUNING.lateGraceMin * MIN) > now;
+    return makeable && start < until ? keyed(o, start, end) : null;
+  }
+  if (o.category === 'market' && happening(o)) {
+    const open = openIntervals(o, now, until, tz).find(([, e]) => e - 30 * MIN > now);
+    if (open) return keyed(o, open[0], open[1]);
+  }
+  return null;
+}
+
 /** No more than this many of one kind while there are other kinds to show. */
 const PER_LOOK = 3;
 
@@ -93,19 +111,7 @@ const PER_LOOK = 3;
  * could still get to: something you can turn up to until near its end, a show until just after it starts.
  */
 export function keyEvents(options: Option[], now: number, tz: string, max = 8): KeyEvent[] {
-  const until = endOfDay(now, tz);
-  const all: KeyEvent[] = [];
-  for (const o of options) {
-    if (o.when) {
-      const { start, end } = o.when;
-      const makeable = (o.dropIn ? end - 30 * MIN : start + TUNING.lateGraceMin * MIN) > now;
-      if (makeable && start < until) all.push(keyed(o, start, end));
-    } else if (o.category === 'market' && happening(o)) {
-      // A market on the list, on one of its days: from when it opens.
-      const open = openIntervals(o, now, until, tz).find(([, e]) => e - 30 * MIN > now);
-      if (open) all.push(keyed(o, open[0], open[1]));
-    }
-  }
+  const all = options.flatMap((o) => keyEventFor(o, now, tz) ?? []);
   const ranked = all.map((k) => ({ k, w: weight(k) })).sort((a, b) => b.w - a.w || a.k.start - b.k.start || a.k.option.id.localeCompare(b.k.option.id));
   const out: KeyEvent[] = [];
   const venues = new Set<string>();
