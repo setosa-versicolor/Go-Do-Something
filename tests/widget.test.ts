@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { city, places } from '../src/cities/madison';
 import { match } from '../src/core/match';
-import { DAY, HOUR } from '../src/core/time';
+import { DAY, HOUR, endOfDay } from '../src/core/time';
 import type { Live } from '../src/core/live';
 import {
-  dateIntent, forgetCache, forgetRate, gather, handle, readAsk, round2, RATE, toRequest, toResponse, toWorld, tonight, type Ask, type Sources,
-} from '../worker/date-night';
+  dateIntent, forgetCache, forgetRate, gather, handle, readAsk, round2, RATE, todayIntent, toRequest, toResponse, toWorld, tonight, type Ask, type Sources,
+} from '../worker/widget';
 import { at, option, weatherOf } from './helpers';
 
 const ENV = { SITE_URL: 'https://example.test/' };
@@ -20,12 +20,12 @@ const LIVE: Live = { alerts: [], air: [], kp: [] };
 const fixtures = (): Sources => ({
   weather: weatherOf(NOW, { tempF: 28 }),
   live: LIVE,
-  events: [event('jazz-tonight', 19, 22), event('over-already', 9, 11)],
+  events: [event('jazz-tonight', 19, 21), event('over-already', 9, 11)],
   nearby: [option({ id: 'osm-cafe', name: 'A map cafe', hoursTrust: 'unverified', gem: 0 })],
 });
 
-const post = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request('https://api.test/date-night', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+const post = (body: unknown, headers: Record<string, string> = {}, path = '/date-night') =>
+  new Request(`https://api.test${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
 
 afterEach(() => {
   forgetRate();
@@ -64,7 +64,7 @@ describe('reading the request', () => {
 
   it('defaults to six this evening, for three hours, by car', () => {
     const ask = readAsk({ lat: 43.07, lng: -89.38 }, NOW) as Ask;
-    expect(ask).toEqual({ origin: { lat: 43.07, lng: -89.38 }, start: SIX, durationMin: 180, mode: 'drive' });
+    expect(ask).toEqual({ kind: 'date-night', origin: { lat: 43.07, lng: -89.38 }, start: SIX, durationMin: 180, mode: 'drive' });
   });
 
   it('starts now once six has passed, and never in the past', () => {
@@ -196,7 +196,7 @@ describe('looking things up', () => {
     const urls: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (u: string) => {
       urls.push(String(u));
-      if (u.includes('events.json')) return Response.json({ generatedAt: NOW, sources: {}, events: [event('jazz-tonight', 19, 22)] });
+      if (u.includes('events.json')) return Response.json({ generatedAt: NOW, sources: {}, events: [event('jazz-tonight', 19, 21)] });
       if (u.includes('nearby.json')) return Response.json({ places: [] });
       if (u.includes('api.open-meteo.com')) return Response.json({ hourly: { time: [Math.floor(NOW / 1000)], temperature_2m: [28] } });
       return new Response('nope', { status: 500 });
@@ -214,4 +214,68 @@ describe('looking things up', () => {
     await gather('https://example.test/', NOW + 6 * 60_000);
     expect(urls.slice(before).some((u) => u.includes('events.json'))).toBe(true);
   });
+});
+
+describe('POST /local-today', () => {
+  const TODAY = { lat: 43.0747, lng: -89.3841 };
+  const today = (body: unknown) => post(body, {}, '/local-today');
+
+  it('asks what the app asks for the "Local today" tile: only what is on, any time today', () => {
+    const intent = todayIntent();
+    expect(intent.today).toBe(true);
+    expect(intent.moods).toEqual({});
+    expect(intent.vibe).toBeUndefined();
+    const ask = readAsk(TODAY, NOW, 'local-today') as Ask;
+    expect(ask).toEqual({ kind: 'local-today', origin: { lat: 43.07, lng: -89.38 }, start: NOW, latest: endOfDay(NOW, 'America/Chicago'), durationMin: 120, mode: 'drive' });
+    const req = toRequest(ask, NOW);
+    expect(req.intent.today).toBe(true);
+    expect(req.latest).toBe(endOfDay(NOW, 'America/Chicago'));
+  });
+
+  it('takes a chosen start as a fixed time, as picking one in the app does', () => {
+    const ask = readAsk({ ...TODAY, start: '2026-12-18T19:00:00-06:00', hours: 3 }, NOW, 'local-today') as Ask;
+    expect(ask.start).toBe(at(2026, 12, 18, 19));
+    expect(ask.latest).toBeUndefined();
+    expect(ask.durationMin).toBe(180);
+  });
+
+  it('answers with what is on, never the places that are always there', async () => {
+    const res = await handle(today(TODAY), ENV, { now: () => NOW, gather: async () => fixtures() });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(Object.keys(body).sort()).toEqual(['generatedAt', 'note', 'picks']);
+    const ids = body.picks.map((p: { id: string }) => p.id);
+    expect(ids).toContain('jazz-tonight');
+    expect(ids).not.toContain('over-already');
+    expect(ids).not.toContain('osm-cafe'); // the map never fills a "what's on" seat
+    const s = fixtures();
+    const onDay = new Set([...s.events.map((e) => e.id), ...toWorld(s, NOW).options.filter((o) => o.category === 'market').map((o) => o.id)]);
+    for (const id of ids) expect(onDay.has(id)).toBe(true);
+    for (const p of body.picks) expect(p.appUrl).toBe(`https://example.test/#/p/${encodeURIComponent(p.id)}`);
+    const ask = readAsk(TODAY, NOW, 'local-today') as Ask;
+    expect(body).toEqual(toResponse(match(toRequest(ask, NOW), toWorld(s, NOW)), NOW, ENV.SITE_URL));
+  });
+
+  it('says so when nothing is on', async () => {
+    const body = await (await handle(today(TODAY), ENV, { now: () => NOW, gather: async () => ({ ...fixtures(), events: [] }) })).json();
+    expect(body.picks).toEqual([]);
+    expect(body.note).toMatch(/Nothing on/);
+  });
+
+  it('turns away points outside Madison too', async () => {
+    const res = await handle(today({ lat: 43.0389, lng: -87.9065 }), ENV, { now: () => NOW, gather: async () => fixtures() });
+    expect(res.status).toBe(422);
+    expect((await res.json()).message).toMatch(/^That point .* Local today only knows Madison, WI\.$/);
+  });
+
+  it('shares the rate limit with date night', async () => {
+    const deps = { now: () => NOW, gather: async () => fixtures() };
+    const ip = { 'cf-connecting-ip': '198.51.100.7' };
+    for (let i = 0; i < RATE.perMinute; i++) await handle(post(TODAY, ip, i % 2 ? '/local-today' : '/date-night'), ENV, deps);
+    expect((await handle(post(TODAY, ip, '/local-today'), ENV, deps)).status).toBe(429);
+  });
+});
+
+it('has nothing at other paths', async () => {
+  expect((await handle(post({ lat: 43.07, lng: -89.38 }, {}, '/elsewhere'), ENV, { now: () => NOW, gather: async () => fixtures() })).status).toBe(404);
 });

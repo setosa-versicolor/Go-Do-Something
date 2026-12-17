@@ -18,7 +18,7 @@ npm run explain -- "date night" --at 2026-11-13T19:00 --hours 3 --mode walk --we
 
 ## How it's built
 
-A static site. No accounts, no API keys, one optional collector (see "What people type") and one optional API for a widget (see "Date night for a widget"); without them, no server and no database.
+A static site. No accounts, no API keys, one optional collector (see "What people type") and one optional API for widgets (see "Widget API"); without them, no server and no database.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ A static site. No accounts, no API keys, one optional collector (see "What peopl
 | Live conditions | `src/core/live.ts`, from the browser | Weather Service alerts, air quality (Open-Meteo) and the K index (NOAA). Free, no keys. See "Right now". |
 | Matching | `src/core/match.ts` | One pure function. The only copy of the logic. |
 | Memory | `localStorage` | Stays on the device. Location is used in memory only and never stored. |
-| Date night | `worker/date-night.ts`, a second Cloudflare Worker | Optional, and separate from the collector. `POST /date-night` with a location gives tonight's three date-night picks, for a Home Screen widget. The location is used for that answer only: never stored, logged or put in a URL. See "Date night for a widget". |
+| Widget API | `worker/widget.ts`, a second Cloudflare Worker | Optional, and separate from the collector. `POST /date-night` and `POST /local-today` with a location give three picks, for Home Screen widgets. The location is used for that answer only: never stored, logged or put in a URL. See "Widget API". |
 | What people type | `worker/`, a Cloudflare Worker | Optional, and off until set up. The words typed in the "say it" box and what the app made of them. Nothing about who typed. |
 | Visit counts | Cloudflare Web Analytics | Added by Cloudflare at the edge (automatic setup), not by the app. See "Counting visits". |
 | Pages for search | `src/site/pages.ts`, written by `scripts/pages.ts` | Plain HTML after each build: the guide at `/things-to-do/`, the day's list inside the app's page, and the sitemap. See "Being found". |
@@ -197,9 +197,14 @@ The "or say it" box is where the app finds out what it doesn't understand, so wh
 - **Reading it:** `npm run says` (with `SAY_EXPORT_URL` and `SAY_EXPORT_TOKEN` set) prints the share of typed requests the app understood none of, understood only in part, or answered with no picks; the phrases it is lost on; and the words it steps over, commonest first. Every phrase is read again with the parser as it is today, so a fix shows up as phrases "lost when typed, understood now".
 - **Improving it:** the words it steps over are the vocabulary `src/core/intent.ts` is missing. Add them to the lexicon with a test in `tests/intent.test.ts`. The phrases are things strangers typed: never copy them into the repository or anywhere public. A test should use a phrase of your own that makes the same point.
 
-## Date night for a widget
+## Widget API
 
-`worker/date-night.ts` is a second, separate Cloudflare Worker: `POST /date-night` with `{ "lat", "lng" }` answers with tonight's three date-night picks from that point, for an iPhone Home Screen widget. It calls the same `match()` with what the app asks when someone chooses "A date" and the "Romantic" feel, over the same places, events, map tier, forecast and live conditions. Setting it up, the request and the answer are in `worker/README.md`.
+`worker/widget.ts` is a second, separate Cloudflare Worker for iPhone Home Screen widgets. Two endpoints take `{ "lat", "lng" }` and answer with three picks from that point:
+
+- `POST /date-night`: tonight's date night, asked as the app asks when someone chooses "A date" and the "Romantic" feel.
+- `POST /local-today`: what's on today, asked as the app asks for the "Local today" tile (only events and markets, any time from now until midnight).
+
+Both call the same `match()` over the same places, events, map tier, forecast and live conditions. Setting it up, the request and the answer are in `worker/README.md`.
 
 What it does with a location:
 

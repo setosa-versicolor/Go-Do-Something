@@ -1,11 +1,12 @@
-// Tonight's date night, for a Home Screen widget. A Cloudflare Worker of its own, apart from the say-log collector:
-// it has no database, no log and no secrets.
+// Picks for a Home Screen widget. A Cloudflare Worker of its own, apart from the say-log collector: it has no
+// database, no log and no secrets.
 //
-//   POST /date-night   { lat, lng, start?, hours?, mode? }  →  three picks for tonight, from where you are
+//   POST /date-night    { lat, lng, start?, hours?, mode? }  →  tonight's three date-night picks, from where you are
+//   POST /local-today   { lat, lng, start?, hours?, mode? }  →  three things on today (events and markets)
 //
-// It asks the one matcher (src/core/match.ts) exactly as the app does when someone taps "A date" and the
-// "Romantic" feel: the same places (with the same reviews applied), the same events file, the same map tier, the
-// same forecast and live conditions, all for the city centre as the app has them.
+// Each asks the one matcher (src/core/match.ts) exactly as the app does when the same choice is made there:
+// "A date" with the "Romantic" feel, or the "Local today" tile. Same places (with the same reviews applied), same
+// events file, same map tier, same forecast and live conditions, all for the city centre as the app has them.
 //
 // Where you are is used for this one answer and nothing else:
 //   - it is rounded to two decimals (about half a mile) the moment it arrives, and only the rounded point is used;
@@ -25,10 +26,10 @@ import { match, type Request as MatchRequest, type Result, type World } from '..
 import { loadNearby } from '../src/core/nearby';
 import { applyReviews, type Reviews } from '../src/core/reviews';
 import { miles, type LatLng, type Mode } from '../src/core/geo';
-import { DAY, HOUR, MIN, fromLocal, toLocal } from '../src/core/time';
+import { DAY, HOUR, MIN, endOfDay, fromLocal, toLocal } from '../src/core/time';
 import type { Option } from '../src/core/types';
 import { fetchWeather, type Weather } from '../src/core/weather';
-import { COMPANY } from '../src/core/asks';
+import { COMPANY, TILES } from '../src/core/asks';
 import { VIBES } from '../src/core/vibes';
 import { city, PLACES } from '../src/cities/madison/city';
 import reviewData from '../src/cities/madison/reviews.json';
@@ -58,6 +59,14 @@ export function dateIntent(): Intent {
   return intent;
 }
 
+/** The words the app's "Local today" tile says. */
+const TODAY_WORDS = TILES.find(([label]) => label === 'Local today')![2];
+
+/** The intent the app builds for the "Local today" tile, with no one along and no feel: only what's on that day. */
+export function todayIntent(): Intent {
+  return parseIntent(TODAY_WORDS, 'en');
+}
+
 // ---------------------------------------------------------------- the request body
 
 export const LIMITS = {
@@ -65,7 +74,7 @@ export const LIMITS = {
   areaMiles: 20,
   /** The evening starts here, in the city's time, unless it's later than that already. */
   eveningMin: 18 * 60,
-  hours: { default: 3, min: 1, max: 6 },
+  hours: { min: 1, max: 6 },
   /** The forecast reaches a week; a start further out than that can't be answered honestly. */
   aheadMs: 6 * DAY,
 };
@@ -73,9 +82,12 @@ export const LIMITS = {
 export const round2 = (x: number): number => Math.round(x * 100) / 100;
 
 export interface Ask {
+  kind: Kind;
   /** Already rounded to two decimals. */
   origin: LatLng;
   start: number;
+  /** "Any time today": things may be timed to whenever they're on, from `start` until this instant. */
+  latest?: number;
   durationMin: number;
   mode: Mode;
 }
@@ -88,8 +100,20 @@ export function tonight(now: number): number {
   return Math.max(now, fromLocal(l.y, l.mo, l.d, LIMITS.eveningMin, city.tz));
 }
 
+export type Kind = 'date-night' | 'local-today';
+
+/** What each endpoint asks, and its defaults, as the app has them for the same choice. */
+export const KINDS: Record<Kind, { intent: () => Intent; label: string; hours: number; start: (now: number) => number; anytime: boolean }> = {
+  // The evening, for three hours.
+  'date-night': { intent: dateIntent, label: 'Date night', hours: 3, start: tonight, anytime: false },
+  // Choosing "Local today" with no time named moves the app's start to "any time today": from now until midnight,
+  // each thing timed to when it's on. Two hours is the app's own default length.
+  'local-today': { intent: todayIntent, label: 'Local today', hours: 2, start: (now) => now, anytime: true },
+};
+
 /** Read and check the body. The point is rounded before anything else looks at it. */
-export function readAsk(body: unknown, now: number): Ask | AskError {
+export function readAsk(body: unknown, now: number, kind: Kind = 'date-night'): Ask | AskError {
+  const how = KINDS[kind];
   const bad = (message: string): AskError => ({ status: 400, error: 'bad_request', message });
   if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Send a JSON object: { "lat": 43.07, "lng": -89.38 }.');
   const b = body as Record<string, unknown>;
@@ -98,18 +122,21 @@ export function readAsk(body: unknown, now: number): Ask | AskError {
   }
   const origin = { lat: round2(b.lat), lng: round2(b.lng) };
   if (miles(origin, city.center) > LIMITS.areaMiles) {
-    return { status: 422, error: 'outside_area', message: `That point is more than ${LIMITS.areaMiles} miles from ${city.name}. Date night only knows ${city.label}.` };
+    return { status: 422, error: 'outside_area', message: `That point is more than ${LIMITS.areaMiles} miles from ${city.name}. ${how.label} only knows ${city.label}.` };
   }
 
-  let start = tonight(now);
+  let start = how.start(now);
+  // A time they chose is a time, as when one is picked in the app: no longer "any time today".
+  let anytime = how.anytime;
   if (b.start !== undefined && b.start !== null) {
     const t = typeof b.start === 'number' ? b.start : typeof b.start === 'string' ? Date.parse(b.start) : NaN;
     if (!Number.isFinite(t)) return bad('start must be an ISO 8601 time with its offset, or milliseconds since 1970.');
     if (t > now + LIMITS.aheadMs) return bad('start is too far ahead: the forecast only reaches a week.');
     start = Math.max(now, t); // never the past, as in the app
+    anytime = false;
   }
 
-  let hours = LIMITS.hours.default;
+  let hours = how.hours;
   if (b.hours !== undefined && b.hours !== null) {
     if (typeof b.hours !== 'number' || !Number.isFinite(b.hours) || b.hours < LIMITS.hours.min || b.hours > LIMITS.hours.max) {
       return bad(`hours must be a number from ${LIMITS.hours.min} to ${LIMITS.hours.max}.`);
@@ -122,7 +149,8 @@ export function readAsk(body: unknown, now: number): Ask | AskError {
     if (b.mode !== 'walk' && b.mode !== 'bike' && b.mode !== 'drive') return bad('mode must be "walk", "bike" or "drive".');
     mode = b.mode;
   }
-  return { origin, start, durationMin: Math.round(hours * 60), mode };
+  const latest = anytime ? endOfDay(start, city.tz) : undefined;
+  return { kind, origin, start, ...(latest && latest > start ? { latest } : {}), durationMin: Math.round(hours * 60), mode };
 }
 
 // ---------------------------------------------------------------- the world, as the app sees it
@@ -134,9 +162,12 @@ export interface Sources {
   nearby: Option[];
 }
 
-/** The matcher's request: the app's, for a date, with no history (there is no device to remember anything). */
+/** The matcher's request: the app's for the same choice, with no history (there is no device to remember anything). */
 export function toRequest(ask: Ask, now: number): MatchRequest {
-  return { now, start: ask.start, durationMin: ask.durationMin, origin: ask.origin, mode: ask.mode, intent: dateIntent(), seed: Math.floor(now / DAY) * 31 };
+  return {
+    now, start: ask.start, durationMin: ask.durationMin, ...(ask.latest ? { latest: ask.latest } : {}),
+    origin: ask.origin, mode: ask.mode, intent: KINDS[ask.kind].intent(), seed: Math.floor(now / DAY) * 31,
+  };
 }
 
 /** The matcher's world, built the way app.tsx builds it. */
@@ -148,7 +179,7 @@ export function toWorld(sources: Sources, now: number): World {
 
 // ---------------------------------------------------------------- the answer
 
-export interface DatePick {
+export interface WidgetPick {
   id: string;
   name: string;
   reason: string;
@@ -165,10 +196,10 @@ export interface DatePick {
   appUrl: string;
 }
 
-export interface DateNight {
+export interface WidgetAnswer {
   generatedAt: string;
   note: string | null;
-  picks: DatePick[];
+  picks: WidgetPick[];
 }
 
 export function siteOf(env: Env): string {
@@ -176,7 +207,7 @@ export function siteOf(env: Env): string {
   return s.endsWith('/') ? s : `${s}/`;
 }
 
-export function toResponse(result: Result, now: number, site: string): DateNight {
+export function toResponse(result: Result, now: number, site: string): WidgetAnswer {
   // An alert (a warning, bad air) always shapes what's said in the app; here it leads the note.
   const note = [result.alert, result.note].filter(Boolean).join(' ') || null;
   return {
@@ -274,7 +305,7 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}): 
 }
 
 const USAGE = {
-  usage: 'POST /date-night with a JSON body { "lat": number, "lng": number }, and optionally "start" (ISO 8601 or epoch ms), "hours" (1-6) and "mode" ("walk", "bike" or "drive"). Location goes in the body only: never in the URL.',
+  usage: 'POST /date-night or /local-today with a JSON body { "lat": number, "lng": number }, and optionally "start" (ISO 8601 or epoch ms), "hours" (1-6) and "mode" ("walk", "bike" or "drive"). Location goes in the body only: never in the URL.',
 };
 
 export interface Deps {
@@ -286,7 +317,8 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   const now = (deps.now ?? Date.now)();
   const url = new URL(request.url);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-  if (url.pathname !== '/date-night') return json({ error: 'not_found', message: 'Nothing here. Try POST /date-night.' }, 404);
+  const kind = url.pathname.replace(/^\/+|\/+$/g, '');
+  if (kind !== 'date-night' && kind !== 'local-today') return json({ error: 'not_found', message: 'Nothing here. Try POST /date-night or POST /local-today.' }, 404);
   // A point in the address would end up in logs along the way. Say how to send it, and use nothing from the query.
   if (request.method === 'GET') return json(USAGE);
   if (request.method !== 'POST') return json({ error: 'method_not_allowed', ...USAGE }, 405, { allow: 'GET, POST, OPTIONS' });
@@ -303,7 +335,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   } catch {
     return json({ error: 'bad_request', message: 'The body must be JSON.' }, 400);
   }
-  const ask = readAsk(body, now);
+  const ask = readAsk(body, now, kind);
   if ('error' in ask) return json({ error: ask.error, message: ask.message }, ask.status);
 
   const site = siteOf(env);
