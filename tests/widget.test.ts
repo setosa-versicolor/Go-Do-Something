@@ -251,9 +251,10 @@ describe('POST /local-today', () => {
     const s = fixtures();
     const onDay = new Set([...s.events.map((e) => e.id), ...toWorld(s, NOW).options.filter((o) => o.category === 'market').map((o) => o.id)]);
     for (const id of ids) expect(onDay.has(id)).toBe(true);
-    for (const p of body.picks) expect(p.appUrl).toBe(`https://example.test/#/p/${encodeURIComponent(p.id)}`);
+    // Each opens as the map's card for it, not the shared-link card.
+    for (const p of body.picks) expect(p.appUrl).toBe(`https://example.test/#/e/${encodeURIComponent(p.id)}`);
     const ask = readAsk(TODAY, NOW, 'local-today') as Ask;
-    expect(body).toEqual(toResponse(match(toRequest(ask, NOW), toWorld(s, NOW)), NOW, ENV.SITE_URL));
+    expect(body).toEqual(toResponse(match(toRequest(ask, NOW), toWorld(s, NOW)), NOW, ENV.SITE_URL, 'local-today'));
   });
 
   it('says so when nothing is on', async () => {

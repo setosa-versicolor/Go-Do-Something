@@ -13,7 +13,7 @@ import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
 import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } from '../core/history';
 import { parseIntent, resolveStart } from '../core/intent';
-import { keyEvents, kindWord, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
+import { keyEventFor, keyEvents, kindWord, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
 import { match, statusLine, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
 import { DAY, HOUR, MIN, daySaid, daysFrom, endOfDay, fmtDay, fmtTime, parseLocalInput, toLocal, toLocalInput } from '../core/time';
@@ -38,6 +38,17 @@ const BLOCKED = /iPhone|iPad|iPod/.test(navigator.userAgent)
   : /Android/.test(navigator.userAgent)
     ? N('Location is turned off for this site. Tap the icon beside the address, open Permissions, allow Location, then reload.')
     : N('Location is turned off for this site. Click the icon beside the address, allow Location, then reload.');
+
+/** The id in a link to one thing that's on (#/e/<id>), opened as the map's card for it. */
+function linkedEvent(hash: string): string | null {
+  const m = /^#\/e\/(.+)$/.exec(hash);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]!);
+  } catch {
+    return null;
+  }
+}
 
 const DURATIONS: [number, string, string][] = [
   [60, N('An hour'), N('in and out')], [120, N('Two hours'), N('room to linger')], [180, N('Three hours'), N('a proper outing')], [300, N('Half the day'), N('no rush at all')],
@@ -155,10 +166,15 @@ export function App() {
   const [line, setLine] = useState(0);
   const [sheet, setSheet] = useState(false);
   // The introduction plays on the first visit, and again from the "?" button.
-  const [intro, setIntro] = useState(() => !seenIntro() && !/^#\/p\//.test(location.hash));
+  const [intro, setIntro] = useState(() => !seenIntro() && !/^#\/[pe]\//.test(location.hash));
   const [keyShow, setKeyShow] = useState<KeyShow>(loadKeyShow);
+  /**
+   * A link to one thing that's on (#/e/<id>, as a widget sends): it opens as the card the map opens for it, whether
+   * or not it is among the day's key events.
+   */
+  const [linked, setLinked] = useState<string | null>(() => linkedEvent(location.hash));
   /** The key event open under the map, by id. */
-  const [onToday, setOnToday] = useState<string | null>(null);
+  const [onToday, setOnToday] = useState<string | null>(() => linked);
   // Gone from the opening screen, it's let go: coming back starts from the whole town again.
   useEffect(() => { if (stage !== 'mood') setOnToday(null); }, [stage]);
   // The introduction waits for the page to be shown (below). If the model never draws (no WebGL), that still happens, over the painted sky.
@@ -203,6 +219,8 @@ export function App() {
   const weather = useRef<Weather | null>(null);
   const liveNow = useRef<LiveNow | null>(null);
   const events = useRef<Option[]>([]);
+  /** Whether the events file has been asked for and answered (or failed): until then, a linked event may yet arrive. */
+  const eventsIn = useRef(false);
   const nearby = useRef<Option[]>([]);
   /** Which lakes the climatology office last called frozen (src/core/lakes.ts); null until it's read, or if it can't be. */
   const lakesCalled = useRef<LakesFile | null>(null);
@@ -258,7 +276,7 @@ export function App() {
       : ask().then((x) => { if (x) saveForecast(x); got(x ?? (age < 6 * HOUR ? kept : null)); });
     // Alerts, air and the like arrive when they arrive. Nothing waits for them.
     fetchLive(city.center).then((x) => { liveNow.current = x; setWeatherTick((n) => n + 1); });
-    const e = fetchJson(`${root()}events.json`, (json) => loadEvents(json, Date.now())).then((x) => { events.current = x ?? []; setWeatherTick((n) => n + 1); });
+    const e = fetchJson(`${root()}events.json`, (json) => loadEvents(json, Date.now())).then((x) => { events.current = x ?? []; eventsIn.current = true; setWeatherTick((n) => n + 1); });
     const n = fetchJson(`${root()}nearby.json`, loadNearby).then((x) => void (nearby.current = x ?? []));
     // Nothing waits for the lakes: until the call is read, they're as they usually are on the date.
     fetchJson(`${root()}lakes.json`, loadLakes).then((x) => { lakesCalled.current = x; setWeatherTick((k) => k + 1); });
@@ -332,6 +350,14 @@ export function App() {
     };
     // A shared link opened in a tab where the app is already running.
     const onHash = () => {
+      const event = linkedEvent(location.hash);
+      if (event) {
+        history.replaceState({ gds: 'mood' }, '');
+        setLinked(event);
+        setOnToday(event);
+        setStage('mood');
+        return;
+      }
       const id = /^#\/p\/(.+)$/.exec(location.hash)?.[1];
       if (!id) return;
       history.replaceState({ gds: 'mood' }, '');
@@ -589,7 +615,16 @@ export function App() {
   // The key events of the day. As a ribbon along the shore, only the one chosen stands on the map; with the
   // details, every one does, and a row of them sits under it.
   const key: KeyEvent[] = !results && keyShow !== 'off' && !intro ? keyEvents([...places, ...events.current], skyTime, tz) : [];
-  const chosenKey = stage === 'mood' ? key.find((k) => k.option.id === onToday) ?? null : null;
+  // A linked event is shown as the map shows it, from whatever is on today, key event or not.
+  const linkedOption = linked ? [...places, ...events.current].find((o) => o.id === linked) : undefined;
+  const linkedKey = linkedOption ? keyEventFor(linkedOption, Date.now(), tz) : null;
+  const chosenKey = stage === 'mood' ? key.find((k) => k.option.id === onToday) ?? (onToday && onToday === linked ? linkedKey : null) : null;
+  // Over, or not something on today: say so as a shared link does (its card, or that it's gone), once the events are in.
+  const sharedId = shared ?? (linked && eventsIn.current && !linkedKey ? encodeURIComponent(linked) : null);
+  const forgetLink = () => {
+    if (/^#\/[pe]\//.test(location.hash)) history.replaceState({ gds: 'mood' }, '', location.pathname + location.search);
+    setLinked(null);
+  };
   const onMap = keyShow === 'details' ? key : chosenKey ? [chosenKey] : [];
   const chosenAt = chosenKey ? onMap.indexOf(chosenKey) : -1;
   const choose = (id: string) => setOnToday(id === onToday ? null : id);
@@ -690,8 +725,8 @@ export function App() {
               </div>
             </section>
           )}
-          {shared && <Shared id={shared} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(shared))} onSave={() => toggleSave(decodeURIComponent(shared))}
-            onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); }} />}
+          {sharedId && <Shared id={sharedId} options={[...places, ...events.current, ...nearby.current]} weather={weather.current} mode={mode} saved={memory.saved.includes(decodeURIComponent(sharedId))} onSave={() => toggleSave(decodeURIComponent(sharedId))}
+            onClose={() => { history.replaceState({ gds: 'mood' }, '', location.pathname + location.search); setShared(null); setLinked(null); }} />}
           {ahead.length > 0 && (
             <section class="ahead" aria-labelledby="ahead-h">
               <h2 class="q" id="ahead-h">{tr('Coming up')} <span>{tr('in the sky and the weather')}</span></h2>
@@ -715,7 +750,7 @@ export function App() {
               </ul>
             </section>
           )}
-          {key.length > 0 && (keyShow === 'details' || chosenKey) && (
+          {((key.length > 0 && keyShow === 'details') || chosenKey) && (
             <section class="ontoday" aria-label={tr('On today')}>
               {keyShow === 'details' && <h2 class="q">{tr('On today')} <span>{tr('tap one to see it on the map')}</span></h2>}
               {keyShow === 'details' && <div class="pills evs">
@@ -730,7 +765,7 @@ export function App() {
               </div>}
               {chosenKey && (
                 <OnToday k={chosenKey} now={now} mode={mode} origin={origin} saved={memory.saved.includes(chosenKey.option.id)}
-                  onSave={() => toggleSave(chosenKey.option.id)} onGo={() => record(chosenKey.option.id, 'go')} onClose={() => setOnToday(null)} />
+                  onSave={() => toggleSave(chosenKey.option.id)} onGo={() => record(chosenKey.option.id, 'go')} onClose={() => { setOnToday(null); if (chosenKey.option.id === linked) forgetLink(); }} />
               )}
             </section>
           )}
@@ -1134,11 +1169,17 @@ function OnToday(props: { k: KeyEvent; now: number; mode: Mode; origin: LatLng |
       {o.story && o.story !== o.what && <p class="story">{o.story}</p>}
       <div class="ev-actions">
         <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>{tr('Take me there')}</a>
-        {o.url && <a class="link" href={o.url} target="_blank" rel="noopener">{o.source && SOURCES[o.source] ? tr('Details ({source})', { source: SOURCES[o.source]! }) : tr('Their website')}</a>}
+        <DetailsLink o={o} />
         <button type="button" class="link" aria-pressed={props.saved} onClick={props.onSave}>{props.saved ? tr('Saved') : tr('Save')}</button>
       </div>
     </article>
   );
+}
+
+/** Where it comes from: "Details (Isthmus)" for a calendar's listing, or the place's own site. Nothing if it has neither. */
+function DetailsLink({ o }: { o: Option }) {
+  if (!o.url) return null;
+  return <a class="link" href={o.url} target="_blank" rel="noopener">{o.source && SOURCES[o.source] ? tr('Details ({source})', { source: SOURCES[o.source]! }) : tr('Their website')}</a>;
 }
 
 /** A suggestion a friend sent. Judged by the same matcher, for right now. */
@@ -1164,6 +1205,7 @@ function Shared(props: { id: string; options: Option[]; weather: Weather | null;
         <button onClick={props.onSave} aria-pressed={props.saved}>{props.saved ? tr('Saved') : tr('Save')}</button>
         <button onClick={props.onClose}>{tr('Close')}</button>
       </div>
+      {o.url && <p class="details"><DetailsLink o={o} /></p>}
     </section>
   );
 }

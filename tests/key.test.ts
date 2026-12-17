@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyEvents, lookOf, sportOf, whenLong, whenShort } from '../src/core/key';
+import { keyEventFor, keyEvents, lookOf, sportOf, whenLong, whenShort } from '../src/core/key';
 import { HOUR, MIN } from '../src/core/time';
 import { places } from '../src/cities/madison';
 import type { Option } from '../src/core/types';
@@ -118,5 +118,20 @@ describe('saying when', () => {
     const late = ev('late', 13, { when: { start: thu(13), end: thu(15) } });
     expect(keyEvents([late], thu(13) + 5 * MIN, TZ)).toHaveLength(1);
     expect(whenLong(keyEvents([late], thu(13) + 5 * MIN, TZ)[0]!, thu(13) + 5 * MIN, TZ)).toBe('Started at 1 pm');
+  });
+
+  it('gives the card for any one thing on today, key event or not, as a link opens it', () => {
+    // Nine bands: only eight make the list, but a link to the ninth still opens its card.
+    const bands = Array.from({ length: 9 }, (_, i) => ev(`band-${i}`, 19));
+    const shown = new Set(keyEvents(bands, thu(13), TZ).map((k) => k.option.id));
+    const left = bands.find((b) => !shown.has(b.id))!;
+    expect(keyEventFor(left, thu(13), TZ)).toMatchObject({ option: left, start: thu(19), end: thu(21), look: 'music' });
+    expect(whenLong(keyEventFor(left, thu(13), TZ)!, thu(13), TZ)).toBe('Starts at 7 pm tonight');
+    // A market on its day; nothing for one that's missed, tomorrow's, or a place that's always there.
+    const dane = places.find((p) => p.id === 'farmers-market')!;
+    expect(keyEventFor(dane, at(2026, 7, 11, 9), TZ)).toMatchObject({ look: 'market' });
+    expect(keyEventFor(ev('gone', 9), thu(13), TZ)).toBeNull();
+    expect(keyEventFor(ev('later', 12, { when: { start: thu(12) + 24 * HOUR, end: thu(14) + 24 * HOUR } }), thu(13), TZ)).toBeNull();
+    expect(keyEventFor(places.find((p) => p.category === 'cafe')!, thu(13), TZ)).toBeNull();
   });
 });

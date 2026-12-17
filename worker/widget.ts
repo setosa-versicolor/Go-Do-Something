@@ -103,12 +103,19 @@ export function tonight(now: number): number {
 export type Kind = 'date-night' | 'local-today';
 
 /** What each endpoint asks, and its defaults, as the app has them for the same choice. */
-export const KINDS: Record<Kind, { intent: () => Intent; label: string; hours: number; start: (now: number) => number; anytime: boolean }> = {
+/**
+ * How a pick opens in the app. `p`: the shared-link card ("A friend thought you'd like this"), which can show
+ * anything on the list. `e`: the card the map opens for something on today (when, "Take me there", the source's
+ * page), which is what everything "Local today" gives is.
+ */
+type Link = 'p' | 'e';
+
+export const KINDS: Record<Kind, { intent: () => Intent; label: string; hours: number; start: (now: number) => number; anytime: boolean; link: Link }> = {
   // The evening, for three hours.
-  'date-night': { intent: dateIntent, label: 'Date night', hours: 3, start: tonight, anytime: false },
+  'date-night': { intent: dateIntent, label: 'Date night', hours: 3, start: tonight, anytime: false, link: 'p' },
   // Choosing "Local today" with no time named moves the app's start to "any time today": from now until midnight,
   // each thing timed to when it's on. Two hours is the app's own default length.
-  'local-today': { intent: todayIntent, label: 'Local today', hours: 2, start: (now) => now, anytime: true },
+  'local-today': { intent: todayIntent, label: 'Local today', hours: 2, start: (now) => now, anytime: true, link: 'e' },
 };
 
 /** Read and check the body. The point is rounded before anything else looks at it. */
@@ -207,7 +214,7 @@ export function siteOf(env: Env): string {
   return s.endsWith('/') ? s : `${s}/`;
 }
 
-export function toResponse(result: Result, now: number, site: string): WidgetAnswer {
+export function toResponse(result: Result, now: number, site: string, kind: Kind = 'date-night'): WidgetAnswer {
   // An alert (a warning, bad air) always shapes what's said in the app; here it leads the note.
   const note = [result.alert, result.note].filter(Boolean).join(' ') || null;
   return {
@@ -224,8 +231,7 @@ export function toResponse(result: Result, now: number, site: string): WidgetAns
       stretch: p.stretch ?? null,
       turn: p.turn ?? false,
       url: p.option.url ?? null,
-      // The app opens a shared pick from #/p/<id> (places, events and the map alike).
-      appUrl: `${site}#/p/${encodeURIComponent(p.option.id)}`,
+      appUrl: `${site}#/${KINDS[kind].link}/${encodeURIComponent(p.option.id)}`,
     })),
   };
 }
@@ -342,7 +348,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   try {
     const sources = await (deps.gather ?? gather)(site, now);
     const result = match(toRequest(ask, now), toWorld(sources, now));
-    return json(toResponse(result, now, site));
+    return json(toResponse(result, now, site, kind));
   } catch {
     // Deliberately not logged: the request carried a location.
     return json({ error: 'failed', message: 'Something went wrong on our side. Try again shortly.' }, 500);
