@@ -154,6 +154,27 @@ describe('event listings', () => {
     expect(o({}).moods.date).toBe(0.6);
   });
 
+  it('lets you drop in on folk music you join in, and calls it odd, but not a jazz jam or a plain open mic', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    // A choro jam and a hootenanny: come when you like, bring an instrument, and few would have thought of it.
+    const choro = o({ title: 'Brazilian Choro Jam', description: '6 pm fourth Tuesdays.', venue: 'Muso' });
+    expect(choro).toMatchObject({ what: 'Open mic at Muso', dropIn: true, moods: { lively: 1, odd: 0.6 } });
+    expect(choro.moods.date).toBeUndefined();
+    expect(o({ title: 'Southern Wisconsin Old Time Beginners Jam', description: '1:30 pm fourth Sundays. Free/donations.', venue: 'Muso' })).toMatchObject({ dropIn: true, moods: { odd: 0.6 } });
+    expect(o({ title: 'Wild Hog in the Woods Hootenanny', description: 'Bring music & instruments. Free/donations.', venue: 'Wil-Mar Center' })).toMatchObject({ dropIn: true, moods: { odd: 0.6 } });
+    // Near misses: an open mic in a tavern is not odd, and a jazz jam stays what it was.
+    expect(o({ title: 'Open Mic', description: '10 pm Sundays. Free.', venue: "Mickey's Tavern" }).moods.odd).toBeUndefined();
+    expect(o({ title: 'Django Jazz Jam', description: '7 pm Tuesdays. Free.', venue: "Leopold's Books Bar Caffe" }).moods.odd).toBeUndefined();
+  });
+
+  it('does not drop a walk for saying where to meet, and still drops a meeting', () => {
+    const v = (over: Partial<RawEvent>) => judge(raw(over), venues, city.center);
+    const walk = v({ title: 'Bird & Nature Adventure', description: 'Fourth Sundays. Click through for topics/meeting location specifics.', venue: 'Tenney Park' });
+    expect(walk).toMatchObject({ option: { category: 'trail' } });
+    // Near miss: a meeting is still a meeting.
+    expect(v({ title: 'Friends of Tenney Park', description: 'Monthly meeting, all welcome.', venue: 'Tenney Park' })).toEqual({ dropped: 'filler' });
+  });
+
   it('calls a film something to think about, and only a documentary something to learn from', () => {
     const film = (description: string) => toOption(raw({ title: 'WUD Film Presents: Autumn Sonata', description, venue: 'Union South' }), venues, city.center)!.moods;
     expect(film('Free.')).toEqual({ date: 0.6, cozy: 0.6, think: 0.6 });

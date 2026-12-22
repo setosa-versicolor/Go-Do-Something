@@ -204,3 +204,27 @@ Left alone: the Hmong New Year festival, the Frosty Feast dinner show and the Da
 For the owner: merge one of #10 and #11 and close the other. This branch, #10 and #11 each append to `golden.json`, `baseline.json` and `history.jsonl`, so whichever lands second needs those files merged by hand (the key items don't overlap: different dates and ids), and the floor set again with `--raise-floor` after.
 
 Next: after the films fix lands, the calendar-tag rule above. Then "date" on 81% of events, most of it bar music.
+
+### 2026-12-21: folk jams you join in; a walk's meeting place
+
+Ran on its schedule, listings refreshed on Monday 2026-12-21 (fetched early on the 22nd UTC): 254, Christmas week. The Isthmus feed read to the end; the Aldo Leopold Nature Center calendar answered 403 and gave nothing. Key grown by 20 (15 dev, 5 holdout): 10 drawn at random by a seeded script, 10 at weak spots (odd, eat, cozy, learn, nature, a family concert in a bar). Old rules against new, on the same 151 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (115) | before | 79% | 97% | 100% | 93% | 89% | 82% | 80% | 81% |
+| dev (115) | after | 81% | 97% | 100% | 93% | 92% | 83% | 80% | 81% |
+| holdout (36) | before | 78% | 96% | 100% | 92% | 85% | 84% | 87% | 86% |
+| holdout (36) | after | 78% | 96% | 100% | 92% | 90% | 86% | 89% | 87% |
+
+Fixed:
+
+- **Folk music you join in** (a bluegrass, old-time, choro, Celtic or folk jam, a hootenanny, a song circle, a shanty sing, a sing-along) is an open mic: drop in, no `date`, and `odd`. The jazz jam and the plain open mic stay as they were. Taken from #11's proposal, judged on its own.
+- **"Meeting location" is where a walk starts**, not a meeting: the Bird & Nature Adventure at Picnic Point is no longer dropped as filler.
+
+Week: kept 122 → 123, "odd" 3% → 8% of events (Something odd and Offbeat reach the same), "date" 65% → 63%, mood diversity 0.728 → 0.747. The floor came out lower on some numbers (dev keep 82% → 81%, holdout keep 84% → 78%) because the new listings are harder; the table above is the fair test. Holdout turn-up's 5 points are one or two listings.
+
+Tried and taken out: **a band in a bar is not a date, unless it's jazz.** Dev agreed (8 bar gigs labelled without `date`, the one jazz gig with it), but holdout mood recall fell 87% → 80%: holdout labels bluegrass and a Cajun band at the Harmony, and Ced Ba'etch' at The Perch, as dates, while Ced Ba'etch' at Mickey's in dev is not. The key disagrees with itself here; that is for a person to settle, not a rule.
+
+Left alone: Isthmus also lists the Children's Museum's programs and they are dropped as "can't tell what it is"; the museum's own calendar has them, and giving the venue a `usual` kind would let the thinner Isthmus copy win the de-duplication. Leopold's Books Bar Caffe isn't `bar: true`, so its jazz jam carries no `drink` and its birthday social is dropped. The Madison Jazz Jam is dropped for the "workshop" before it. A children's "story hour" isn't read as for families (one listing). `npm run explain` again showed only places (it reads the published file, which `--dry` doesn't refresh).
+
+Next: a person's ruling on bands in bars and `date`, then the rule above. Then Leopold's as a bar, and the Children's Museum listings on Isthmus.

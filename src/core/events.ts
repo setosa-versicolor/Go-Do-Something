@@ -92,6 +92,8 @@ const FILLER =
   /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic)\b/i;
 /** "RSVP for Zoom option": an event in a room, also streamed. Not an online event. */
 const ONLINE_OPTION = /\b(zoom|virtual|online|livestream) (option|link|stream)\b/gi;
+/** "Click through for meeting location": where a walk starts, not a meeting. */
+const MEETING_PLACE = /\bmeeting (location|place|point|spot)s?\b/gi;
 
 // How a listing tells us it is outdoors or meant for families. These are read from the listing's own
 // words, so they are kept strict: a film *about* a parade, or a play with children in it, is neither.
@@ -131,6 +133,11 @@ const PROGRAM_CUES: [Mood, RegExp][] = [
 // Classical music, from what the listing names: the form, the ensemble, the instrument, or the music school putting it on.
 // "Quartet" or "trio" alone is not enough: the Russ Johnson Quartet is a jazz band in a bar.
 const CLASSICAL = /\b(recitals?|chamber (music|orchestra|ensemble)|baroque|string quartet|piano trio|symphon(y|ic)|philharmonic|orchestra|concertos?|sonatas?|cantatas?|oratorio|violin|viola|cello|cellist|harpsichord|school of music|faculty artist)\b/i;
+/**
+ * Folk music you join in: a bluegrass or old-time jam, a hootenanny, a shanty sing. Bring an instrument or your voice
+ * and come when you like (they are open mics, below), and few would have thought of it. A jazz jam or a plain open mic is not odd.
+ */
+const FOLK_JAM = /\b(hootenann(y|ies)|sing-?along|shanty sing|song circle|(bluegrass|choro|old[- ]time|celtic|irish|folk) (beginners'? )?jam)\b/i;
 /** A documentary film: something to learn from as well as think about. */
 const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
 
@@ -149,7 +156,7 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   { category: 'music', label: 'Classical concert', re: CLASSICAL, moods: { date: 0.6, cozy: 0.6, think: 0.6 } },
   { category: 'show', label: 'Show', re: /\b(comedy|stand-?up|improv|theat(er|re)|dance|ballet|opera|burlesque|drag|fashion show)\b/i, moods: { lively: 1, date: 0.6 } },
   // Nobody waits for the first act of an open mic or a jam: you turn up when you like. It's a room of strangers taking turns, not a date.
-  { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|bluegrass jam|song circle)\b/i, moods: { lively: 1 }, dropIn: true },
+  { category: 'music', label: 'Open mic', re: /\b(open mic|open[- ]mike|open jam|open stage|jam session|song circle|hootenann(y|ies)|sing-?along|shanty sing|(bluegrass|choro|old[- ]time|celtic|irish|folk) (beginners'? )?jam)\b/i, moods: { lively: 1 }, dropIn: true },
   { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true },
   { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|ensemble|songwriter|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
@@ -208,7 +215,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   if (CANT_GO.test(text)) return { dropped: 'sold out or cancelled' };
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
   // A lecture "with a Zoom option" happens in a room: the option is not the event.
-  const inPerson = text.replace(ONLINE_OPTION, '');
+  const inPerson = text.replace(ONLINE_OPTION, '').replace(MEETING_PLACE, '');
   const read = raw.own ? title : inPerson;
   if (!raw.preset && FILLER.test(dance ? read.replace(DANCE_WORDS_NOT_FILLER, '') : read)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
@@ -234,7 +241,8 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
   const kindMoods = raw.preset?.kids === 2
     ? { kids: raw.preset.moods.kids ?? 1, ...Object.fromEntries(PROGRAM_CUES.filter(([, re]) => re.test(description)).map(([m]) => [m, 0.6])) }
-    : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 } : kind.moods;
+    : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 }
+    : kind.label === 'Open mic' && FOLK_JAM.test(text) ? { ...kind.moods, odd: 0.6 } : kind.moods;
   // A band in a bar plays for a couple of hours to whoever walks in; a concert hall wants you in your seat at the start.
   const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(venue?.bar) && length >= 90);
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.
