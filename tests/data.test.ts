@@ -4,6 +4,7 @@ import { inSeason, parseHours } from '../src/core/hours';
 import { CATEGORIES, MOODS } from '../src/core/types';
 import { city, places, shape, venues } from '../src/cities/madison';
 import { SITES } from '../src/ui/scene-landmarks';
+import { hillAt } from '../src/ui/scene-land';
 
 describe('the Madison list', () => {
   it('never gives two places the same reason', () => {
@@ -124,6 +125,32 @@ describe('the shape of the city', () => {
       return reach && (toRoad(m.east, m.north) < reach * 0.7 || water(m.east, m.north) < reach * 0.7);
     });
     expect(crowded.map((m) => m.name)).toEqual([]);
+  });
+
+  it('keeps the brick street, the prairies and the marshes out of the lakes', () => {
+    const { from, to, mall } = shape.promenade!;
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    for (let d = 0; d <= long + mall!; d += 0.02) {
+      const at = [from[0] + ((to[0] - from[0]) * d) / long, from[1] + ((to[1] - from[1]) * d) / long] as const;
+      expect(water(...at)).toBeGreaterThan(0.05);
+    }
+    for (const g of shape.grounds!) expect(water(g.east, g.north), g.name).toBeGreaterThan(0.05);
+  });
+
+  it('puts each secret where it belongs: two in Mendota, the rest on dry ground', () => {
+    for (const s of shape.secrets!) {
+      if (s.kind === 'liberty' || s.kind === 'serpent') expect(water(s.east, s.north), s.name).toBeLessThan(-0.1);
+      else expect(water(s.east, s.north), s.name).toBeGreaterThan(0.05);
+    }
+  });
+
+  it('has nowhere to go on top of a hill, where a beacon would be buried', () => {
+    const buried = [...places, ...venues].filter((p) => {
+      const { east, north } = offsetMiles(city.center, p);
+      return hillAt(shape, east, north) > 0.02;
+    });
+    expect(buried).toEqual([]);
+    for (const r of shape.roads) for (let i = 1; i + 1 < r.length; i += 2) expect(hillAt(shape, r[i]!, r[i + 1]!)).toBeLessThan(0.02);
   });
 
   it('puts landmarks on land', () => {

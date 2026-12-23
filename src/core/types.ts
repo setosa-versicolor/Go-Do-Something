@@ -186,6 +186,21 @@ export interface CityShape {
   airfield?: { runways: { ref: string; line: number[] }[]; taxiways: number[][]; aprons: number[][]; terminals: number[][] };
   /** Places hung with coloured lights around the holidays, beyond the central square. */
   holidayLights?: { name: string; east: number; north: number; radius: number }[];
+  /** Streets run round the central square, and the roads that arrive there end on them. */
+  square?: boolean;
+  /**
+   * The street everyone walks: brick, lined with small shops, lights strung across it. From the edge of the square
+   * (or wherever `from` is) to `to`, with a green at the far end, `mall` miles long.
+   */
+  promenade?: { name: string; from: [east: number, north: number]; to: [east: number, north: number]; mall?: number; colors: string[] };
+  /** Parts of town that are built their own way. Each is everything within `reach` miles of a line. */
+  quarters?: { name: string; style: 'painted' | 'campus' | 'warehouse'; line: number[]; reach: number }[];
+  /** Open ground that isn't lawn: tall grass and flowers, or reeds and standing water. */
+  grounds?: { name: string; kind: 'prairie' | 'marsh'; east: number; north: number; radius: number }[];
+  /** High ground beyond the edge of town: how far across from the middle, and how high (drawn, not surveyed). */
+  hills?: { east: number; north: number; radius: number; height: number }[];
+  /** Small things to come across. No people among them: the model leaves people out on purpose. */
+  secrets?: { kind: 'flamingos' | 'cranes' | 'liberty' | 'serpent'; name: string; east: number; north: number; turn?: number }[];
   /** The place (by id) whose opening hours say when the market is set up on the central square. */
   marketPlace?: string;
   /** The street grid's angle downtown, radians. */

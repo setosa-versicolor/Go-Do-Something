@@ -27,13 +27,59 @@ export const shape: CityShape = {
   gridTurn: Math.PI / 4,
   // The farmers' market rings the Capitol when this place is open.
   marketPlace: 'farmers-market',
+  square: true,
+  // State Street, from the Square's west corner to Library Mall. Coordinates from the map, but the Square is drawn
+  // twice its size, so the first two blocks are under it.
+  promenade: {
+    name: 'State Street', from: [-0.325, 0.007], to: [-0.665, 0.015], mall: 0.12,
+    colors: ['#e9c46a', '#d9694a', '#f1e3c6', '#6fa8a0', '#c9563f', '#e8d3a6', '#8fb0c9', '#f0b48a', '#b7c48a', '#f4ead6', '#c98aa0', '#e2a45a'],
+  },
+  quarters: [
+    { name: 'Marquette and Willy Street', style: 'painted', line: [0.62, 0.2, 1.1, 0.52, 1.42, 0.84], reach: 0.19 },
+    { name: 'Tenney-Lapham', style: 'painted', line: [0.42, 0.72, 1.0, 1.32], reach: 0.16 },
+    { name: 'Atwood', style: 'painted', line: [1.6, 0.98, 2.2, 1.25, 2.75, 1.1], reach: 0.3 },
+    { name: 'Vilas and Monroe Street', style: 'painted', line: [-1.55, -0.72, -2.3, -1.35], reach: 0.26 },
+    { name: 'The university', style: 'campus', line: [-0.75, -0.02, -1.6, 0.12], reach: 0.36 },
+    { name: 'East Washington Avenue', style: 'warehouse', line: [0.5, 0.52, 1.35, 1.41], reach: 0.16 },
+  ],
+  // Where the map has a prairie or a marsh worth the name; Pheasant Branch and Nine Springs are by eye.
+  grounds: [
+    { name: 'Curtis Prairie', kind: 'prairie', east: -2.336, north: -2.493, radius: 0.27 },
+    { name: 'Greene Prairie', kind: 'prairie', east: -2.792, north: -3.285, radius: 0.2 },
+    { name: 'North Mendota Prairie', kind: 'prairie', east: -3.17, north: 3.43, radius: 0.3 },
+    { name: 'Pheasant Branch prairie', kind: 'prairie', east: -5.2, north: 2.98, radius: 0.27 },
+    { name: 'Wingra Marsh', kind: 'marsh', east: -2.43, north: -1.8, radius: 0.2 },
+    { name: 'Gardner Marsh', kind: 'marsh', east: -1.22, north: -1.68, radius: 0.22 },
+    { name: 'Class of 1918 Marsh', kind: 'marsh', east: -2.365, north: 0.521, radius: 0.14 },
+    { name: "Dunn's Marsh", kind: 'marsh', east: -3.477, north: -3.542, radius: 0.16 },
+    { name: 'Nine Springs', kind: 'marsh', east: 1.2, north: -3.1, radius: 0.32 },
+    { name: 'Cherokee Marsh', kind: 'marsh', east: 0.35, north: 5.45, radius: 0.5 },
+  ],
+  // The Driftless hills begin past Middleton and Verona, where the glacier stopped. By eye, and nearer than they are.
+  hills: [
+    { east: -12.3, north: -1.3, radius: 1.6, height: 0.57 }, { east: -13.6, north: 1.5, radius: 1.9, height: 0.72 },
+    { east: -14.9, north: -3.2, radius: 2.2, height: 0.87 }, { east: -12.7, north: -4.9, radius: 1.6, height: 0.61 },
+    { east: -16.8, north: -0.6, radius: 2.4, height: 1.14 }, { east: -13.2, north: 4.3, radius: 1.7, height: 0.57 },
+    { east: -15.9, north: 4.6, radius: 2.1, height: 0.76 }, { east: -11.7, north: 7.4, radius: 1.5, height: 0.46 },
+    { east: -17.4, north: -6.2, radius: 2.6, height: 0.95 }, { east: -11.2, north: -8.2, radius: 1.5, height: 0.49 },
+  ],
+  // Local jokes and neighbours. The flamingos came to Bascom Hill in 1979; the winter before, the top of the Statue of
+  // Liberty came up through the ice off the Union. Bozho is the serpent people said they saw in Mendota.
+  secrets: [
+    { kind: 'flamingos', name: 'Flamingos on Bascom Hill', east: -0.93, north: 0.0 },
+    { kind: 'liberty', name: 'Lady Liberty, on the ice', east: -0.86, north: 0.36, turn: -0.5 },
+    { kind: 'serpent', name: 'Bozho, the Mendota serpent', east: -1.15, north: 1.25, turn: 0.4 },
+    { kind: 'cranes', name: 'Sandhill cranes', east: -3.2, north: 3.4, turn: 0.6 },
+    { kind: 'cranes', name: 'Sandhill cranes', east: -2.8, north: -3.29, turn: 2.2 },
+  ],
   // Holiday Fantasy in Lights, the drive-through display at Olin Park.
   holidayLights: [{ name: 'Holiday Fantasy in Lights', ...lightsAt(43.053, -89.378), radius: 0.2 }],
   urbanRadius: 5.2,
   // The skyline, as seen from across Lake Monona: broad slabs of nearly even
   // height in cream, brick and grey stone, none taller than the dome's base.
   // Positions are from each building's street address; sizes and colors are by
-  // eye from photographs.
+  // eye from photographs. (The Overture Center, The Hub and The James are a few blocks
+  // off, to leave State Street and Johnson Street room beside the outsized Square.)
   buildings: [
     { name: 'State Office Building', east: 0.118, north: -0.197, w: 0.13, d: 0.07, h: 0.17, color: '#b9b6ad', style: 'stepped' },
     { name: 'Hilton Monona Terrace', east: 0.153, north: -0.144, w: 0.1, d: 0.05, h: 0.165, color: '#e3ddd0' },
@@ -46,14 +92,14 @@ export const shape: CityShape = {
     { name: 'Lake Terrace', east: -0.081, north: 0.15, w: 0.08, d: 0.06, h: 0.15, color: '#8f4a3a' },
     { name: 'Madison Concourse Hotel', east: -0.119, north: 0.063, w: 0.11, d: 0.07, h: 0.15, color: '#cfc6b8' },
     { name: '100 Wisconsin Avenue', east: -0.081, north: 0.063, w: 0.08, d: 0.07, h: 0.14, color: '#8fa3b3', style: 'glass' },
-    { name: 'Overture Center', east: -0.211, north: -0.039, w: 0.14, d: 0.1, h: 0.07, color: '#e3ddd0', style: 'dome' },
+    { name: 'Overture Center', east: -0.53, north: -0.078, turn: 0, w: 0.12, d: 0.08, h: 0.07, color: '#e3ddd0', style: 'dome' },
     { name: 'Verex Plaza', east: -0.126, north: 0.382, w: 0.1, d: 0.06, h: 0.13, color: '#d9cbb0' },
     { name: 'The Edgewater', east: -0.283, north: 0.311, w: 0.11, d: 0.05, h: 0.13, color: '#e3ddd0' },
     { name: 'Blount Street power plant', east: 0.442, north: 0.306, w: 0.12, d: 0.08, h: 0.08, color: '#8f4a3a', style: 'stacks' },
     { name: 'The Constellation', east: 0.404, north: 0.451, w: 0.08, d: 0.07, h: 0.16, color: '#5f6f7d', style: 'glass' },
     { name: 'The Galaxie', east: 0.489, north: 0.512, w: 0.09, d: 0.07, h: 0.165, color: '#b9b6ad', style: 'glass' },
-    { name: 'The Hub', east: -0.559, north: -0.025, w: 0.11, d: 0.08, h: 0.15, color: '#5a5552' },
-    { name: 'The James', east: -0.493, north: -0.074, w: 0.09, d: 0.07, h: 0.15, color: '#b7a58c' },
+    { name: 'The Hub', east: -0.5, north: -0.31, w: 0.11, d: 0.08, h: 0.15, color: '#5a5552' },
+    { name: 'The James', east: -0.4, north: -0.22, w: 0.09, d: 0.07, h: 0.15, color: '#b7a58c' },
     { name: 'Witte Hall', east: -0.654, north: -0.226, w: 0.1, d: 0.045, h: 0.14, color: '#c9b48f' },
     { name: 'Sellery Hall', east: -0.812, north: -0.214, w: 0.1, d: 0.045, h: 0.14, color: '#c9b48f' },
     { name: 'Ogg Hall', east: -0.801, north: -0.285, w: 0.1, d: 0.05, h: 0.12, color: '#a8553f' },

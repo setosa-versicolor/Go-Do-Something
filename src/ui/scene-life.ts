@@ -176,7 +176,7 @@ export function addLife(ctx: LifeContext): Life {
 
   const market = new THREE.Group();
   const stallRing = ctx.lawn + 0.034;
-  const walkRing = ctx.lawn + 0.072;
+  const walkRing = ctx.lawn + 0.058;
   /** A point `t` (0..1) of the way round a square of half-width `h`, counter-clockwise seen from above. */
   const round = (t: number, h: number): [number, number] => {
     const s = (((t % 1) + 1) % 1) * 4;

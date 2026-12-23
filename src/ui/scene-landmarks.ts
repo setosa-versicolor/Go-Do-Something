@@ -335,24 +335,31 @@ function parked(k: Kit, w: number, z: number) {
   }
 }
 
-/** Draws every landmark that has a site here, as one mesh in `mat`, which takes its colours from the vertices and must be two-sided. */
-export function addSites(landmarks: Landmark[], mat: THREE.Material, town: {
+/** What a kit needs of the town: its own way with windowed buildings, and its lamps. */
+export interface Town {
   block(east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0: number, plain: boolean): void;
   lamp(east: number, y: number, north: number, color: string, size: number): void;
-}): THREE.Mesh | null {
+}
+
+/** Draws every landmark that has a site here, as one mesh in `mat`, which takes its colours from the vertices and must be two-sided. */
+export function addSites(landmarks: Landmark[], mat: THREE.Material, town: Town): THREE.Mesh | null {
+  const paint = createKit(town);
+  for (const m of landmarks) SITES[m.kind]?.draw(paint.at(m.east, m.north, m.turn));
+  return paint.mesh(mat);
+}
+
+/** A box of solids to draw with, wherever you stand it (`at`). Everything drawn comes out as one mesh. */
+export function createKit(town: Partial<Town> = {}): { at(east: number, north: number, turn?: number, y?: number): Kit; mesh(mat: THREE.Material): THREE.Mesh | null } {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
   const tint = new THREE.Color();
   const v = new THREE.Vector3();
   const unit = { box: new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), ball: new THREE.IcosahedronGeometry(1, 1) };
-  for (const m of landmarks) {
-    const site = SITES[m.kind];
-    if (!site) continue;
-    const turn = m.turn ?? 0;
+  const at = (east: number, north: number, turn = 0, up = 0): Kit => {
     const c = Math.cos(turn);
     const s = Math.sin(turn);
-    const world = new THREE.Matrix4().makeRotationY(turn).setPosition(m.east, 0, -m.north);
+    const world = new THREE.Matrix4().makeRotationY(turn).setPosition(east, up, -north);
     /** `local` places the geometry on the site; z runs to the left of x there, so it is turned over on the way into the scene. */
     const put = (g: THREE.BufferGeometry, local: THREE.Matrix4, color: string) => {
       const flat = g.index ? g.toNonIndexed() : g;
@@ -375,8 +382,8 @@ export function addSites(landmarks: Landmark[], mat: THREE.Material, town: {
     };
     const placed = (x: number, y: number, z: number, about = 0, w = 1, h = 1, d = 1) =>
       new THREE.Matrix4().compose(new THREE.Vector3(x, y, -z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), about), new THREE.Vector3(w, h, d));
-    site.draw({
-      block: (x, z, w, d, h, color, y0 = 0, plain = false) => town.block(m.east + x * c - z * s, m.north + x * s + z * c, w, d, h, turn, color, y0, plain),
+    return {
+      block: (x, z, w, d, h, color, y0 = 0, plain = false) => town.block?.(east + x * c - z * s, north + x * s + z * c, w, d, h, turn, color, y0, plain),
       box: (x, y, z, w, h, d, color, about = 0) => put(unit.box, placed(x, y, z, about, w, h, d), color),
       drum: (x, y, z, r1, r0, h, color, sides = 10, about = 0) => put(new THREE.CylinderGeometry(r1, r0, h, sides), placed(x, y + h / 2, z, about), color),
       ball: (x, y, z, r, color, stretch = [1, 1, 1]) => put(unit.ball, placed(x, y, z, 0, r * stretch[0], r * stretch[1], r * stretch[2]), color),
@@ -391,13 +398,16 @@ export function addSites(landmarks: Landmark[], mat: THREE.Material, town: {
         put(g, placed(x, y, z, about), color);
       },
       solid: (t, color) => put(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(t.map((n, i) => (i % 3 === 2 ? -n : n)), 3)), new THREE.Matrix4(), color),
-      lamp: (x, y, z, color = '#ffcf8a', size = 0.035) => town.lamp(m.east + x * c - z * s, y, m.north + x * s + z * c, color, size),
-    });
-  }
-  if (!pos.length) return null;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return new THREE.Mesh(g, mat);
+      lamp: (x, y, z, color = '#ffcf8a', size = 0.035) => town.lamp?.(east + x * c - z * s, up + y, north + x * s + z * c, color, size),
+    };
+  };
+  const mesh = (mat: THREE.Material) => {
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return new THREE.Mesh(g, mat);
+  };
+  return { at, mesh };
 }

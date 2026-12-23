@@ -13,7 +13,10 @@ import { createDrift, createFish, type Drift } from './scene-ice';
 import { edgeDistance } from '../core/geo';
 import type { CityShape, Landmark } from '../core/types';
 import { createBridge, type Bridge } from './scene-bridge';
-import { addSites, SITES } from './scene-landmarks';
+import { createLand, groundAt, hillAt } from './scene-land';
+import { addSecrets } from './scene-secrets';
+import { alongStreet, drawPromenade, SHOPS } from './scene-street';
+import { addSites, createKit, SITES } from './scene-landmarks';
 import { addLife } from './scene-life';
 import { addMarks } from './scene-events';
 import type { Look as EventLook, Sport } from '../core/key';
@@ -483,7 +486,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const FOOT: Partial<Record<Landmark['kind'], readonly [number, number]>> = { stadium: [0.122, 0.196], arena: [0.115, 0.115] };
   const kept = shape.landmarks.filter((m) => m.kind === 'woods' || m.kind === 'airport' || m.kind === 'stadium');
   const quiet = (east: number, north: number) =>
-    inField(east, north) || shape.landmarks.some((m) => Math.hypot(east - m.east, north - m.north) < (SITES[m.kind]?.reach ?? 0) + 0.03) || kept.some((m) => Math.hypot(east - m.east, north - m.north) < (m.kind === 'woods' ? m.radius ?? 0.3 : m.kind === 'airport' ? (field ? 0 : 0.8) : 0.22));
+    inField(east, north) || Boolean(groundAt(shape, east, north, 0.95)) || shape.landmarks.some((m) => Math.hypot(east - m.east, north - m.north) < (SITES[m.kind]?.reach ?? 0) + 0.03) || kept.some((m) => Math.hypot(east - m.east, north - m.north) < (m.kind === 'woods' ? m.radius ?? 0.3 : m.kind === 'airport' ? (field ? 0 : 0.8) : 0.22));
 
   // Where people live, from the map if we have it: 0 is open country, 1 a full city neighborhood.
   const town = shape.town;
@@ -555,15 +558,17 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // two closes the gaps; from there the fields are one white, edge to edge. The patches come from a little noise
   // over the land, so they are finer than the fields and the same from one frame to the next.
   const snowUniforms = { snowCover: { value: 0 }, snowTint: { value: new THREE.Color('#e9eef1') } };
-  const snowable = <M extends THREE.Material>(mat: M): M => {
+  const snowable = <M extends THREE.Material>(mat: M, dressed?: { uniforms: Record<string, THREE.IUniform>; head: string }): M => {
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, snowUniforms);
+      Object.assign(shader.uniforms, snowUniforms, dressed?.uniforms);
       shader.vertexShader = 'varying vec2 vSnowAt;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vSnowAt = (modelMatrix * vec4(transformed, 1.0)).xz;');
       shader.fragmentShader = `uniform float snowCover; uniform vec3 snowTint; varying vec2 vSnowAt;
         float snowHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float snowNoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(snowHash(i), snowHash(i + vec2(1.0, 0.0)), f.x), mix(snowHash(i + vec2(0.0, 1.0)), snowHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+        ${dressed?.head ?? ''}
         ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        ${dressed ? 'diffuseColor.rgb = dressLand(diffuseColor.rgb, vSnowAt);' : ''}
         if (snowCover > 0.001) {
           float snowLie = 0.5 * snowNoise(vSnowAt * 5.0) + 0.3 * snowNoise(vSnowAt * 17.0) + 0.2 * snowNoise(vSnowAt * 61.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, snowTint, clamp((snowCover * 1.5 - snowLie * 0.95) / 0.3, 0.0, 1.0));
@@ -571,7 +576,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     };
     return mat;
   };
-  const landMat = snowable(new THREE.MeshLambertMaterial({ color: '#6f9a5b', vertexColors: true }));
+  const land = createLand(shape, country, (east, north) => !wet(east, north, 0.03), seeded(1836), lowMemory);
+  /** Land that is more than lawn: its fields, prairies and marshes are painted in the shader, under the snow (scene-land.ts). */
+  const landMat = snowable(new THREE.MeshLambertMaterial({ color: '#6f9a5b', vertexColors: true }), land);
   const landGeo = new THREE.PlaneGeometry(48, 48, 60, 60).toNonIndexed();
   landGeo.rotateX(-Math.PI / 2);
   {
@@ -596,6 +603,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   rim.rotation.x = -Math.PI / 2;
   rim.position.y = -0.02;
   scene.add(rim);
+  const hillMat = snowable(flat('#6f9a5b', { vertexColors: true }));
+  if (land.hills) scene.add(new THREE.Mesh(land.hills, hillMat));
+  scene.add(land.tufts);
 
   // Lakes, on their real shorelines. The water is its own small shader: it
   // mirrors the sky, ripples, and catches the sun.
@@ -746,11 +756,50 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   /** Cells in the grid per mile: a dab the same size on the lake needs more cells on a finer grid. */
   const cellsPerMile = water ? 1 / (water.cell * water.span) : 0;
 
+  // The square in the middle is drawn twice its real size, so the building on it can be seen; the streets around it
+  // are drawn to match, and a road that would have run in under the lawn stops at them instead.
+  const CAP = 0.74;
+  const RING = 0.25 * CAP + 0.047;
+  /** Where a spot is on the square's own axes. */
+  const onGrid = (east: number, north: number): [number, number] => [east * Math.cos(shape.gridTurn) + north * Math.sin(shape.gridTurn), north * Math.cos(shape.gridTurn) - east * Math.sin(shape.gridTurn)];
+  const offGrid = (u: number, v: number): [number, number] => [u * Math.cos(shape.gridTurn) - v * Math.sin(shape.gridTurn), u * Math.sin(shape.gridTurn) + v * Math.cos(shape.gridTurn)];
+  const outsideSquare = (line: number[]): number[][] => {
+    if (!shape.square) return [line];
+    const runs: number[][] = [];
+    let run: number[] = [];
+    const inside = (x: number, y: number) => Math.max(...onGrid(x, y).map(Math.abs)) < RING;
+    for (let i = 0; i + 1 < line.length; i += 2) {
+      const [x, y] = [line[i]!, line[i + 1]!];
+      if (i === 0) {
+        if (!inside(x, y)) run.push(x, y);
+        continue;
+      }
+      // Walk each length in small steps, and cut it where it crosses the ring.
+      const [px, py] = [line[i - 2]!, line[i - 1]!];
+      const n = Math.hypot(px, py) < 3 || Math.hypot(x, y) < 3 ? Math.ceil(Math.hypot(x - px, y - py) / 0.01) : 1;
+      let was = inside(px, py);
+      for (let k = 1; k <= n; k++) {
+        const [cx, cy] = [px + ((x - px) * k) / n, py + ((y - py) * k) / n];
+        const now = inside(cx, cy);
+        if (now !== was) {
+          run.push(cx, cy);
+          if (now) {
+            runs.push(run);
+            run = [];
+          }
+        }
+        was = now;
+      }
+      if (!was) run.push(x, y);
+    }
+    runs.push(run);
+    return runs.filter((r) => r.length >= 4);
+  };
   // Roads: pale by day, amber threads at night.
   // Round the corners off the simplified road lines (three passes of corner-cutting), so a causeway curves instead of kinking.
   // The map hands a road over in short pieces. Join the pieces end to end first,
   // wherever exactly two of the same kind meet, so the rounding carries through the joins.
-  const ways = shape.roads.map((r) => ({ kind: r[0]!, pts: r.slice(1), gone: false }));
+  const ways = shape.roads.flatMap((r) => outsideSquare(r.slice(1)).map((pts) => ({ kind: r[0]!, pts, gone: false })));
   const tip = (w: { pts: number[] }, tail: boolean): [number, number] => (tail ? [w.pts[w.pts.length - 2]!, w.pts[w.pts.length - 1]!] : [w.pts[0]!, w.pts[1]!]);
   const flip = (pts: number[]) => {
     const out: number[] = [];
@@ -793,6 +842,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
     return [r[0]!, ...pts];
   });
+  if (shape.square) {
+    // Round the square, starting partway down a side so the ends don't meet where another road comes in.
+    const b = RING - 0.03;
+    const ring: [number, number][] = [[RING, -0.1], [RING, b], [RING - 0.009, RING - 0.009], [b, RING], [-b, RING], [-RING + 0.009, RING - 0.009], [-RING, b], [-RING, -b], [-RING + 0.009, -RING + 0.009], [-b, -RING], [b, -RING], [RING - 0.009, -RING + 0.009], [RING, -b], [RING, -0.1]];
+    roads.push([1, ...ring.flatMap(([u, v]) => offGrid(u, v))]);
+  }
   // Where a road crosses open water it rides a causeway: a low bank of fill
   // with the road on top, clear of the surface.
   const roadMat = new THREE.MeshBasicMaterial({ color: '#d9d0bd', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -956,8 +1011,6 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const gilt = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.07, 6), new THREE.MeshLambertMaterial({ color: '#e7b93e', emissive: '#e7b93e', emissiveIntensity: 0.6 }));
   gilt.position.y = 0.51;
   capitol.add(drum, collar, cap, lantern, gilt);
-  // Smaller than it once was, so the buildings around the square can stand where they really do.
-  const CAP = 0.74;
   capitol.scale.setScalar(CAP);
   scene.add(capitol);
 
@@ -1001,8 +1054,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const top = { pos: [] as number[], col: [] as number[], nor: [] as number[] };
   /** The snow that lies on each flat roof: its top and its four edges, with which corners rise as it deepens. */
   const roofCap = { pos: [] as number[], rise: [] as number[] };
+  const roofTone = new THREE.Color();
+  /** Pitched and hipped roofs, which take the snow themselves: triangles, with a colour each. */
+  const pitched = createKit();
   /** One box: walls with windows (or plain), and a flat roof a shade darker. */
-  const box = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0 = 0, plain = false) => {
+  const box = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0 = 0, plain = false, roofed = true) => {
     const c = Math.cos(turn);
     const sn = Math.sin(turn);
     const corner = (x: number, z: number) => [east + x * c - z * sn, -(north + x * sn + z * c)] as const;
@@ -1032,9 +1088,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         wall.nor.push(nx, 0, nz);
       }
     }
-    for (const i of [0, 2, 1, 0, 3, 2]) {
+    if (!roofed) return;
+    // From above, the roof is most of what you see of a building: gravel and pale membrane, warmed by the walls' own colour.
+    roofTone.set(plain ? color : '#cbc4b5').lerp(tmp, 0.38).multiplyScalar(0.86);
+    // (Wound to face up: seen from its back, a two-sided surface is lit from below, and every roof in town was nearly black.)
+    for (const i of [0, 1, 2, 0, 2, 3]) {
       top.pos.push(cs[i]![0], y0 + h, cs[i]![1]);
-      top.col.push(tmp.r * 0.72, tmp.g * 0.72, tmp.b * 0.74);
+      top.col.push(roofTone.r, roofTone.g, roofTone.b);
       top.nor.push(0, 1, 0);
     }
     for (const i of [0, 2, 1, 0, 3, 2]) {
@@ -1096,7 +1156,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // closer to the center than the Capitol model's own footprint is nudged out
   // to the edge of the square along the same bearing.
   const SQUARE = 0.3 * CAP + 0.06;
-  const named: { name: string; east: number; north: number; h: number }[] = [];
+  const named: { name: string; east: number; north: number; h: number; w: number; d: number; turn: number }[] = [];
+  const walk = shape.promenade;
   for (const b of shape.buildings ?? []) {
     const r = Math.hypot(b.east, b.north);
     let k = r < 0.25 && r > 0 ? (SQUARE + r * 0.5) / r : 1;
@@ -1105,8 +1166,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     let east = b.east * k;
     let north = b.north * k;
     const turn = b.turn ?? (r < 1.3 ? shape.gridTurn : 0);
-    const w = b.w * 1.15;
-    const d = b.d * 1.15;
+    let w = b.w * 1.15;
+    let d = b.d * 1.15;
     // The stadium and the arenas are drawn larger than life too, so a real
     // neighbour can land inside one. Step it straight away until it stands clear.
     for (const m of shape.landmarks) {
@@ -1121,11 +1182,73 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         north += dn * 0.01;
       }
     }
+    if (shape.square && b.turn === undefined && Math.hypot(east, north) < 0.6) {
+      // Clear of the streets round the square.
+      for (let n = 0; n < 12; n++) {
+        const [u, v] = onGrid(east, north);
+        const over = Math.min(RING + 0.024 - (Math.abs(u) - w / 2), RING + 0.024 - (Math.abs(v) - d / 2));
+        if (over <= 0) break;
+        const [e, m] = Math.abs(u) - w / 2 > Math.abs(v) - d / 2 ? offGrid(Math.sign(u) * 0.01, 0) : offGrid(0, Math.sign(v) * 0.01);
+        if (wet(east + e, north + m, 0.035)) {
+          // No room between the street and the lake: a shallower building, then.
+          if (Math.abs(e * Math.cos(turn) + m * Math.sin(turn)) > 0.005) w -= Math.min(over * 2, w * 0.4);
+          else d -= Math.min(over * 2, d * 0.4);
+          break;
+        }
+        east += e;
+        north += m;
+      }
+    }
+    if (walk) {
+      // And of the brick street: back it off until its nearest corner is behind the kerb.
+      for (let n = 0; n < 30; n++) {
+        const at = alongStreet(walk, east, north);
+        const a = turn - at.turn;
+        const deep = (Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * d) / 2;
+        if (at.x < -0.06 || at.x > at.length + (walk.mall ?? 0) || Math.abs(at.z) - deep > 0.032) break;
+        const s = at.z < 0 ? 0.01 : -0.01;
+        east += Math.sin(at.turn) * s;
+        north -= Math.cos(at.turn) * s;
+      }
+    }
     raise(east, north, w, d, b.h * 0.95, turn, b.color, b.style);
-    named.push({ name: b.name, east, north, h: b.h * 0.95 });
+    named.push({ name: b.name, east, north, h: b.h * 0.95, w, d, turn });
   }
   const taken = (east: number, north: number, pad: number) =>
     named.some((b) => Math.hypot(b.east - east, b.north - north) < pad) || shape.landmarks.some((m) => m.kind !== 'woods' && Math.hypot(m.east - east, m.north - north) < Math.max(SITES[m.kind]?.reach ?? pad + 0.06, pad));
+
+  /** Is this spot within `pad` of a named building's own walls? */
+  const against = (east: number, north: number, pad: number) => named.some((b) => {
+    const [e, n] = [east - b.east, north - b.north];
+    const [c, s] = [Math.cos(b.turn), Math.sin(b.turn)];
+    return Math.abs(e * c + n * s) < b.w / 2 + pad && Math.abs(n * c - e * s) < b.d / 2 + pad;
+  });
+  /** Is it on the street everyone walks, or where its shops and its green are? */
+  const onWalk = (east: number, north: number, pad: number) => {
+    if (!walk) return false;
+    const { x, z, length } = alongStreet(walk, east, north);
+    return x > -0.04 && x < length + (walk.mall ?? 0) + pad && Math.abs(z) < (x < length ? SHOPS : 0.05) + pad;
+  };
+  const quarterAt = (east: number, north: number) => shape.quarters?.find((q) => {
+    for (let i = 0; i + 3 < q.line.length; i += 2) {
+      const [ax, ay, bx, by] = [q.line[i]!, q.line[i + 1]!, q.line[i + 2]!, q.line[i + 3]!];
+      const t = Math.max(0, Math.min(1, ((east - ax) * (bx - ax) + (north - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      if (Math.hypot(ax + (bx - ax) * t - east, ay + (by - ay) * t - north) < q.reach) return true;
+    }
+    return false;
+  })?.style;
+  /** A long building under a hipped roof of red tile, as the older half of the campus has. */
+  const hall = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, tile: string) => {
+    box(east, north, w, d, h, turn, color, 0, false, false);
+    const [a, b, up, ridge] = [w / 2 + 0.003, d / 2 + 0.003, Math.min(w, d) * 0.36, Math.max(0, (w - d) / 2)];
+    const k = pitched.at(east, north, turn, h);
+    const [A, B, C, D, P, Q] = [[-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b], [-ridge, up, 0], [ridge, up, 0]];
+    const deep = w >= d;
+    if (!deep) [P![0], P![2], Q![0], Q![2]] = [0, -(d - w) / 2, 0, (d - w) / 2];
+    k.solid((deep ? [A, B, Q, A, Q, P, C, D, P, C, P, Q, B, C, Q, D, A, P] : [A, B, P, B, C, Q, B, Q, P, C, D, Q, D, A, P, D, P, Q]).flatMap((p) => p!), tile);
+  };
+  /** Houses that belong to a neighbourhood with a look of its own: taller, painted, with a porch. */
+  const painted: { east: number; north: number; turn: number }[] = [];
 
   // Then everything else, on the street grid, block after block from shore to
   // shore: mid-rises packed around the square, three and four stories beyond
@@ -1135,6 +1258,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const gs = Math.sin(shape.gridTurn);
   const TONES = ['#d9cbb0', '#c9b48f', '#cfc6b8', '#b9b6ad', '#e3ddd0', '#8f4a3a', '#7d3f33', '#d39a78', '#8fa3b3', '#b7a58c', '#e0d6c2', '#c7b8a2'];
   const BRICK = ['#a8553f', '#b86b4a', '#c9a889', '#d9cfc0', '#8f4a3a', '#c2a184'];
+  const SANDSTONE = ['#e2cfa6', '#d3bb8e', '#ead9b8', '#c9a982', '#dcc49a'];
+  const TILE = ['#b9553c', '#c4644a', '#a84a35', '#bf6a4c'];
+  const WAREHOUSE = ['#b5614a', '#c47a58', '#a3503d', '#d0a07c', '#bd7050'];
   const STEP = 0.082;
   const EDGE = 1.75;
   for (let u = -EDGE; u <= EDGE; u += STEP) {
@@ -1143,16 +1269,35 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const north = u * gs + v * gc + (rand() - 0.5) * 0.012;
       const d = Math.hypot(east, north);
       const ring = Math.max(Math.abs(u), Math.abs(v));
-      if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045)) continue;
+      if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045) || onWalk(east, north, 0.034)) continue;
+      const quarter = quarterAt(east, north);
+      if (quarter === 'painted' && d > 0.7) {
+        if (wet(east, north, 0.085)) continue; // a strip of beach
+        // Porches face the street, so they all look the same way or straight back at it.
+        if (rand() > 0.05) painted.push({ east, north, turn: shape.gridTurn + (rand() < 0.5 ? 0 : Math.PI) });
+        continue;
+      }
       // Thin out only toward the edge, where yards and trees start to show between the roofs.
       if (rand() < 0.04 + Math.max(0, d - 0.9) * 0.45) continue;
-      const campus = east < -0.62;
       const core = d < 0.62;
       const h = core ? (rand() < 0.45 ? 0.07 + rand() * 0.06 : 0.035 + rand() * 0.04) : d < 1.05 ? 0.025 + rand() * 0.045 + (rand() < 0.12 ? 0.04 : 0) : 0.016 + rand() * 0.026;
       const long = 0.052 + rand() * 0.02;
       const short = 0.04 + rand() * 0.022;
       const along = rand() < 0.5;
-      raise(east, north, along ? long : short, along ? short : long, h, shape.gridTurn, pick(campus ? BRICK : TONES), core && h > 0.1 && rand() < 0.2 ? 'stepped' : 'slab');
+      if (quarter === 'campus' && rand() < 0.72) {
+        const [w, dd, hh] = [0.064 + rand() * 0.012, 0.036 + rand() * 0.008, 0.026 + rand() * 0.024];
+        hall(east, north, along ? w : dd, along ? dd : w, hh, shape.gridTurn, pick(SANDSTONE), pick(TILE));
+        continue;
+      }
+      if (quarter === 'warehouse' && rand() < 0.78) {
+        // Brick, broad and low, with a row of skylights standing up along the roof.
+        const hh = 0.03 + rand() * 0.016;
+        const [w, dd] = [0.074, 0.056 + rand() * 0.01];
+        box(east, north, along ? w : dd, along ? dd : w, hh, shape.gridTurn, pick(WAREHOUSE));
+        box(east, north, along ? w * 0.7 : 0.014, along ? 0.014 : w * 0.7, 0.009, shape.gridTurn, '#c9d6da', hh, true);
+        continue;
+      }
+      raise(east, north, along ? long : short, along ? short : long, h, shape.gridTurn, pick(quarter === 'campus' ? BRICK : TONES), core && h > 0.1 && rand() < 0.2 ? 'stepped' : 'slab');
     }
   }
   // The middles of the towns around, the same way: a few blocks of low storefronts.
@@ -1183,11 +1328,25 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     shader.fragmentShader = 'uniform float snowCover; uniform vec3 snowTint; varying float vSky;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb = mix(diffuseColor.rgb, snowTint, snowCover * 0.88 * smoothstep(0.35, 0.75, vSky));`);
   };
-  const sites = addSites(shape.landmarks, siteMat, {
-    block: (east, north, w, d, h, turn, color, y0, plain) => box(east, north, w, d, h, turn, color, y0, plain),
-    lamp: (east, y, north, color, size) => lamps.push({ x: east, y, z: -north, color, size }),
-  });
+  const townKit = {
+    block: (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0: number, plain: boolean) => box(east, north, w, d, h, turn, color, y0, plain),
+    lamp: (east: number, y: number, north: number, color: string, size: number) => { lamps.push({ x: east, y, z: -north, color, size }); },
+  };
+  const sites = addSites(shape.landmarks, siteMat, townKit);
   if (sites) scene.add(sites);
+  if (walk) {
+    const paint = createKit(townKit);
+    const { turn, length } = alongStreet(walk, ...walk.to);
+    drawPromenade(paint.at(...walk.from, turn), walk, rand, (x, z) => {
+      const east = walk.from[0] + x * Math.cos(turn) - z * Math.sin(turn);
+      const north = walk.from[1] + x * Math.sin(turn) + z * Math.cos(turn);
+      return !against(east, north, 0.021) && !onRoad(east, north, 0.036) && x < length - 0.01;
+    });
+    const street = paint.mesh(siteMat);
+    if (street) scene.add(street);
+  }
+  const pitches = pitched.mesh(siteMat);
+  if (pitches) scene.add(pitches);
 
   const wallGeo = new THREE.BufferGeometry();
   wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wall.pos, 3));
@@ -1216,10 +1375,23 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   let placed = 0;
 
   // Neighborhoods: small houses with pitched roofs, thinning toward the edge of town.
-  const houseMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#ffc874', emissiveIntensity: 0 });
-  lit.push({ m: houseMat, k: 0.18 });
+  // Two windows to a wall, lit after dark.
+  const homeMap = tile(64, (x) => {
+    x.fillStyle = '#ffffff';
+    x.fillRect(0, 0, 64, 64);
+    x.fillStyle = '#6a7884';
+    for (const at of [10, 40]) x.fillRect(at, 16, 14, 26);
+  });
+  const homeGlow = tile(64, (x) => {
+    x.fillStyle = '#2b1d0c';
+    x.fillRect(0, 0, 64, 64);
+    x.fillStyle = '#ffd08a';
+    for (const at of [10, 40]) x.fillRect(at, 16, 14, 26);
+  });
+  const houseMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, map: homeMap, emissive: '#ffffff', emissiveMap: homeGlow, emissiveIntensity: 0 });
+  lit.push({ m: houseMat, k: 0.8 });
   const roofMat = flat('#ffffff');
-  const HOUSES = lowMemory ? 2000 : 3400;
+  const HOUSES = painted.length + (lowMemory ? 2000 : 3400);
   const houses = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.03, 0.038), houseMat, HOUSES);
   const roofGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.052, 3, 1);
   roofGeo.rotateZ(Math.PI / 2);
@@ -1249,6 +1421,33 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
     return false;
   };
+  const PAINT = ['#e8b84a', '#6f9fb5', '#d9785a', '#8fb58a', '#a98bb5', '#f0e2c0', '#5f8f8a', '#e59a8a', '#c9d3a0', '#7f8fc0', '#f4ead8'];
+  const porches: THREE.Matrix4[] = [];
+  /** One house. `tall` stretches it upward; the painted ones have a porch across the front. */
+  const settle = (east: number, north: number, turn: number, s: number, tall: number, color: string, roof: string, porch: boolean) => {
+    dummy.position.set(east, 0.015 * s * tall, -north);
+    dummy.scale.set(s, s * tall, s);
+    dummy.rotation.set(0, turn, 0);
+    dummy.updateMatrix();
+    houses.setMatrixAt(placed, dummy.matrix);
+    houses.setColorAt(placed, tmp.set(color));
+    dummy.position.y = (0.03 * tall + 0.007 * tall) * s;
+    dummy.updateMatrix();
+    roofs.setMatrixAt(placed, dummy.matrix);
+    if (porch) {
+      dummy.position.y = 0;
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      porches.push(dummy.matrix.clone());
+    }
+    roofTints.push(roof);
+    chimneys.push({ x: east, z: -north });
+    roofs.setColorAt(placed, tmp.set(roof));
+    if (rand() < 0.55) lamps.push({ x: east, y: 0.03, z: -north, color: pick(WINDOW), size: 0.03 });
+    placed++;
+  };
+  const SHINGLE = ['#94705c', '#757d85', '#a5604c', '#857b6e'];
+  for (const h of painted) settle(h.east, h.north, h.turn, 1.08 + rand() * 0.2, 1.3, pick(PAINT), pick(SHINGLE), true);
   for (let tries = 0; placed < HOUSES && tries < HOUSES * 10; tries++) {
     let east: number;
     let north: number;
@@ -1274,23 +1473,23 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     lots.set(`${Math.floor(east / LOT)},${Math.floor(north / LOT)}`, [east, north]);
     const turn = (r < 2.6 ? shape.gridTurn : 0) + (rand() < 0.5 ? 0 : Math.PI / 2);
     const s = 0.9 + rand() * 0.5;
-    dummy.position.set(east, 0.015 * s, -north);
-    dummy.scale.set(s, s, s);
-    dummy.rotation.set(0, turn, 0);
-    dummy.updateMatrix();
-    houses.setMatrixAt(placed, dummy.matrix);
-    houses.setColorAt(placed, tmp.set(pick(['#e8dfd0', '#d8c7a8', '#c9d3d8', '#e3c9b0', '#b9c4a8', '#d6b8a0', '#f0ead8'])));
-    dummy.position.y = 0.037 * s;
-    dummy.updateMatrix();
-    roofs.setMatrixAt(placed, dummy.matrix);
-    roofTints.push(pick(['#7a5a4a', '#5d646b', '#8a4b3a', '#6b6258']));
-    chimneys.push({ x: east, z: -north });
-    roofs.setColorAt(placed, tmp.set(roofTints[placed]!));
-    if (rand() < 0.55) lamps.push({ x: east, y: 0.03, z: -north, color: pick(WINDOW), size: 0.03 });
-    placed++;
+    const old = quarterAt(east, north) === 'painted';
+    settle(east, north, turn, s, old ? 1.3 : 1, pick(old ? PAINT : ['#e8dfd0', '#d8c7a8', '#c9d3d8', '#e3c9b0', '#b9c4a8', '#d6b8a0', '#f0ead8']), pick(SHINGLE), old);
   }
   houses.count = roofs.count = placed;
   scene.add(houses, roofs);
+  if (porches.length) {
+    // A deck, a roof over it, and three white posts between.
+    const paint = createKit();
+    const k = paint.at(0, 0);
+    k.box(0, 0.0035, -0.0255, 0.046, 0.002, 0.013, '#e9e2d2');
+    k.box(0, 0.0195, -0.0258, 0.049, 0.0022, 0.0145, '#f6f1e6');
+    for (const x of [-0.021, 0, 0.021]) k.box(x, 0.0115, -0.0306, 0.0022, 0.016, 0.0022, '#fbf8f0');
+    const one = paint.mesh(siteMat)!;
+    const row = new THREE.InstancedMesh(one.geometry, siteMat, porches.length);
+    porches.forEach((m, i) => row.setMatrixAt(i, m));
+    scene.add(row);
+  }
   // Snow on the roofs, as a thing with thickness: the same roof again in white, a little wider so it overhangs the
   // eaves, and lifted by however much has fallen, so the roof's own colour shows as a band beneath it.
   const roofSnow = new THREE.InstancedMesh(roofGeo, flat('#f1f4f6'), placed);
@@ -1320,7 +1519,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const a = rand() * Math.PI * 2;
     const east = Math.cos(a) * r;
     const north = Math.sin(a) * r;
-    if (wet(east, north, 0.2) || quiet(east, north) || !country(east, north) || onRoad(east, north, 0.12) || inDistrict(east, north)) continue;
+    if (wet(east, north, 0.2) || quiet(east, north) || !country(east, north) || hillAt(shape, east, north) > 0.02 || onRoad(east, north, 0.12) || inDistrict(east, north)) continue;
     dummy.position.set(east, 0.035, -north);
     dummy.scale.set(1, 1, 1);
     dummy.rotation.set(0, rand() * 3, 0);
@@ -1342,11 +1541,15 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const forest: Tree[] = [];
   const plant = (east: number, north: number, conifers = 0.16) => {
     // Not in the water, not on the airfield, and not inside a stadium or on top of a named building.
-    if (wet(east, north, 0.03) || inField(east, north) || taken(east, north, 0.14) || onRoad(east, north, 0.05) || inDistrict(east, north)) return;
+    if (wet(east, north, 0.03) || inField(east, north) || taken(east, north, 0.14) || onRoad(east, north, 0.05) || onWalk(east, north, 0.05) || inDistrict(east, north)) return;
+    // A prairie is a place without trees, give or take one.
+    if (groundAt(shape, east, north, 0.9) && rand() < 0.95) return;
     // Beside a small landmark the trees are small too, and stand back from it, or nobody would find it.
     const beside = shape.landmarks.reduce((near, m) => (SITES[m.kind] ? Math.min(near, Math.hypot(m.east - east, m.north - north) - SITES[m.kind]!.reach) : near), Infinity);
     if (beside < 0.035) return;
-    forest.push({ east, north, s: (0.7 + rand() * 0.8) * (beside < 0.3 ? 0.42 : 1), conifer: rand() < conifers, roll: rand() });
+    // Nor over the roofs downtown: there the buildings are the tall things.
+    const amongRoofs = Math.min(1, 0.62 + Math.max(0, Math.hypot(east, north) - 1.1) * 0.35);
+    forest.push({ east, north, s: (0.7 + rand() * 0.8) * (beside < 0.3 ? 0.42 : amongRoofs), conifer: rand() < conifers, roll: rand() });
   };
   for (const m of shape.landmarks) {
     if (m.kind !== 'woods') continue;
@@ -1357,11 +1560,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       plant(m.east + Math.cos(a) * d, m.north + Math.sin(a) * d, 0.22);
     }
   }
-  for (let i = 0; i < 20; i++) {
-    // A ring of old trees around the square.
-    const a = (i / 20) * Math.PI * 2;
-    const r = (0.26 + (i % 2) * 0.035) * CAP;
-    forest.push({ east: Math.cos(a) * r * 1.02, north: Math.sin(a) * r * 1.02, s: 0.4, conifer: false, roll: rand() });
+  for (let i = 0; i < 24; i++) {
+    // Old trees along the four sides of the square's lawn, clear of the wings at its corners.
+    const side = i % 4;
+    const t = (Math.floor(i / 4) - 2.5) * 0.045;
+    const r = 0.212 * CAP;
+    const [east, north] = offGrid(side === 0 ? r : side === 1 ? -r : t, side === 2 ? r : side === 3 ? -r : t);
+    forest.push({ east, north, s: 0.3, conifer: false, roll: rand() });
   }
   for (let i = 0; i < (town ? 1500 : 700); i++) {
     const r = 0.45 + Math.sqrt(rand()) * (town ? 9.5 : shape.urbanRadius + 0.6);
@@ -1375,6 +1580,14 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const a = rand() * Math.PI * 2;
     if (!country(Math.cos(a) * r, Math.sin(a) * r)) continue;
     for (let i = 0; i < 8 + rand() * 14; i++) plant(Math.cos(a) * r + (rand() - 0.5) * 1.1, Math.sin(a) * r + (rand() - 0.5) * 0.7, 0.3);
+  }
+  for (const h of shape.hills ?? []) {
+    // Oaks on the shoulders of the hills.
+    for (let i = 0; i < Math.round(h.radius * (lowMemory ? 6 : 10)); i++) {
+      const d = (0.05 + Math.sqrt(rand()) * 0.5) * h.radius;
+      const a = rand() * Math.PI * 2;
+      forest.push({ east: h.east + Math.cos(a) * d, north: h.north + Math.sin(a) * d, s: 1.1 + rand() * 0.9, conifer: rand() < 0.2, roll: rand() });
+    }
   }
   const leafMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#1f3a24', emissiveIntensity: 0.25 });
   const pineMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#16301f', emissiveIntensity: 0.3 });
@@ -1409,14 +1622,14 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const crowns = new THREE.InstancedMesh(crownGeo, leafMat, broad.length);
   const firs = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.22, 5), pineMat, pines.length);
   broad.forEach((t, i) => {
-    dummy.position.set(t.east, 0.075 * t.s, -t.north);
+    dummy.position.set(t.east, 0.075 * t.s + hillAt(shape, t.east, t.north) * 0.94, -t.north);
     dummy.scale.set(t.s, t.s, t.s);
     dummy.rotation.set(0, t.roll * 6, 0);
     dummy.updateMatrix();
     crowns.setMatrixAt(i, dummy.matrix);
   });
   pines.forEach((t, i) => {
-    dummy.position.set(t.east, 0.11 * t.s, -t.north);
+    dummy.position.set(t.east, 0.11 * t.s + hillAt(shape, t.east, t.north) * 0.94, -t.north);
     dummy.scale.set(t.s, t.s, t.s);
     dummy.rotation.set(0, t.roll * 6, 0);
     dummy.updateMatrix();
@@ -1477,6 +1690,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     };
     tappable.push(hit);
     scene.add(hit);
+    return hit;
   };
 
   // Landmarks.
@@ -1598,7 +1812,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const porch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 0.045), pale);
       porch.position.set(0.012, 0.085, 0);
       g.add(rise, hall, porch);
-      return 0.2;
+      return 0.1;
     },
     tower(g) {
       const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.045), flat('#c9bca8'));
@@ -1725,6 +1939,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
   for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);
+  if (walk) touchable(walk.name, (walk.from[0] + walk.to[0]) / 2, (walk.from[1] + walk.to[1]) / 2, 0.09, 0.08);
   const seenNames = new Set<string>();
   for (const m of shape.landmarks) {
     const site = SITES[m.kind];
@@ -1758,6 +1973,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
   }
   for (const l of bridge?.lamps ?? []) lamps.push({ ...l, color: '#ffc98a', size: 0.036 });
+  const secrets = addSecrets({
+    scene, shape, mat: siteMat, rand: seeded(1979), calm, touchable,
+    rise: (east, north) => shape.landmarks.reduce((y, m) => (m.kind === 'hall' ? Math.max(y, 0.07 * (1 - Math.hypot(east - m.east, north - m.north) / 0.2)) : y), 0),
+  });
   const cityLights = glowPoints(lamps, { attenuate: true, twinkle: 0.25, speed: 1.1, sharp: 1 });
   scene.add(cityLights.points);
 
@@ -1809,8 +2028,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     waterMat.uniforms.chartSpan!.value = SPAN;
   }
 
-  // Traffic: a few dozen headlights that follow the real roads.
-  const routes = roads.filter((r) => r.length >= 7).map((r) => {
+  // Traffic: a few dozen headlights that follow the real roads. (Not round the square: on market mornings it's shut.)
+  const routes = (shape.square ? roads.slice(0, -1) : roads).filter((r) => r.length >= 7).map((r) => {
     const pts = r.slice(1);
     const cum = [0];
     for (let i = 0; i + 3 < pts.length; i += 2) cum.push(cum[cum.length - 1]! + Math.hypot(pts[i + 2]! - pts[i]!, pts[i + 3]! - pts[i + 1]!));
@@ -1885,7 +2104,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     for (let i = 0, tries = 0; i < want && tries < 200; tries++) {
       const east = b.x0 + rand() * (b.x1 - b.x0);
       const north = b.y0 + rand() * (b.y1 - b.y0);
-      if (edgeDistance(b.l.outline, east, north) > -0.42 || Math.hypot(east, north) > 6) continue;
+      if (edgeDistance(b.l.outline, east, north) > -0.42 || Math.hypot(east, north) > 6 || shape.secrets?.some((s) => Math.hypot(east - s.east, north - s.north) < 0.65)) continue;
       i++;
       const g = new THREE.Group();
       const hull = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 4), hullMat);
@@ -1912,6 +2131,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       };
       tappable.push(hit);
       boats.push(boat);
+      g.scale.setScalar(0.82);
       scene.add(g);
     }
   });
@@ -2512,6 +2732,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     stoneMat.color.set('#e2dccd').lerp(tmp.set('#eef2f4'), ground * 0.6);
     landMat.color.set(GROUND[month] ?? '#6f9a5b');
     rimMat.color.copy(landMat.color);
+    hillMat.color.copy(landMat.color);
+    land.dress(month, inches);
     lawnMat.color.set(green ? '#5c9153' : '#8a8f62').lerp(tmp.set('#eef2f4'), ground);
     pitchMat.color.set('#4f9a4a').lerp(tmp.set('#e3ebe6'), ground);
     infieldMat.color.set(green ? '#7fa466' : '#9a9a6c').lerp(tmp.set('#e6ecea'), ground);
@@ -2962,6 +3184,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       });
     }
 
+    secrets.step(clock, dt, (x, z, strength) => water?.drop(x, z, strength));
+
     // Balloon.
     lift = Math.max(0, lift - dt * 0.5);
     const ba = clock * 0.07 + 1.2;
@@ -3192,6 +3416,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         fish.clear();
         snowField?.reset();
       } else if (was.some((f, i) => f && !iceOn[i])) fish.clear();
+      secrets.set({ month: input.month, frozen: (east, north) => onIce(east, north), rough: input.storm || isFrozen });
       // Nobody sails on ice, or under lightning; nor on open water once any lake has frozen or the air is at freezing.
       const noSail = isFrozen || input.storm || (input.tempF !== undefined && input.tempF <= 32);
       for (const b of boats) {
