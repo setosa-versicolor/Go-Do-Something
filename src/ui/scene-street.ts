@@ -131,7 +131,7 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
     p.glass.ball(s.x + lobby, 0.0465, f.z(0.016), 0.0165, '#a9d3e0', [1, 0.86, 1]);
     p.k.drum(s.x + lobby, 0.06, f.z(0.016), 0.0008, 0.0026, 0.006, '#fbf8ef', 6);
     const old = w / 2 - 0.013;
-    f.box(old, 0.025, 0.004, 0.026, 0.05, 0.012, '#dcbf96');
+    f.box(old, 0.025, 0.004, 0.0272, 0.05, 0.012, '#dcbf96');
     f.box(old, 0.051, 0.004, 0.028, 0.003, 0.014, '#f3e6cb');
     f.glass(old, 0.029, -0.0022, 0.013, 0.026, 0.002, '#54697a');
     f.neon(old, 0.0135, -0.006, 0.022, 0.003, 0.01, '#ffd98a');
@@ -144,7 +144,8 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
     const foot = (o: number): [number, number][] => [[a, 0.002 - o], [b + o * 2, 0.002 - o], [a, 0.05 + o]];
     f.prism(p.glass, foot(0), 0, 0.044, '#86b6c6');
     for (const y of [0.0135, 0.0285, 0.0435]) f.prism(p.k, foot(0.0012), y, y + 0.002, '#fbf8ef');
-    f.box(a + 0.004, 0.024, 0.026, 0.008, 0.048, 0.046, '#d8d0bd');
+    // The stone stands a little proud of the glass it backs: flush with it, the two flicker.
+    f.box(a + 0.0032, 0.024, 0.02725, 0.0096, 0.048, 0.0475, '#d8d0bd');
     p.k.ball(s.x + a + 0.0165, 0.0505, f.z(0.0135), 0.0048, '#e8553f');
     f.box(a + 0.027, 0.0495, 0.008, 0.0028, 0.0085, 0.0028, '#f2c230');
     f.box(a + 0.027, 0.0535, 0.008, 0.0085, 0.0022, 0.0028, '#f2c230');
@@ -166,10 +167,10 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
     const [w, red, trim] = [s.w, '#b04a3c', '#c96a55'];
     const deep = DEPTH.castle;
     f.block(0, deep / 2, w * 0.92, deep * 0.86, 0.036, red, false);
-    p.k.gable(s.x, 0.0355, f.z(deep / 2), w * 0.92, 0.012, deep * 0.86, '#6f5a52');
+    p.k.gable(s.x, 0.0355, f.z(deep / 2), w * 0.935, 0.012, deep * 0.86, '#6f5a52');
     const battlement = (x: number, d: number, r: number, h: number) => {
       p.k.drum(s.x + x, 0, f.z(d), r, r * 1.06, h, red, 10);
-      p.k.drum(s.x + x, h - 0.004, f.z(d), r * 1.22, r, 0.004, trim, 10);
+      p.k.drum(s.x + x, h - 0.004, f.z(d), r * 1.22, r, 0.0045, trim, 10);
       for (let i = 0; i < 5; i++) p.k.box(s.x + x + Math.cos((i / 5) * 6.283) * r * 0.95, h + 0.0018, f.z(d) + Math.sin((i / 5) * 6.283) * r * 0.95, 0.0032, 0.0038, 0.0032, trim);
       p.glass.box(s.x + x, h * 0.62, f.z(d), r * 2.05, 0.007, 0.0016, '#4a3a38');
       p.glass.box(s.x + x, h * 0.62, f.z(d), 0.0016, 0.007, r * 2.05, '#4a3a38');
@@ -202,7 +203,7 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
     f.glass(-w * 0.16, 0.0105, 0.0012, w * 0.54, 0.011, 0.002, '#54697a');
     f.neon(-w * 0.16, 0.0235, 0.0005, w * 0.4, 0.0052, 0.0022, '#ffb03a');
     f.box(w * 0.34, 0.0045, 0.003, w * 0.3, 0.007, 0.0014, '#6b4a34');
-    for (const [i, d] of [0.012, 0.026, 0.039].entries()) umbrella(p.k, s.x + w * (i % 2 ? 0.39 : 0.27), f.z(d), i % 2 ? '#f6f1e6' : '#d23b32', 1.15);
+    for (const [i, d] of [0.012, 0.026, 0.039].entries()) umbrella(p.k, s.x + w * (i % 2 ? 0.39 : 0.27), f.z(d), i % 2 ? '#f6f1e6' : '#d23b32', 1.12 + i * 0.03);
     p.k.lamp(s.x + w * 0.33, 0.021, f.z(0.02), '#ffcf8a', 0.03);
   },
 };
@@ -335,7 +336,7 @@ function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, ra
         const top = (n * 3) % 4;
         k.box(x, h + 0.0008, at(0.001), lot * 0.98, 0.0038, 0.0045, '#f6f0e2');
         if (top === 1) k.gable(x, h + 0.0025, at(0.0015), lot * 0.6, 0.0075, 0.0035, '#f6f0e2');
-        if (top === 2) k.box(x, h + 0.0055, at(0.0015), lot * 0.42, 0.0065, 0.0035, paint);
+        if (top === 2) k.box(x, h + 0.0055, at(0.0015), lot * 0.42, 0.0065, 0.003, paint);
         const [a, b, out] = [x - lot * 0.4, x + lot * 0.4, at(-0.0085)];
         if (n % 3) k.solid([a, 0.0178, at(-0.0005), b, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0138, out], AWNINGS[(n * 7) % AWNINGS.length]!);
         else neon.box(x + lot * 0.3, 0.0265, at(-0.0045), 0.0014, 0.0085, 0.0075, NEON[n % NEON.length]!);

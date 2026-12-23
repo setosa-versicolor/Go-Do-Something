@@ -193,7 +193,7 @@ const HALLS: Record<Hall['kind'], (k: Kit, w: number, h: Hall) => void> = {
   },
   keep(k, w) {
     k.block(0, 0, w, 0.02, 0.034, '#94897a', 0, false, false);
-    k.box(0, 0.035, 0, w, 0.002, 0.02, '#8a7f71');
+    k.box(0, 0.035, 0, w + 0.001, 0.002, 0.0212, '#8a7f71');
     for (let i = 0; i < 9; i++) for (const s of [-1, 1]) k.box((i / 8 - 0.5) * (w - 0.004), 0.0375, s * 0.009, 0.0036, 0.005, 0.002, '#94897a');
     tower(k, -w * 0.5, -0.008, 0.0088, 0.05, '#9b907f');
     tower(k, w * 0.5, -0.008, 0.0088, 0.05, '#9b907f');
@@ -409,7 +409,7 @@ export function drawCampus(m: Landmark, ground: Kit, stand: (h: Hall) => Kit) {
   const halls = m.halls ?? [];
   for (const g of m.grounds ?? []) {
     if (g.kind === 'road') strip(ground, g.line, 0.017, ROAD, 0.0065);
-    else if (g.kind === 'path') strip(ground, g.line, 0.0062, g.color ?? PATH, 0.0072);
+    else if (g.kind === 'path') strip(ground, g.line, 0.0062, g.color ?? PATH, g.color ? 0.0078 : 0.0072);
     else if (g.kind === 'water') strip(ground, g.line, g.w ?? 0.03, WATER, 0.007, true);
     else if (g.kind === 'trees') {
       const [x0, z0, x1, z1] = g.line as [number, number, number, number];
