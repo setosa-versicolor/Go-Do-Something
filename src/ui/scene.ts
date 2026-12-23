@@ -15,7 +15,7 @@ import type { CityShape, Landmark } from '../core/types';
 import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
-import { alongStreet, drawPromenade, SHOPS } from './scene-street';
+import { addPromenade, alongStreet, drawnAt, onStreet, SHOPS, stopAt, TALL } from './scene-street';
 import { addSites, createKit, SITES } from './scene-landmarks';
 import { addLife } from './scene-life';
 import { addMarks } from './scene-events';
@@ -84,6 +84,8 @@ export interface Live {
   color: string;
   look: EventLook;
   sport?: Sport;
+  /** How high the ground stands under it; the model fills this in. */
+  up?: number;
 }
 
 /**
@@ -758,8 +760,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // The square in the middle is drawn twice its real size, so the building on it can be seen; the streets around it
   // are drawn to match, and a road that would have run in under the lawn stops at them instead.
-  const CAP = 0.74;
-  const RING = 0.25 * CAP + 0.047;
+  const CAP = 0.6;
+  const LAWN = 0.25 * CAP;
+  const RING = LAWN + 0.05;
+  /** The Capitol stands on a hill, the top of the isthmus: its lawn is this far above the streets, down a grass bank. */
+  const KNOLL = shape.square ? 0.045 : 0;
+  const BANK = 0.022;
   /** Where a spot is on the square's own axes. */
   const onGrid = (east: number, north: number): [number, number] => [east * Math.cos(shape.gridTurn) + north * Math.sin(shape.gridTurn), north * Math.cos(shape.gridTurn) - east * Math.sin(shape.gridTurn)];
   const offGrid = (u: number, v: number): [number, number] => [u * Math.cos(shape.gridTurn) - v * Math.sin(shape.gridTurn), u * Math.sin(shape.gridTurn) + v * Math.cos(shape.gridTurn)];
@@ -793,13 +799,35 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       if (!was) run.push(x, y);
     }
     runs.push(run);
-    return runs.filter((r) => r.length >= 4);
+    // A few yards left over on the far side of the square lead nowhere.
+    const long = (r: number[]) => r.reduce((sum, _, i) => (i % 2 || i < 2 ? sum : sum + Math.hypot(r[i]! - r[i - 2]!, r[i + 1]! - r[i - 1]!)), 0);
+    return runs.filter((r) => r.length >= 4 && (runs.length === 1 || long(r) > 0.1));
+  };
+  /** The brick street and its buildings were moved to make room for the square, so a road that would now run through the back of them goes round. */
+  const roundTheWalk = (line: number[]): number[] => {
+    const p = shape.promenade;
+    if (!p) return line;
+    const CLEAR = SHOPS + 0.04;
+    const out: number[] = [];
+    for (let i = 0; i + 1 < line.length; i += 2) {
+      const [x, y] = [line[i]!, line[i + 1]!];
+      const [px, py] = i ? [line[i - 2]!, line[i - 1]!] : [x, y];
+      const n = Math.min(Math.hypot(x, y), Math.hypot(px, py)) < 1.5 ? Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / 0.03)) : 1;
+      for (let k = i ? 1 : n; k <= n; k++) {
+        const [e, m] = [px + ((x - px) * k) / n, py + ((y - py) * k) / n];
+        const at = alongStreet(p, e, m);
+        const hit = at.x > 0.012 && at.x < at.length + (p.mall ?? 0) && Math.abs(at.z) < CLEAR && Math.max(...onGrid(e, m).map(Math.abs)) > RING;
+        if (hit) out.push(...onStreet(p, at.x, at.z < 0 ? -CLEAR : CLEAR));
+        else if (k === n || n > 1) out.push(e, m);
+      }
+    }
+    return out;
   };
   // Roads: pale by day, amber threads at night.
   // Round the corners off the simplified road lines (three passes of corner-cutting), so a causeway curves instead of kinking.
   // The map hands a road over in short pieces. Join the pieces end to end first,
   // wherever exactly two of the same kind meet, so the rounding carries through the joins.
-  const ways = shape.roads.flatMap((r) => outsideSquare(r.slice(1)).map((pts) => ({ kind: r[0]!, pts, gone: false })));
+  const ways = shape.roads.flatMap((r) => outsideSquare(roundTheWalk(r.slice(1))).map((pts) => ({ kind: r[0]!, pts, gone: false })));
   const tip = (w: { pts: number[] }, tail: boolean): [number, number] => (tail ? [w.pts[w.pts.length - 2]!, w.pts[w.pts.length - 1]!] : [w.pts[0]!, w.pts[1]!]);
   const flip = (pts: number[]) => {
     const out: number[] = [];
@@ -950,69 +978,118 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   scene.add(new THREE.Mesh(ribbons(onWater, 0.034), roadMat));
 
   // Where the roads are, for keeping buildings and trees off them: points along each, by the tenth of a mile.
-  const roadside = new Map<string, number[]>();
-  for (const r of roads) {
-    for (let i = 1; i + 3 < r.length; i += 2) {
-      const len = Math.hypot(r[i + 2]! - r[i]!, r[i + 3]! - r[i + 1]!);
-      for (let d = 0; d < len; d += 0.02) {
-        const [e, n] = [r[i]! + ((r[i + 2]! - r[i]!) * d) / len, r[i + 1]! + ((r[i + 3]! - r[i + 1]!) * d) / len];
-        const key = `${Math.floor(e * 10)},${Math.floor(n * 10)}`;
-        const list = roadside.get(key);
-        if (list) list.push(e, n);
-        else roadside.set(key, [e, n]);
+  const beside = (lines: number[][]) => {
+    const near = new Map<string, number[]>();
+    for (const r of lines) {
+      for (let i = 0; i + 3 < r.length; i += 2) {
+        const len = Math.hypot(r[i + 2]! - r[i]!, r[i + 3]! - r[i + 1]!);
+        for (let d = 0; d < len; d += 0.02) {
+          const [e, n] = [r[i]! + ((r[i + 2]! - r[i]!) * d) / len, r[i + 1]! + ((r[i + 3]! - r[i + 1]!) * d) / len];
+          const key = `${Math.floor(e * 10)},${Math.floor(n * 10)}`;
+          const list = near.get(key);
+          if (list) list.push(e, n);
+          else near.set(key, [e, n]);
+        }
       }
     }
-  }
-  const onRoad = (east: number, north: number, pad: number) => {
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        const list = roadside.get(`${Math.floor(east * 10) + i},${Math.floor(north * 10) + j}`);
-        if (list) for (let k = 0; k < list.length; k += 2) if ((list[k]! - east) ** 2 + (list[k + 1]! - north) ** 2 < pad * pad) return true;
+    return (east: number, north: number, pad: number) => {
+      for (let i = -1; i <= 1; i++) {
+        for (let j = -1; j <= 1; j++) {
+          const list = near.get(`${Math.floor(east * 10) + i},${Math.floor(north * 10) + j}`);
+          if (list) for (let k = 0; k < list.length; k += 2) if ((list[k]! - east) ** 2 + (list[k + 1]! - north) ** 2 < pad * pad) return true;
+        }
       }
-    }
-    return false;
+      return false;
+    };
   };
+  const onRoad = beside(roads.map((r) => r.slice(1)));
+  /** The rivers are drawn apart from the lakes, so keeping out of the lakes doesn't keep a house out of them. */
+  const onRiver = beside(shape.rivers);
 
   // The building at the center: for Madison, the Capitol. Four wings to the
   // compass points, a drum, a ribbed dome, a lantern, and the gilt lady on top.
   const marble = new THREE.MeshLambertMaterial({ color: '#f1ece0', flatShading: true, emissive: '#ffe7b8', emissiveIntensity: 0 });
+  const stepMat = flat('#e9e2d0');
+  /** The walls behind the columns, a shade down, so the columns stand out by day and when it is all lit up. */
+  const inShade = new THREE.MeshLambertMaterial({ color: '#cfc7b4', flatShading: true, emissive: '#d9a860', emissiveIntensity: 0 });
   const capitol = new THREE.Group();
   const lawnMat = flat('#5c9153');
-  const lawn = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.5), lawnMat);
-  lawn.rotation.y = shape.gridTurn;
-  lawn.position.y = 0.01;
-  capitol.add(lawn);
+  {
+    // The hill: level under the building and its lawn, then a bank down to the pavement on all four sides.
+    const bank = new THREE.Mesh(new THREE.CylinderGeometry(LAWN * Math.SQRT2, (LAWN + (KNOLL ? BANK : 0)) * Math.SQRT2, KNOLL + 0.012, 4, 1), lawnMat);
+    bank.rotation.y = shape.gridTurn + Math.PI / 4;
+    bank.position.y = (KNOLL + 0.012) / 2;
+    scene.add(bank);
+  }
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.1, 8), marble);
   base.position.y = 0.07;
   capitol.add(base);
+  /** Columns: round the drum under the dome, and across the end of each wing. */
+  const columns: [x: number, y: number, z: number, h: number][] = [];
+  for (let i = 0; i < 24; i++) columns.push([Math.cos((i / 24) * Math.PI * 2) * 0.096, 0.215, Math.sin((i / 24) * Math.PI * 2) * 0.096, 0.115]);
+  // The wings and the steps are many small solids, drawn as one of each stone.
+  const [halls, doors, stairs] = [createKit(), createKit(), createKit()];
   for (let i = 0; i < 4; i++) {
-    const wing = new THREE.Group();
-    const hall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.11), marble);
-    hall.position.set(0.2, 0.07, 0);
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.2, 3, 1), marble);
-    roof.rotation.set(0, 0, Math.PI / 2);
-    roof.scale.set(0.45, 1, 1);
-    roof.position.set(0.2, 0.134, 0);
-    const steps = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.09), marble);
-    steps.position.set(0.32, 0.035, 0);
-    wing.add(hall, roof, steps);
-    wing.rotation.y = (i * Math.PI) / 2;
-    capitol.add(wing);
+    const a = (i * Math.PI) / 2;
+    const k = halls.at(0, 0, a);
+    k.box(0.19, 0.07, 0, 0.2, 0.1, 0.11, '#ffffff');
+    // A pitched roof, brought forward over the columns as a pediment.
+    k.gable(0.2, 0.124, 0, 0.234, 0.034, 0.122, '#ffffff');
+    k.box(0.3, 0.12, 0, 0.03, 0.012, 0.114, '#ffffff');
+    k.box(0.302, 0.03, 0, 0.034, 0.03, 0.114, '#ffffff');
+    doors.at(0, 0, a).box(0.2905, 0.08, 0, 0.002, 0.076, 0.1, '#ffffff');
+    for (let c = 0; c < 6; c++) {
+      const [x, z] = [0.31, (c / 5 - 0.5) * 0.1];
+      columns.push([x * Math.cos(a) + z * Math.sin(a), 0.08, z * Math.cos(a) - x * Math.sin(a), 0.072]);
+    }
+    // A small dome in each angle between the wings.
+    k.drum(0.086, 0.12, 0.086, 0.02, 0.022, 0.05, '#ffffff', 10);
+    k.ball(0.086, 0.17, 0.086, 0.021, '#ffffff');
+    // And the long steps down the hill to each corner of the square, one of them to the head of the street.
+    const flight = stairs.at(0, 0, a);
+    for (let n = 0; n < 7; n++) {
+      const h = Math.max(0.006, KNOLL + 0.0185 - n * 0.0093);
+      flight.box(LAWN * Math.SQRT2 - 0.002 + n * 0.0085, h / 2, 0, 0.0088, h, 0.058, '#ffffff');
+    }
   }
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.16, 16), marble);
+  capitol.add(halls.mesh(marble)!, doors.mesh(inShade)!);
+  scene.add(stairs.mesh(stepMat)!);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.082, 0.17, 16), inShade);
   drum.position.y = 0.2;
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 16), marble);
-  collar.position.y = 0.285;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), marble);
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.112, 0.045, 16), marble);
+  plinth.position.y = 0.138;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.02, 16), marble);
+  collar.position.y = 0.282;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), marble);
   cap.scale.y = 1.4;
   cap.position.y = 0.29;
   const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.07, 8), marble);
   lantern.position.y = 0.44;
   const gilt = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.07, 6), new THREE.MeshLambertMaterial({ color: '#e7b93e', emissive: '#e7b93e', emissiveIntensity: 0.6 }));
   gilt.position.y = 0.51;
-  capitol.add(drum, collar, cap, lantern, gilt);
-  capitol.scale.setScalar(CAP);
+  const colonnade = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0062, 0.0068, 1, 6), marble, columns.length);
+  columns.forEach(([x, y, z, h], i) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, h, 1);
+    dummy.updateMatrix();
+    colonnade.setMatrixAt(i, dummy.matrix);
+  });
+  dummy.scale.set(1, 1, 1);
+  capitol.add(drum, plinth, collar, cap, lantern, gilt, colonnade);
+  // A little taller for its width than it was: what it gives up in ground it keeps in height.
+  capitol.scale.set(CAP, CAP * 1.14, CAP);
+  capitol.position.y = KNOLL;
   scene.add(capitol);
+  const DOME = KNOLL + 0.545 * CAP * 1.14;
+  /**
+   * Where something at a real address goes in the model, and how high the ground is there. An address on the brick
+   * street moves with its building; one on the square is lifted to the top of the hill, or it would be buried in it.
+   */
+  const stand = (east: number, north: number) => {
+    const [e, n] = drawnAt(shape.promenade, east, north);
+    return { east: e, north: n, up: shape.square && Math.max(...onGrid(e, n).map(Math.abs)) < RING ? KNOLL : 0 };
+  };
 
   // Downtown. Seen from across the lake, Madison is broad slabs of nearly even
   // height (cream, brick, grey stone, a little glass) with the dome just clear
@@ -1200,22 +1277,25 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       }
     }
     if (walk) {
-      // And of the brick street: back it off until its nearest corner is behind the kerb.
+      // And of the brick street: back it off until its nearest corner is behind the shops.
       for (let n = 0; n < 30; n++) {
         const at = alongStreet(walk, east, north);
         const a = turn - at.turn;
         const deep = (Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * d) / 2;
-        if (at.x < -0.06 || at.x > at.length + (walk.mall ?? 0) || Math.abs(at.z) - deep > 0.032) break;
+        if (at.x < -0.06 || at.x > at.length + (walk.mall ?? 0) || Math.abs(at.z) - deep > SHOPS + 0.006) break;
         const s = at.z < 0 ? 0.01 : -0.01;
         east += Math.sin(at.turn) * s;
         north -= Math.cos(at.turn) * s;
       }
     }
-    raise(east, north, w, d, b.h * 0.95, turn, b.color, b.style);
-    named.push({ name: b.name, east, north, h: b.h * 0.95, w, d, turn });
+    // Nothing beside the square may stand up into the dome's part of the sky.
+    const h = b.h * (Math.hypot(east, north) < 0.5 ? 0.84 : 0.95);
+    raise(east, north, w, d, h, turn, b.color, b.style);
+    named.push({ name: b.name, east, north, h, w, d, turn });
   }
+  const stops = (walk?.stops ?? []).map((s) => ({ ...s, ...stopAt(walk!, s) }));
   const taken = (east: number, north: number, pad: number) =>
-    named.some((b) => Math.hypot(b.east - east, b.north - north) < pad) || shape.landmarks.some((m) => m.kind !== 'woods' && Math.hypot(m.east - east, m.north - north) < Math.max(SITES[m.kind]?.reach ?? pad + 0.06, pad));
+    stops.some((s) => Math.hypot(s.east - east, s.north - north) < Math.max(s.w, s.depth) / 2 + 0.045) || named.some((b) => Math.hypot(b.east - east, b.north - north) < pad) || shape.landmarks.some((m) => m.kind !== 'woods' && Math.hypot(m.east - east, m.north - north) < Math.max(SITES[m.kind]?.reach ?? pad + 0.06, pad));
 
   /** Is this spot within `pad` of a named building's own walls? */
   const against = (east: number, north: number, pad: number) => named.some((b) => {
@@ -1238,10 +1318,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     return false;
   })?.style;
   /** A long building under a hipped roof of red tile, as the older half of the campus has. */
-  const hall = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, tile: string) => {
-    box(east, north, w, d, h, turn, color, 0, false, false);
+  const hall = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, tile: string, y0 = 0) => {
+    box(east, north, w, d, h, turn, color, y0, false, false);
     const [a, b, up, ridge] = [w / 2 + 0.003, d / 2 + 0.003, Math.min(w, d) * 0.36, Math.max(0, (w - d) / 2)];
-    const k = pitched.at(east, north, turn, h);
+    const k = pitched.at(east, north, turn, y0 + h);
     const [A, B, C, D, P, Q] = [[-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b], [-ridge, up, 0], [ridge, up, 0]];
     const deep = w >= d;
     if (!deep) [P![0], P![2], Q![0], Q![2]] = [0, -(d - w) / 2, 0, (d - w) / 2];
@@ -1261,6 +1341,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const SANDSTONE = ['#e2cfa6', '#d3bb8e', '#ead9b8', '#c9a982', '#dcc49a'];
   const TILE = ['#b9553c', '#c4644a', '#a84a35', '#bf6a4c'];
   const WAREHOUSE = ['#b5614a', '#c47a58', '#a3503d', '#d0a07c', '#bd7050'];
+  /** Where each of these stands, so the houses further out don't land on them. */
+  const built: [number, number][] = [];
   const STEP = 0.082;
   const EDGE = 1.75;
   for (let u = -EDGE; u <= EDGE; u += STEP) {
@@ -1269,7 +1351,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const north = u * gs + v * gc + (rand() - 0.5) * 0.012;
       const d = Math.hypot(east, north);
       const ring = Math.max(Math.abs(u), Math.abs(v));
-      if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045) || onWalk(east, north, 0.034)) continue;
+      if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045) || onRiver(east, north, 0.055) || onWalk(east, north, 0.034)) continue;
       const quarter = quarterAt(east, north);
       if (quarter === 'painted' && d > 0.7) {
         if (wet(east, north, 0.085)) continue; // a strip of beach
@@ -1277,6 +1359,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         if (rand() > 0.05) painted.push({ east, north, turn: shape.gridTurn + (rand() < 0.5 ? 0 : Math.PI) });
         continue;
       }
+      built.push([east, north]);
       // Thin out only toward the edge, where yards and trees start to show between the roofs.
       if (rand() < 0.04 + Math.max(0, d - 0.9) * 0.45) continue;
       const core = d < 0.62;
@@ -1329,21 +1412,27 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       diffuseColor.rgb = mix(diffuseColor.rgb, snowTint, snowCover * 0.88 * smoothstep(0.35, 0.75, vSky));`);
   };
   const townKit = {
-    block: (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0: number, plain: boolean) => box(east, north, w, d, h, turn, color, y0, plain),
+    block: (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0: number, plain: boolean, roofed: boolean) => box(east, north, w, d, h, turn, color, y0, plain, roofed),
     lamp: (east: number, y: number, north: number, color: string, size: number) => { lamps.push({ x: east, y, z: -north, color, size }); },
   };
   const sites = addSites(shape.landmarks, siteMat, townKit);
   if (sites) scene.add(sites);
-  if (walk) {
-    const paint = createKit(townKit);
-    const { turn, length } = alongStreet(walk, ...walk.to);
-    drawPromenade(paint.at(...walk.from, turn), walk, rand, (x, z) => {
-      const east = walk.from[0] + x * Math.cos(turn) - z * Math.sin(turn);
-      const north = walk.from[1] + x * Math.sin(turn) + z * Math.cos(turn);
-      return !against(east, north, 0.021) && !onRoad(east, north, 0.036) && x < length - 0.01;
-    });
-    const street = paint.mesh(siteMat);
-    if (street) scene.add(street);
+  if (walk) addPromenade({ scene, walk, mat: siteMat, town: townKit, rand, lit, free: (east, north) => !against(east, north, 0.021) && !onRoad(east, north, 0.036) });
+  for (const m of shape.landmarks) {
+    // Two halls on the campus: buff stone and red tile over the lake, and the columned one at the top of its hill.
+    if (m.kind === 'union') {
+      const [c, sn] = [Math.cos(m.turn ?? 0), Math.sin(m.turn ?? 0)];
+      const off = (x: number, z: number): [number, number] => [m.east + x * c + z * sn, m.north + x * sn - z * c];
+      hall(...off(-0.05, 0), 0.056, 0.13, 0.046, m.turn ?? 0, '#e6d3ab', '#b9553c');
+      hall(...off(-0.036, 0), 0.05, 0.05, 0.056, m.turn ?? 0, '#ecdcb8', '#b9553c');
+    } else if (m.kind === 'hall') {
+      hall(m.east - 0.02, m.north, 0.05, 0.13, 0.036, 0, '#e2cfa6', '#8a7466', 0.058);
+      const k = pitched.at(m.east, m.north, 0, 0.056);
+      k.box(0.014, 0.003, 0, 0.034, 0.006, 0.056, '#efe7d6');
+      k.box(0.014, 0.043, 0, 0.034, 0.005, 0.056, '#f6f0e2');
+      k.gable(0.014, 0.0455, 0, 0.056, 0.013, 0.034, '#efe7d6', Math.PI / 2);
+      for (let i = 0; i < 5; i++) k.drum(0.027, 0.006, (i - 2) * 0.0118, 0.0021, 0.0023, 0.035, '#fbf6ea', 7);
+    }
   }
   const pitches = pitched.mesh(siteMat);
   if (pitches) scene.add(pitches);
@@ -1447,6 +1536,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     placed++;
   };
   const SHINGLE = ['#94705c', '#757d85', '#a5604c', '#857b6e'];
+  for (const [e, n] of [...built, ...painted.map((h) => [h.east, h.north] as [number, number])]) lots.set(`${Math.floor(e / LOT)},${Math.floor(n / LOT)}`, [e, n]);
   for (const h of painted) settle(h.east, h.north, h.turn, 1.08 + rand() * 0.2, 1.3, pick(PAINT), pick(SHINGLE), true);
   for (let tries = 0; placed < HOUSES && tries < HOUSES * 10; tries++) {
     let east: number;
@@ -1469,11 +1559,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       north = Math.sin(a) * far;
     }
     const r = Math.hypot(east, north);
-    if (r < 1.25 || crowded(east, north) || wet(east, north, 0.07) || quiet(east, north) || onRoad(east, north, 0.045) || inDistrict(east, north) || named.some((b) => Math.hypot(b.east - east, b.north - north) < 0.12)) continue;
+    if (r < 1.25 || crowded(east, north) || wet(east, north, 0.07) || quiet(east, north) || onRoad(east, north, 0.045) || onRiver(east, north, 0.055) || inDistrict(east, north) || taken(east, north, 0.12)) continue;
     lots.set(`${Math.floor(east / LOT)},${Math.floor(north / LOT)}`, [east, north]);
     const turn = (r < 2.6 ? shape.gridTurn : 0) + (rand() < 0.5 ? 0 : Math.PI / 2);
-    const s = 0.9 + rand() * 0.5;
     const old = quarterAt(east, north) === 'painted';
+    const s = 0.9 + rand() * (old ? 0.25 : 0.5); // (a porch takes room too)
     settle(east, north, turn, s, old ? 1.3 : 1, pick(old ? PAINT : ['#e8dfd0', '#d8c7a8', '#c9d3d8', '#e3c9b0', '#b9c4a8', '#d6b8a0', '#f0ead8']), pick(SHINGLE), old);
   }
   houses.count = roofs.count = placed;
@@ -1537,7 +1627,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   scene.add(barns, barnRoofs, silos);
 
   // Trees: thick in the parks and preserves, along the streets, and in woodlots beyond.
-  interface Tree { east: number; north: number; s: number; conifer: boolean; roll: number }
+  interface Tree { east: number; north: number; s: number; conifer: boolean; roll: number; up?: number }
   const forest: Tree[] = [];
   const plant = (east: number, north: number, conifers = 0.16) => {
     // Not in the water, not on the airfield, and not inside a stadium or on top of a named building.
@@ -1563,10 +1653,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   for (let i = 0; i < 24; i++) {
     // Old trees along the four sides of the square's lawn, clear of the wings at its corners.
     const side = i % 4;
-    const t = (Math.floor(i / 4) - 2.5) * 0.045;
+    const t = (Math.floor(i / 4) - 2.5) * 0.036;
     const r = 0.212 * CAP;
     const [east, north] = offGrid(side === 0 ? r : side === 1 ? -r : t, side === 2 ? r : side === 3 ? -r : t);
-    forest.push({ east, north, s: 0.3, conifer: false, roll: rand() });
+    forest.push({ east, north, s: 0.25, conifer: false, roll: rand(), up: KNOLL });
   }
   for (let i = 0; i < (town ? 1500 : 700); i++) {
     const r = 0.45 + Math.sqrt(rand()) * (town ? 9.5 : shape.urbanRadius + 0.6);
@@ -1622,7 +1712,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const crowns = new THREE.InstancedMesh(crownGeo, leafMat, broad.length);
   const firs = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.22, 5), pineMat, pines.length);
   broad.forEach((t, i) => {
-    dummy.position.set(t.east, 0.075 * t.s + hillAt(shape, t.east, t.north) * 0.94, -t.north);
+    dummy.position.set(t.east, 0.075 * t.s + (t.up ?? hillAt(shape, t.east, t.north) * 0.94), -t.north);
     dummy.scale.set(t.s, t.s, t.s);
     dummy.rotation.set(0, t.roll * 6, 0);
     dummy.updateMatrix();
@@ -1696,11 +1786,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // Landmarks.
   const concrete = flat('#cfcac0');
   const domeMat = flat('#cfcac0');
-  const brick = new THREE.MeshLambertMaterial({ color: '#a8553f', flatShading: true, emissive: '#ffc874', emissiveIntensity: 0 });
   const pale = new THREE.MeshLambertMaterial({ color: '#ece8de', flatShading: true, emissive: '#ffe7b8', emissiveIntensity: 0 });
   const glass = new THREE.MeshLambertMaterial({ color: '#a9d6e2', flatShading: true, transparent: true, opacity: 0.85, emissive: '#ffe9b0', emissiveIntensity: 0 });
   const gold = new THREE.MeshLambertMaterial({ color: '#e7b93e', flatShading: true, emissive: '#e7b93e', emissiveIntensity: 0.4 });
-  lit.push({ m: brick, k: 0.25 }, { m: pale, k: 0.45 }, { m: glass, k: 0.9 });
+  lit.push({ m: pale, k: 0.45 }, { m: glass, k: 0.9 });
   const pitchMat = flat('#4f9a4a');
   const infieldMat = flat('#7fa466', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#58f08a', fog: false }));
@@ -1765,13 +1854,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       return 0.15;
     },
     union(g) {
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.16), brick);
-      hall.position.set(-0.05, 0.035, 0);
-      const patio = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.008, 0.2), concrete);
+      const patio = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.008, 0.19), concrete);
       patio.position.set(0.04, 0.018, 0);
       const pier = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.008, 0.012), flat('#8a6a48'));
       pier.position.set(0.15, 0.028, 0.05);
-      g.add(hall, patio, pier);
+      g.add(patio, pier); // (the hall itself is drawn with the town's buildings, for its windows)
       // The sunburst chairs: green, yellow, orange. A round back on a small seat, in loose rings
       // around tables, all turned more or less toward the water. They go indoors for the winter.
       const seat = new THREE.BoxGeometry(0.0075, 0.003, 0.0075);
@@ -1807,11 +1894,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     hall(g) {
       const rise = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.07, 14), lawnMat);
       rise.position.y = 0.035;
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.13), pale);
-      hall.position.set(-0.02, 0.085, 0);
-      const porch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 0.045), pale);
-      porch.position.set(0.012, 0.085, 0);
-      g.add(rise, hall, porch);
+      g.add(rise);
       return 0.1;
     },
     tower(g) {
@@ -1826,11 +1909,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       pyramid.rotation.y = Math.PI / 4;
       pyramid.position.y = 0.05;
       const pav = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.045), pale);
-      pav.position.set(0.15, 0.015, 0.08);
+      pav.position.set(0.14, 0.015, -0.04);
       for (let i = 0; i < 2; i++) {
         const tier = new THREE.Mesh(new THREE.ConeGeometry(0.05 - i * 0.018, 0.035, 4), gold);
         tier.rotation.y = Math.PI / 4;
-        tier.position.set(0.15, 0.047 + i * 0.028, 0.08);
+        tier.position.set(0.14, 0.047 + i * 0.028, -0.04);
         g.add(tier);
       }
       g.add(pyramid, pav);
@@ -1939,7 +2022,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
   for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);
-  if (walk) touchable(walk.name, (walk.from[0] + walk.to[0]) / 2, (walk.from[1] + walk.to[1]) / 2, 0.09, 0.08);
+  for (const t of stops) touchable(t.name, t.east, t.north, Math.max(t.w, t.depth) * 0.56, TALL[t.kind]);
+  if (walk) touchable(walk.name, (walk.from[0] + walk.to[0]) / 2, (walk.from[1] + walk.to[1]) / 2, 0.032, 0.05);
   const seenNames = new Set<string>();
   for (const m of shape.landmarks) {
     const site = SITES[m.kind];
@@ -2284,11 +2368,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   scene.add(sparks);
   let sparkLife = 0;
   let capitolPulse = 0;
-  touchable(shape.centerLabel, 0, 0, 0.36 * CAP, 0.5 * CAP, () => {
+  touchable(shape.centerLabel, 0, 0, 0.36 * CAP, DOME, () => {
     capitolPulse = 1;
     sparkLife = 1;
     for (let i = 0; i < sparkN; i++) {
-      sparkPos.set([0, 0.5 * CAP, 0], i * 3);
+      sparkPos.set([0, DOME, 0], i * 3);
       const a = Math.random() * Math.PI * 2;
       const up = 0.9 + Math.random() * 1.4;
       const out = 0.2 + Math.random() * 0.7;
@@ -2340,7 +2424,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // The small things: wind, smoke, wakes, a train, market tents, a full stadium, the northern lights.
   const life = addLife({
     scene, shape, rand: seeded(1848), calm, glowPoints, wet, chimneys, rail, deck: (east, north) => bridge?.height(east, north) ?? 0,
-    lawn: 0.25 * CAP, centerHeight: 0.5 * CAP, fliers: shadowed ? [] : [plane, balloon], stadiumFoot: FOOT.stadium!, sharpLayer: LABELS,
+    lawn: LAWN, knoll: KNOLL, centerHeight: DOME, fliers: shadowed ? [] : [plane, balloon], stadiumFoot: FOOT.stadium!, sharpLayer: LABELS,
   });
   for (const holiday of shape.holidayLights ?? []) touchable(holiday.name, holiday.east, holiday.north, holiday.radius, 0.1);
 
@@ -2383,7 +2467,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // Routes: from where you're starting, an arc out to each pick, with a small traveller on it.
   let home: THREE.Vector3 | null = null;
-  let lastPins: Pin[] = [];
+  let lastPins: (Pin & { up: number })[] = [];
   interface Route { tube: THREE.Mesh; dot: THREE.Mesh; curve: THREE.QuadraticBezierCurve3; total: number; period: number; born: number }
   let trips: Route[] = [];
   const youTag = textSprite();
@@ -2410,8 +2494,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (!home || !you.visible) return;
     you.position.copy(home);
     lastPins.forEach((p, i) => {
-      const end = new THREE.Vector3(p.east, 0.03, -p.north);
-      const start = home!.clone().setY(0.06);
+      const end = new THREE.Vector3(p.east, p.up + 0.03, -p.north);
+      const start = home!.clone().setY(home!.y + 0.06);
       const far = start.distanceTo(end);
       if (far < 0.12) return;
       const mid = start.clone().add(end).multiplyScalar(0.5).setY(Math.min(2.4, Math.max(0.3, far * 0.24)));
@@ -2894,7 +2978,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       sunLight.color.copy(look.light);
       stars.uniforms.opacity.value = look.stars;
       for (const l of lit) l.m.emissiveIntensity = look.glow * l.k;
-      marble.emissiveIntensity = look.glow * 0.55 + capitolPulse * 1.2;
+      marble.emissiveIntensity = look.glow * 0.5 + capitolPulse * 1.2;
+      inShade.emissiveIntensity = look.glow * 0.36 + capitolPulse;
       cityLights.uniforms.opacity.value = look.glow * (1 - wetNow * 0.3);
       traffic.uniforms.opacity.value = 0.35 + look.glow * 0.65;
       roadMat.color.set('#d9d0bd').lerp(tmp.set('#a9afb4'), snowGround).lerp(tmp.set('#d3d9df'), Math.min(1, Math.max(0, (snowNow - 9) / 7)) * 0.7).lerp(tmp.set('#8d8a84'), raining * 0.75).multiplyScalar(0.3 + 0.7 * Math.min(1, look.ambient)).lerp(tmp.set('#6b4a2c'), look.glow * 0.8);
@@ -3452,7 +3537,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       balloon.visible = next === 'mood' || next === 'time' || next === 'intro';
       if (next === 'intro') introFrom = performance.now() / 1000;
     },
-    setPins(pins) {
+    setPins(picks) {
+      const pins = picks.map((p) => ({ ...p, ...stand(p.east, p.north) }));
       for (const b of beacons) {
         scene.remove(b.g);
       }
@@ -3462,7 +3548,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       lastPins = pins;
       beacons = pins.map((p, i) => {
         const g = new THREE.Group();
-        const pos = new THREE.Vector3(p.east, 0, -p.north);
+        const pos = new THREE.Vector3(p.east, p.up, -p.north);
         g.position.copy(pos);
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.06, 1.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.75, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 28), new THREE.MeshBasicMaterial({ color: p.color, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }));
@@ -3481,12 +3567,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       layRoutes();
     },
     setHome(next) {
-      home = next ? new THREE.Vector3(next.east, 0, -next.north) : null;
+      const at = next && stand(next.east, next.north);
+      home = at ? new THREE.Vector3(at.east, at.up, -at.north) : null;
       layRoutes();
     },
     setLive(spots) {
-      lives = spots;
-      marks.set(spots);
+      lives = spots.map((s) => ({ ...s, ...stand(s.east, s.north) }));
+      marks.set(lives);
       if (liveChosen !== null) {
         liveChosen = null;
         visit = null;
@@ -3508,7 +3595,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       }
     },
     visit(east, north, seconds = 6.5) {
-      visit = { x: east, z: -north, until: clock + seconds };
+      const at = stand(east, north);
+      visit = { x: at.east, z: -at.north, until: clock + seconds };
     },
     look(view) {
       studio = view && { ...view };

@@ -5,6 +5,7 @@ import { CATEGORIES, MOODS } from '../src/core/types';
 import { city, places, shape, venues } from '../src/cities/madison';
 import { SITES } from '../src/ui/scene-landmarks';
 import { hillAt } from '../src/ui/scene-land';
+import { alongStreet, drawnAt, gaps, stopAt } from '../src/ui/scene-street';
 
 describe('the Madison list', () => {
   it('never gives two places the same reason', () => {
@@ -135,6 +136,34 @@ describe('the shape of the city', () => {
       expect(water(...at)).toBeGreaterThan(0.05);
     }
     for (const g of shape.grounds!) expect(water(g.east, g.north), g.name).toBeGreaterThan(0.05);
+  });
+
+  it('lines State Street with its own buildings, on land, none on top of another', () => {
+    const p = shape.promenade!;
+    const boxes = p.stops!.map((s) => ({ ...s, ...stopAt(p, s) }));
+    for (const s of boxes) expect(water(s.east, s.north), s.name).toBeGreaterThan(0.02);
+    for (const [i, a] of boxes.entries()) {
+      for (const b of boxes.slice(i + 1)) {
+        const [u, v] = [alongStreet(p, a.east, a.north), alongStreet(p, b.east, b.north)];
+        const clear = Math.abs(u.x - v.x) >= (a.w + b.w) / 2 - 1e-6 || Math.abs(u.z - v.z) >= (a.depth + b.depth) / 2 - 1e-6;
+        expect(clear, `${a.name} and ${b.name}`).toBe(true);
+      }
+    }
+    // And room for shops between them, on both sides.
+    for (const side of [-1, 1] as const) expect(gaps(p, side).reduce((sum, [a, b]) => sum + b - a, 0)).toBeGreaterThan(0.1);
+  });
+
+  it('puts a show at the Orpheum or the Overture at that building, though the street is drawn further out than it is', () => {
+    const p = shape.promenade!;
+    for (const [match, name] of [['orpheum', 'Orpheum Theater'], ['overture', 'Overture Center for the Arts']] as const) {
+      const v = offsetMiles(city.center, venues.find((x) => x.match === match)!);
+      const s = p.stops!.find((x) => x.name === name)!;
+      const at = alongStreet(p, ...drawnAt(p, v.east, v.north));
+      expect(Math.abs(at.x - s.x), name).toBeLessThan(s.w / 2);
+    }
+    // Everywhere else is left where it is.
+    expect(drawnAt(p, 1, 1)).toEqual([1, 1]);
+    expect(drawnAt(p, 0, 0)).toEqual([0, 0]);
   });
 
   it('puts each secret where it belongs: two in Mendota, the rest on dry ground', () => {

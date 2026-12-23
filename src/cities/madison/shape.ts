@@ -28,11 +28,23 @@ export const shape: CityShape = {
   // The farmers' market rings the Capitol when this place is open.
   marketPlace: 'farmers-market',
   square: true,
-  // State Street, from the Square's west corner to Library Mall. Coordinates from the map, but the Square is drawn
-  // twice its size, so the first two blocks are under it.
+  // State Street, from the Square's west corner to Library Mall. The Square is drawn well over life size and covers the
+  // street's first blocks, so the whole street is moved along a little and its buildings with it: they come in their
+  // real order and on their real sides, the Orpheum looking across at the Overture Center.
   promenade: {
-    name: 'State Street', from: [-0.325, 0.007], to: [-0.665, 0.015], mall: 0.12,
-    colors: ['#e9c46a', '#d9694a', '#f1e3c6', '#6fa8a0', '#c9563f', '#e8d3a6', '#8fb0c9', '#f0b48a', '#b7c48a', '#f4ead6', '#c98aa0', '#e2a45a'],
+    name: 'State Street', from: [-0.283, 0.006], to: [-0.655, 0.014], mall: 0.14,
+    real: { from: [-0.107, 0.004], to: [-0.671, 0.015] },
+    crossings: [0.178, 0.285],
+    stops: [
+      { name: 'Orpheum Theater', kind: 'theatre', x: 0.1, side: -1, w: 0.07, sign: 'ORPHEUM' },
+      { name: 'Overture Center for the Arts', kind: 'arts', x: 0.108, side: 1, w: 0.112 },
+      { name: 'Madison Museum of Contemporary Art', kind: 'gallery', x: 0.2115, side: 1, w: 0.044 },
+      { name: 'State Street Brats', kind: 'tavern', x: 0.321, side: 1, w: 0.05 },
+      { name: 'Memorial Library', kind: 'library', x: 0.378, side: -1, w: 0.066 },
+      { name: 'The Red Gym', kind: 'castle', x: 0.377, side: -1, w: 0.052, back: 0.064 },
+      { name: 'Pres House', kind: 'chapel', x: 0.42, side: 1, w: 0.034, back: 0.012 },
+    ],
+    colors: ['#e9c46a', '#d9694a', '#f1e3c6', '#6fa8a0', '#c9563f', '#5f8f8a', '#8fb0c9', '#f0b48a', '#b7c48a', '#d98a4a', '#c98aa0', '#e2a45a'],
   },
   quarters: [
     { name: 'Marquette and Willy Street', style: 'painted', line: [0.62, 0.2, 1.1, 0.52, 1.42, 0.84], reach: 0.19 },
@@ -78,8 +90,8 @@ export const shape: CityShape = {
   // The skyline, as seen from across Lake Monona: broad slabs of nearly even
   // height in cream, brick and grey stone, none taller than the dome's base.
   // Positions are from each building's street address; sizes and colors are by
-  // eye from photographs. (The Overture Center, The Hub and The James are a few blocks
-  // off, to leave State Street and Johnson Street room beside the outsized Square.)
+  // eye from photographs. (The Hub and The James are a few blocks off,
+  // to leave State Street and Johnson Street room beside the outsized Square.)
   buildings: [
     { name: 'State Office Building', east: 0.118, north: -0.197, w: 0.13, d: 0.07, h: 0.17, color: '#b9b6ad', style: 'stepped' },
     { name: 'Hilton Monona Terrace', east: 0.153, north: -0.144, w: 0.1, d: 0.05, h: 0.165, color: '#e3ddd0' },
@@ -92,14 +104,13 @@ export const shape: CityShape = {
     { name: 'Lake Terrace', east: -0.081, north: 0.15, w: 0.08, d: 0.06, h: 0.15, color: '#8f4a3a' },
     { name: 'Madison Concourse Hotel', east: -0.119, north: 0.063, w: 0.11, d: 0.07, h: 0.15, color: '#cfc6b8' },
     { name: '100 Wisconsin Avenue', east: -0.081, north: 0.063, w: 0.08, d: 0.07, h: 0.14, color: '#8fa3b3', style: 'glass' },
-    { name: 'Overture Center', east: -0.53, north: -0.078, turn: 0, w: 0.12, d: 0.08, h: 0.07, color: '#e3ddd0', style: 'dome' },
     { name: 'Verex Plaza', east: -0.126, north: 0.382, w: 0.1, d: 0.06, h: 0.13, color: '#d9cbb0' },
     { name: 'The Edgewater', east: -0.283, north: 0.311, w: 0.11, d: 0.05, h: 0.13, color: '#e3ddd0' },
     { name: 'Blount Street power plant', east: 0.442, north: 0.306, w: 0.12, d: 0.08, h: 0.08, color: '#8f4a3a', style: 'stacks' },
     { name: 'The Constellation', east: 0.404, north: 0.451, w: 0.08, d: 0.07, h: 0.16, color: '#5f6f7d', style: 'glass' },
     { name: 'The Galaxie', east: 0.489, north: 0.512, w: 0.09, d: 0.07, h: 0.165, color: '#b9b6ad', style: 'glass' },
-    { name: 'The Hub', east: -0.5, north: -0.31, w: 0.11, d: 0.08, h: 0.15, color: '#5a5552' },
-    { name: 'The James', east: -0.4, north: -0.22, w: 0.09, d: 0.07, h: 0.15, color: '#b7a58c' },
+    { name: 'The Hub', east: -0.5, north: -0.31, w: 0.09, d: 0.08, h: 0.1, color: '#8d857c' },
+    { name: 'The James', east: -0.375, north: -0.19, w: 0.075, d: 0.07, h: 0.09, color: '#b7a58c' },
     { name: 'Witte Hall', east: -0.654, north: -0.226, w: 0.1, d: 0.045, h: 0.14, color: '#c9b48f' },
     { name: 'Sellery Hall', east: -0.812, north: -0.214, w: 0.1, d: 0.045, h: 0.14, color: '#c9b48f' },
     { name: 'Ogg Hall', east: -0.801, north: -0.285, w: 0.1, d: 0.05, h: 0.12, color: '#a8553f' },
@@ -128,7 +139,8 @@ export const shape: CityShape = {
     at('Monona Terrace', 'terrace', 43.0714, -89.3797, { turn: -Math.PI / 4 }),
     at('Memorial Union Terrace', 'union', 43.0764, -89.3998, { turn: Math.PI / 2 }),
     at('Bascom Hill', 'hall', 43.0753, -89.4041),
-    at('Olbrich Gardens', 'glasshouse', 43.0926, -89.3353),
+    // (A little back from where it is, or its glass would stand over Atwood Avenue.)
+    at('Olbrich Gardens', 'glasshouse', 43.0937, -89.3344),
     at('Dane County Regional Airport', 'airport', 43.1399, -89.3375, { turn: 0.6 }),
     at('Henry Vilas Zoo', 'zoo', 43.0598, -89.4105),
     at('First Unitarian Meeting House', 'prow', 43.0757, -89.4348, { turn: -0.9 }),

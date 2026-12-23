@@ -22,6 +22,8 @@ export interface LifeContext {
   glowPoints: (spots: GlowSpot[], opt: { attenuate: boolean; twinkle: number; speed: number; sharp: number; blend?: 'add' | 'normal' }) => Glow;
   /** Half the width of the lawn at the center, and how tall the building on it stands. */
   lawn: number;
+  /** How high the lawn stands over the streets round it. */
+  knoll: number;
   centerHeight: number;
   /** Where houses stand, in scene coordinates. */
   chimneys: { x: number; z: number }[];
@@ -98,7 +100,7 @@ export function addLife(ctx: LifeContext): Life {
     cloth.name = 'cloth';
     flag.add(pole, cloth);
     const [fx, fz] = spin(ctx.lawn * 0.86, ctx.lawn * 0.86, turn);
-    flag.position.set(fx, 0.02, fz);
+    flag.position.set(fx, ctx.knoll + 0.006, fz);
     scene.add(flag);
   }
   const cloth = flag.getObjectByName('cloth') as THREE.Mesh;
@@ -175,7 +177,7 @@ export function addLife(ctx: LifeContext): Life {
   // ---------------------------------------------------------------- market morning on the square
 
   const market = new THREE.Group();
-  const stallRing = ctx.lawn + 0.034;
+  const stallRing = ctx.lawn + 0.037;
   const walkRing = ctx.lawn + 0.058;
   /** A point `t` (0..1) of the way round a square of half-width `h`, counter-clockwise seen from above. */
   const round = (t: number, h: number): [number, number] => {
@@ -276,8 +278,8 @@ export function addLife(ctx: LifeContext): Life {
   const festive: GlowSpot[] = [];
   const COLORS = ['#ff4d4d', '#58e07a', '#ffd24d', '#5aa8ff', '#fff4dc', '#ff8ad0'];
   for (let i = 0; i < 132; i++) {
-    const [x, z] = round(i / 132, ctx.lawn + 0.012 + (i % 2) * 0.03);
-    festive.push({ x, y: 0.045 + (i % 3) * 0.012, z, color: COLORS[i % COLORS.length]!, size: 0.03 });
+    const [x, z] = round(i / 132, ctx.lawn - 0.004 + (i % 2) * 0.05);
+    festive.push({ x, y: ctx.knoll * (1 - i % 2) + 0.035 + (i % 3) * 0.012, z, color: COLORS[i % COLORS.length]!, size: 0.03 });
   }
   for (const spot of shape.holidayLights ?? []) {
     for (let i = 0; i < 70; i++) {

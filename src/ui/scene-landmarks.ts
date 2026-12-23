@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import type { Landmark } from '../core/types';
 
 export interface Kit {
-  /** A building with windows and a flat roof. */
-  block(x: number, z: number, w: number, d: number, h: number, color: string, y0?: number, plain?: boolean): void;
+  /** A building with windows and a flat roof, unless it is to have another kind (`roofed` false). */
+  block(x: number, z: number, w: number, d: number, h: number, color: string, y0?: number, plain?: boolean, roofed?: boolean): void;
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, turn?: number): void;
   /** `r1` at the top, `r0` at the foot, `sides` around. y is the foot. */
   drum(x: number, y: number, z: number, r1: number, r0: number, h: number, color: string, sides?: number, turn?: number): void;
@@ -337,7 +337,7 @@ function parked(k: Kit, w: number, z: number) {
 
 /** What a kit needs of the town: its own way with windowed buildings, and its lamps. */
 export interface Town {
-  block(east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0: number, plain: boolean): void;
+  block(east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0: number, plain: boolean, roofed: boolean): void;
   lamp(east: number, y: number, north: number, color: string, size: number): void;
 }
 
@@ -383,7 +383,7 @@ export function createKit(town: Partial<Town> = {}): { at(east: number, north: n
     const placed = (x: number, y: number, z: number, about = 0, w = 1, h = 1, d = 1) =>
       new THREE.Matrix4().compose(new THREE.Vector3(x, y, -z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), about), new THREE.Vector3(w, h, d));
     return {
-      block: (x, z, w, d, h, color, y0 = 0, plain = false) => town.block?.(east + x * c - z * s, north + x * s + z * c, w, d, h, turn, color, y0, plain),
+      block: (x, z, w, d, h, color, y0 = 0, plain = false, roofed = true) => town.block?.(east + x * c - z * s, north + x * s + z * c, w, d, h, turn, color, y0, plain, roofed),
       box: (x, y, z, w, h, d, color, about = 0) => put(unit.box, placed(x, y, z, about, w, h, d), color),
       drum: (x, y, z, r1, r0, h, color, sides = 10, about = 0) => put(new THREE.CylinderGeometry(r1, r0, h, sides), placed(x, y + h / 2, z, about), color),
       ball: (x, y, z, r, color, stretch = [1, 1, 1]) => put(unit.ball, placed(x, y, z, 0, r * stretch[0], r * stretch[1], r * stretch[2]), color),

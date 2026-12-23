@@ -190,9 +190,20 @@ export interface CityShape {
   square?: boolean;
   /**
    * The street everyone walks: brick, lined with small shops, lights strung across it. From the edge of the square
-   * (or wherever `from` is) to `to`, with a green at the far end, `mall` miles long.
+   * (or wherever `from` is) to `to`, with a green at the far end, `mall` miles long. `real` is where the map has its
+   * two ends, if it had to be drawn elsewhere to make room for the square; pins for places on it follow it there.
    */
-  promenade?: { name: string; from: [east: number, north: number]; to: [east: number, north: number]; mall?: number; colors: string[] };
+  promenade?: {
+    name: string; from: [east: number, north: number]; to: [east: number, north: number]; mall?: number; colors: string[];
+    real?: { from: [east: number, north: number]; to: [east: number, north: number] };
+    /** Where other streets cross, in miles from its start. */
+    crossings?: number[];
+    /**
+     * The buildings on it that people know by name. `x` is miles from its start to the middle of the building, `side`
+     * 1 for the left going from `from` to `to`, `w` how wide its front is, and `back` how far behind the shops' line it stands.
+     */
+    stops?: { name: string; kind: 'theatre' | 'arts' | 'gallery' | 'library' | 'castle' | 'chapel' | 'tavern'; x: number; side: 1 | -1; w: number; back?: number; sign?: string }[];
+  };
   /** Parts of town that are built their own way. Each is everything within `reach` miles of a line. */
   quarters?: { name: string; style: 'painted' | 'campus' | 'warehouse'; line: number[]; reach: number }[];
   /** Open ground that isn't lawn: tall grass and flowers, or reeds and standing water. */
