@@ -147,7 +147,9 @@ export interface Landmark {
   kind:
     | 'stadium' | 'arena' | 'terrace' | 'union' | 'tower' | 'hall' | 'glasshouse' | 'airport' | 'woods'
     // The smaller ones (src/ui/scene-landmarks.ts).
-    | 'zoo' | 'shops' | 'mall' | 'mustard' | 'brewery' | 'hatchery' | 'lab' | 'playground' | 'lodge' | 'prow' | 'ballpark' | 'ground' | 'airstrip';
+    | 'zoo' | 'shops' | 'mall' | 'mustard' | 'brewery' | 'hatchery' | 'lab' | 'playground' | 'lodge' | 'prow' | 'ballpark' | 'ground' | 'airstrip'
+    // And one that is a small town of its own (src/ui/scene-campus.ts).
+    | 'campus';
   east: number;
   north: number;
   /** Radians, counter-clockwise from east, for things with a front. */
@@ -156,6 +158,16 @@ export interface Landmark {
   radius?: number;
   /** For woods that are mostly marsh or prairie: how much of a full stand of trees there is, 0 to 1. */
   trees?: number;
+  /** For a campus: its buildings. x is miles east and z miles north of its middle, `w` how long the building is, `turn` as above. */
+  halls?: {
+    name: string; x: number; z: number; w: number; turn?: number; color?: string; roof?: string;
+    kind: 'prairie' | 'learning' | 'buried' | 'burrow' | 'barn' | 'stable' | 'treehouse' | 'station' | 'castle' | 'keep' | 'dome' | 'great'
+      | 'emerald' | 'onion' | 'factory' | 'timber' | 'cards' | 'moated' | 'desert' | 'island' | 'saucer';
+  }[];
+  /** Which of its buildings are joined by a glass skyway, by name. */
+  links?: [string, string][];
+  /** What lies between them: lines of [x, z, …], or for trees and solar panels the two corners of a rectangle. */
+  grounds?: { kind: 'road' | 'path' | 'water' | 'trees' | 'solar'; line: number[]; w?: number; color?: string }[];
 }
 
 /**

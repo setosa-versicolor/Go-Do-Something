@@ -173,6 +173,24 @@ describe('the shape of the city', () => {
     }
   });
 
+  it('sets out each campus with its buildings clear of one another, inside its grounds, and its skyways between real ones', () => {
+    const campuses = shape.landmarks.filter((m) => m.halls);
+    expect(campuses.map((m) => m.name)).toContain('Epic');
+    for (const m of campuses) {
+      const names = m.halls!.map((h) => h.name);
+      expect(new Set(names).size).toBe(names.length);
+      for (const link of m.links ?? []) for (const n of link) expect(names).toContain(n);
+      for (const [i, a] of m.halls!.entries()) {
+        expect(Math.hypot(a.x, a.z), a.name).toBeLessThan(SITES[m.kind]!.reach);
+        for (const b of m.halls!.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.name} and ${b.name}`).toBeGreaterThan(0.035);
+      }
+    }
+  });
+
+  it('keeps the hills low: this is not mountain country', () => {
+    for (const h of shape.hills!) expect(h.height / h.radius).toBeLessThan(0.2);
+  });
+
   it('has nowhere to go on top of a hill, where a beacon would be buried', () => {
     const buried = [...places, ...venues].filter((p) => {
       const { east, north } = offsetMiles(city.center, p);

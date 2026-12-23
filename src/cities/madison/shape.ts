@@ -6,6 +6,7 @@
 
 import { offsetMiles } from '../../core/geo';
 import type { CityShape, Landmark } from '../../core/types';
+import { epic } from './epic';
 import data from './shape.json';
 
 const CENTER = { lat: 43.0747, lng: -89.3841 };
@@ -68,12 +69,13 @@ export const shape: CityShape = {
     { name: 'Cherokee Marsh', kind: 'marsh', east: 0.35, north: 5.45, radius: 0.5 },
   ],
   // The Driftless hills begin past Middleton and Verona, where the glacier stopped. By eye, and nearer than they are.
+  // They are low: long green swells along the edge of the view, never a skyline.
   hills: [
-    { east: -12.3, north: -1.3, radius: 1.6, height: 0.57 }, { east: -13.6, north: 1.5, radius: 1.9, height: 0.72 },
-    { east: -14.9, north: -3.2, radius: 2.2, height: 0.87 }, { east: -12.7, north: -4.9, radius: 1.6, height: 0.61 },
-    { east: -16.8, north: -0.6, radius: 2.4, height: 1.14 }, { east: -13.2, north: 4.3, radius: 1.7, height: 0.57 },
-    { east: -15.9, north: 4.6, radius: 2.1, height: 0.76 }, { east: -11.7, north: 7.4, radius: 1.5, height: 0.46 },
-    { east: -17.4, north: -6.2, radius: 2.6, height: 0.95 }, { east: -11.2, north: -8.2, radius: 1.5, height: 0.49 },
+    { east: -12.3, north: -1.3, radius: 1.7, height: 0.23 }, { east: -13.6, north: 1.5, radius: 2.1, height: 0.30 },
+    { east: -14.9, north: -3.2, radius: 2.4, height: 0.35 }, { east: -12.7, north: -4.9, radius: 1.7, height: 0.25 },
+    { east: -16.8, north: -0.6, radius: 2.7, height: 0.44 }, { east: -13.2, north: 4.3, radius: 1.8, height: 0.25 },
+    { east: -15.9, north: 4.6, radius: 2.3, height: 0.33 }, { east: -11.7, north: 7.4, radius: 1.5, height: 0.19 },
+    { east: -17.4, north: -6.2, radius: 2.7, height: 0.39 }, { east: -11.2, north: -8.2, radius: 1.5, height: 0.21 },
   ],
   // Local jokes and neighbours. The flamingos came to Bascom Hill in 1979; the winter before, the top of the Statue of
   // Liberty came up through the ice off the Union. Bozho is the serpent people said they saw in Mendota.
@@ -128,7 +130,6 @@ export const shape: CityShape = {
     { name: 'Monona Drive', ...lightsAt(43.0665, -89.3245), radius: 0.16, h: [0.016, 0.034] },
     { name: 'Fitchburg City Center', ...lightsAt(43.0025, -89.4225), radius: 0.18, h: [0.022, 0.044], colors: ['#d8cbb2', '#c9b48f', '#8fa3b3', '#b86b4a', '#eceae2'] },
     { name: 'Downtown Verona', ...lightsAt(42.9905, -89.5335), radius: 0.16, h: [0.018, 0.036] },
-    { name: 'Epic', ...lightsAt(43.0002, -89.5699), radius: 0.34, h: [0.022, 0.05], lot: 0.11, colors: ['#a8553f', '#5f8f7a', '#c9a13a', '#7a5a8a', '#4f7fa3', '#d9cbb0'] },
     { name: 'Downtown Sun Prairie', ...lightsAt(43.1836, -89.2137), radius: 0.18, h: [0.018, 0.038] },
     { name: 'McFarland', ...lightsAt(43.013, -89.29), radius: 0.12, h: [0.016, 0.03] },
   ],
@@ -155,6 +156,8 @@ export const shape: CityShape = {
     at('Middleton Airport, Morey Field', 'airstrip', 43.1149, -89.5339, { turn: -0.17 }),
     at('Pheasant Branch Conservancy', 'woods', 43.116, -89.4875, { radius: 0.42, trees: 0.5 }),
     at('Pheasant Branch Conservancy', 'woods', 43.107, -89.496, { radius: 0.2 }),
+    // Verona.
+    epic,
     // Fitchburg.
     at('Nevin State Fish Hatchery', 'hatchery', 43.0145, -89.4165),
     at('McKee Farms Park', 'playground', 43.0106, -89.4333),

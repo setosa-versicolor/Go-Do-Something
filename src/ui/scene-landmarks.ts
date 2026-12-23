@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import type { Landmark } from '../core/types';
+import { drawCampus } from './scene-campus';
 
 export interface Kit {
   /** A building with windows and a flat roof, unless it is to have another kind (`roofed` false). */
@@ -29,7 +30,8 @@ interface Site {
   reach: number;
   /** How high its name floats. */
   tall: number;
-  draw(k: Kit): void;
+  /** `stand` gives a kit for one part of it, set down x and z miles from its middle and turned. */
+  draw(k: Kit, m: Landmark, stand: (part: { x: number; z: number; turn?: number }) => Kit): void;
 }
 
 const GRASS = '#6fa35c';
@@ -303,6 +305,8 @@ export const SITES: Partial<Record<Landmark['kind'], Site>> = {
       k.block(-0.066, -0.05, 0.022, 0.022, 0.034, '#cdbd9c', 0, true);
     },
   },
+  // Dozens of buildings, each its own story: they have a file to themselves.
+  campus: { reach: 0.57, tall: 0.2, draw: (k, m, stand) => drawCampus(m, k, stand) },
   // One runway, a few hangars, a few light planes.
   airstrip: {
     reach: 0.12, tall: 0.12,
@@ -344,7 +348,7 @@ export interface Town {
 /** Draws every landmark that has a site here, as one mesh in `mat`, which takes its colours from the vertices and must be two-sided. */
 export function addSites(landmarks: Landmark[], mat: THREE.Material, town: Town): THREE.Mesh | null {
   const paint = createKit(town);
-  for (const m of landmarks) SITES[m.kind]?.draw(paint.at(m.east, m.north, m.turn));
+  for (const m of landmarks) SITES[m.kind]?.draw(paint.at(m.east, m.north, m.turn), m, (p) => paint.at(m.east + p.x, m.north + p.z, p.turn));
   return paint.mesh(mat);
 }
 

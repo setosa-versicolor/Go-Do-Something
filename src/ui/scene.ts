@@ -16,6 +16,7 @@ import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
 import { addPromenade, alongStreet, drawnAt, onStreet, SHOPS, stopAt, TALL } from './scene-street';
+import { HALL_TALL } from './scene-campus';
 import { addSites, createKit, SITES } from './scene-landmarks';
 import { addLife } from './scene-life';
 import { addMarks } from './scene-events';
@@ -1676,7 +1677,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     for (let i = 0; i < Math.round(h.radius * (lowMemory ? 6 : 10)); i++) {
       const d = (0.05 + Math.sqrt(rand()) * 0.5) * h.radius;
       const a = rand() * Math.PI * 2;
-      forest.push({ east: h.east + Math.cos(a) * d, north: h.north + Math.sin(a) * d, s: 1.1 + rand() * 0.9, conifer: rand() < 0.2, roll: rand() });
+      forest.push({ east: h.east + Math.cos(a) * d, north: h.north + Math.sin(a) * d, s: 0.6 + rand() * 0.5, conifer: rand() < 0.2, roll: rand() });
     }
   }
   const leafMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#1f3a24', emissiveIntensity: 0.25 });
@@ -2027,7 +2028,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const seenNames = new Set<string>();
   for (const m of shape.landmarks) {
     const site = SITES[m.kind];
-    if (site) touchable(m.name, m.east, m.north, site.reach, site.tall);
+    if (m.halls) {
+      // A campus answers wherever its ground is touched, and each of its buildings to its own name.
+      const all = touchable(m.name, m.east, m.north, site?.reach ?? 0.3, 0.02);
+      all.scale.y = 0.01;
+      for (const h of m.halls) touchable(`${h.name} at ${m.name}`, m.east + h.x, m.north + h.z, h.w * 0.55, HALL_TALL[h.kind]);
+    } else if (site) touchable(m.name, m.east, m.north, site.reach, site.tall);
     const builder = build[m.kind];
     if (!builder) continue;
     const g = new THREE.Group();
