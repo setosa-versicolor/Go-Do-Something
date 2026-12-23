@@ -259,4 +259,8 @@ export const VENUES: Venue[] = [
   { match: "mother fool's", lat: 43.082, lng: -89.3663, hood: 'Willy Street', usual: 'music' },
   { match: 'middleton-cross plains area performing arts center', lat: 43.0983, lng: -89.5066, hood: 'Middleton', usual: 'show' },
   { match: 'village park, waunakee', lat: 43.1919, lng: -89.4557, hood: 'Waunakee', usual: 'view' },
+
+  // Added 2026-12-07 (tagging review) from the --venues report: a hall whose plays were being dropped only because
+  // it wasn't on file. (The review's churches and school were left out, by the standing rule above.)
+  { match: 'forward club', lat: 43.0833, lng: -89.3743, hood: 'Tenney-Lapham' },
 ];
