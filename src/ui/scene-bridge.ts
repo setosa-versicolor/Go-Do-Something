@@ -5,10 +5,12 @@
 import * as THREE from 'three';
 
 /** How high the deck stands, and the road on dry land it climbs from. */
-const DECK = 0.062;
+const DECK = 0.04;
 const GROUND = 0.02;
-/** How far it takes to climb. */
-const RAMP = 0.16;
+/** How far it takes to climb: long for so low a deck, so the road eases on and off. */
+const RAMP = 0.22;
+/** Solid abutment at each end, before the first arch: mostly the part on dry land. */
+const ABUTMENT = 0.128;
 const SPAN = 0.105;
 const PIER = 0.018;
 /** Across the deck, from the road's middle: the path's edge, and the railroad's. (The train runs at 0.036: scene-life.ts.) */
@@ -59,11 +61,11 @@ export function createBridge(line: number[], from: number, to: number, mats: { r
     const k = Math.min(1, Math.min(i, steps - i) * step / RAMP);
     return GROUND + (DECK - GROUND) * k * k * (3 - 2 * k);
   });
-  // The arches: an even number of whole spans over the level part, and solid abutments under the climb.
-  const inner = to - from - RAMP * 1.6;
+  // The arches: whole spans of one width between the two abutments.
+  const inner = to - from - ABUTMENT * 2;
   const spans = Math.max(1, Math.round(inner / SPAN));
   const under = (d: number, top: number) => {
-    const u = ((d - RAMP * 0.8) / inner) * spans;
+    const u = ((d - ABUTMENT) / inner) * spans;
     if (u <= 0 || u >= spans) return 0;
     const width = inner / spans;
     const off = Math.abs((u % 1) - 0.5) * width; // from the middle of the span
