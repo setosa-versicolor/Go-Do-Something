@@ -189,7 +189,7 @@ export interface CityShape {
   /** Streets run round the central square, and the roads that arrive there end on them. */
   square?: boolean;
   /**
-   * The street everyone walks: brick, lined with small shops, lights strung across it. From the edge of the square
+   * The street everyone walks: lined with small shops, lights strung across it. From the edge of the square
    * (or wherever `from` is) to `to`, with a green at the far end, `mall` miles long. `real` is where the map has its
    * two ends, if it had to be drawn elsewhere to make room for the square; pins for places on it follow it there.
    */

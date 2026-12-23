@@ -803,7 +803,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const long = (r: number[]) => r.reduce((sum, _, i) => (i % 2 || i < 2 ? sum : sum + Math.hypot(r[i]! - r[i - 2]!, r[i + 1]! - r[i - 1]!)), 0);
     return runs.filter((r) => r.length >= 4 && (runs.length === 1 || long(r) > 0.1));
   };
-  /** The brick street and its buildings were moved to make room for the square, so a road that would now run through the back of them goes round. */
+  /** The walking street and its buildings were moved to make room for the square, so a road that would now run through the back of them goes round. */
   const roundTheWalk = (line: number[]): number[] => {
     const p = shape.promenade;
     if (!p) return line;
@@ -1083,7 +1083,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   scene.add(capitol);
   const DOME = KNOLL + 0.545 * CAP * 1.14;
   /**
-   * Where something at a real address goes in the model, and how high the ground is there. An address on the brick
+   * Where something at a real address goes in the model, and how high the ground is there. An address on the walking
    * street moves with its building; one on the square is lifted to the top of the hill, or it would be buried in it.
    */
   const stand = (east: number, north: number) => {
@@ -1277,7 +1277,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       }
     }
     if (walk) {
-      // And of the brick street: back it off until its nearest corner is behind the shops.
+      // And of the walking street: back it off until its nearest corner is behind the shops.
       for (let n = 0; n < 30; n++) {
         const at = alongStreet(walk, east, north);
         const a = turn - at.turn;

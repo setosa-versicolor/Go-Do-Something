@@ -128,7 +128,7 @@ describe('the shape of the city', () => {
     expect(crowded.map((m) => m.name)).toEqual([]);
   });
 
-  it('keeps the brick street, the prairies and the marshes out of the lakes', () => {
+  it('keeps State Street, the prairies and the marshes out of the lakes', () => {
     const { from, to, mall } = shape.promenade!;
     const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
     for (let d = 0; d <= long + mall!; d += 0.02) {

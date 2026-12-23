@@ -1,4 +1,4 @@
-// The street everyone walks. For Madison that is State Street: brick from the Square's corner to Library Mall, small
+// The street everyone walks. For Madison that is State Street: from the Square's corner to Library Mall, small
 // bright shopfronts shoulder to shoulder down both sides, and lights strung back and forth above it after dark. The
 // buildings people would name (`stops`) stand along it in the order they really come: a theatre with its sign, the
 // arts center across from it, a glass gallery, the library, the old red gym.
@@ -11,8 +11,8 @@ type Promenade = NonNullable<CityShape['promenade']>;
 type Stop = NonNullable<Promenade['stops']>[number];
 
 /** Half the paved width, and how far back the shops reach from the middle of the street. */
-export const KERB = 0.034;
-export const SHOPS = 0.082;
+export const KERB = 0.026;
+export const SHOPS = 0.074;
 
 /** Where the street is: how far along it (0 at the start) and how far to its left a spot lies, and how long it is. */
 export function alongStreet(p: Pick<Promenade, 'from' | 'to'>, east: number, north: number) {
@@ -98,12 +98,12 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
     f.glass(0, 0.0105, -0.0003, w * 0.7, 0.019, 0.002, '#54697a');
     for (const x of [-0.24, -0.08, 0.08, 0.24]) f.box(w * x, 0.0105, -0.001, 0.002, 0.019, 0.002, '#b8903f');
     // The marquee, with bulbs round its edge and light underneath.
-    f.box(0, 0.0285, -0.011, w * 0.86, 0.011, 0.022, '#8f2f2a');
-    f.neon(0, 0.0225, -0.011, w * 0.84, 0.0012, 0.021, '#fff0c8');
-    for (const y of [0.0238, 0.0345]) f.neon(0, y, -0.0115, w * 0.88, 0.0014, 0.0235, '#ffc94d');
-    for (let i = 0; i <= 8; i++) p.k.lamp(s.x + (i / 8 - 0.5) * w * 0.86, 0.0235, f.z(-0.0235), '#ffd98a', 0.011);
+    f.box(0, 0.0285, -0.008, w * 0.86, 0.011, 0.016, '#8f2f2a');
+    f.neon(0, 0.0225, -0.008, w * 0.84, 0.0012, 0.015, '#fff0c8');
+    for (const y of [0.0238, 0.0345]) f.neon(0, y, -0.0085, w * 0.88, 0.0014, 0.0175, '#ffc94d');
+    for (let i = 0; i <= 8; i++) p.k.lamp(s.x + (i / 8 - 0.5) * w * 0.86, 0.0235, f.z(-0.0175), '#ffd98a', 0.011);
     if (!s.sign) return;
-    p.letters.push({ text: s.sign, upright: false, x: s.x, y: 0.0291, z: f.z(-0.0226), facing: [0, -s.side], w: w * 0.8, h: 0.0085 });
+    p.letters.push({ text: s.sign, upright: false, x: s.x, y: 0.0291, z: f.z(-0.0166), facing: [0, -s.side], w: w * 0.8, h: 0.0085 });
     // The sign is a wedge, a face to each end of the street.
     const [half, out, foot, head] = [0.0125, 0.0145, 0.0385, 0.11];
     f.prism(p.k, [[-half, 0], [half, 0], [0, -out]], foot, head, '#8f2f2a');
@@ -297,16 +297,21 @@ export function addPromenade({ scene, walk: w, mat, town, rand, free, lit }: Str
 /** The street itself, its shops, and the green at its far end. */
 function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, rand: () => number, free: (x: number, z: number) => boolean) {
   const mall = p.mall ?? 0;
-  const BRICK = 0.04;
+  const ROAD = 0.026;
   k.patch(length / 2, 0, length, KERB * 2, '#d9ceb8', 0.0225, 4);
-  k.patch(length / 2, 0, length, BRICK, '#b9765a', 0.0245, 4);
-  // Bands across the brick, so it reads as laid rather than poured.
-  for (let x = 0.02; x < length; x += 0.03) k.patch(x, 0, 0.003, BRICK, '#d3a487', 0.0258, 4);
+  // Plain grey pavement between pale sidewalks: the colour on this street is in its shops.
+  k.patch(length / 2, 0, length, ROAD, '#a5a39d', 0.0245, 4);
   // The streets that cross it, a block at a time.
   for (const x of p.crossings ?? []) {
-    k.patch(x, 0, 0.0145, KERB * 2, '#d9d0bd', 0.0262, 4);
-    for (const side of [-1, 1]) k.box(x, 0.0125, side * ((KERB + SHOPS) / 2 + 0.004), 0.0145, 0.025, SHOPS - KERB + 0.008, '#d9d0bd');
-    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) k.patch(x + (i - 1.5) * 0.0034, side * (BRICK / 2 + 0.004), 0.0018, 0.006, '#fbf8ef', 0.0268, 4);
+    k.patch(x, 0, 0.0145, KERB * 2, '#a5a39d', 0.0252, 4);
+    // Past the kerb it runs down between the shops to the level of the ground.
+    for (const side of [-1, 1]) {
+      const [l, r, near, far, hi, lo] = [x - 0.00725, x + 0.00725, side * KERB, side * (SHOPS + 0.012), 0.0252, 0.004];
+      k.solid([l, hi, near, r, hi, near, r, lo, far, l, hi, near, r, lo, far, l, lo, far], '#a5a39d');
+      for (const e of [l, r]) k.solid([e, hi, near, e, lo, far, e, 0, near, e, lo, far, e, 0, far, e, 0, near], '#a5a39d');
+    }
+    // A crosswalk over the street on each side of it.
+    for (const side of [-1, 1]) for (let i = 0; i < 6; i++) k.patch(x + side * 0.0105, (i - 2.5) * 0.0042, 0.0062, 0.0021, '#fbf8ef', 0.0268, 4);
   }
 
   // The shops: each its own colour and height, a lit window, a sign over it, an awning, and something along the roof.
@@ -335,7 +340,7 @@ function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, ra
         if (n % 3) k.solid([a, 0.0178, at(-0.0005), b, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0138, out], AWNINGS[(n * 7) % AWNINGS.length]!);
         else neon.box(x + lot * 0.3, 0.0265, at(-0.0045), 0.0014, 0.0085, 0.0075, NEON[n % NEON.length]!);
         // Tables out on the pavement here and there, with no one at them yet.
-        if (n % 2) for (const dx of [-0.24, 0.24]) umbrella(k, x + lot * dx, at(-0.0075), AWNINGS[(n * 5 + 1) % AWNINGS.length]!);
+        if (n % 2) for (const dx of [-0.24, 0.24]) umbrella(k, x + lot * dx, at(-0.0068), AWNINGS[(n * 5 + 1) % AWNINGS.length]!, 0.88);
         else k.box(x - lot * 0.2, 0.0245, at(-0.0065), 0.011, 0.004, 0.0035, '#a8705a'), k.ball(x - lot * 0.2, 0.0275, at(-0.0065), 0.0028, ['#e8637a', '#f2c230', '#b06ac0'][n % 3]!, [1.9, 0.8, 0.8]);
       }
     }
@@ -344,8 +349,8 @@ function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, ra
   for (let x = 0.03, i = 0; x < length; x += 0.036, i++) {
     const side = i % 2 ? 1 : -1;
     if (p.stops?.some((s) => s.side === side && s.kind !== 'library' && Math.abs(s.x - x) < s.w / 2 + 0.004) || p.crossings?.some((c) => Math.abs(c - x) < 0.013)) continue;
-    k.box(x, 0.029, side * 0.0225, 0.0016, 0.012, 0.0016, '#7a5f45');
-    k.ball(x, 0.0385, side * 0.0225, 0.0068, '#5f9a50', [1, 1.15, 1]);
+    k.box(x, 0.029, side * 0.0165, 0.0016, 0.012, 0.0016, '#7a5f45');
+    k.ball(x, 0.0378, side * 0.0165, 0.0058, '#5f9a50', [1, 1.15, 1]);
   }
   // The lights, zigzagging from cornice to cornice, sagging a little between.
   const SWING = 0.05;
