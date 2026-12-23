@@ -35,6 +35,9 @@ jobs:
       # Same for the map tier: the committed copy is used if this fails.
       - run: npm run nearby
         continue-on-error: true
+      # Which lakes are under ice. If this fails, the committed copy, then the usual dates.
+      - run: npm run lakes
+        continue-on-error: true
       # Where typed requests are sent (worker/README.md). Unset means nothing is sent.
       - run: npm run build
         env:

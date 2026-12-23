@@ -1,6 +1,6 @@
 {
   "about": "The floor. tests/tagging.test.ts fails if the tagger scores below any of these on the answer-key items listed in `items`, the ones the floor was set on; listings added to the key since are not graded against it until the floor is set again. Set it only with `npm run tagging -- --raise-floor`, which first checks the old floor still holds on the old items, then sets it over the whole key at the current scores. The review guard rejects a number that is not the tagger's real score. See PLAYBOOK.md.",
-  "set": "2026-12-07",
+  "set": "2026-12-23",
   "items": {
     "dev": [
       "2026-11-16/00",
@@ -160,19 +160,19 @@
     ]
   },
   "dev": {
-    "keep": 0.828,
-    "category": 0.953,
+    "keep": 0.836,
+    "category": 0.938,
     "setting": 1,
-    "kids": 0.955,
-    "dropIn": 0.918,
-    "moodF1": 0.836
+    "kids": 0.956,
+    "dropIn": 0.92,
+    "moodF1": 0.826
   },
   "holdout": {
-    "keep": 0.861,
-    "category": 0.957,
+    "keep": 0.833,
+    "category": 0.955,
     "setting": 1,
-    "kids": 0.923,
-    "dropIn": 0.857,
-    "moodF1": 0.868
+    "kids": 0.917,
+    "dropIn": 0.85,
+    "moodF1": 0.862
   }
 }

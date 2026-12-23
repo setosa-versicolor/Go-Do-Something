@@ -18,7 +18,7 @@ npm run explain -- "date night" --at 2026-11-13T19:00 --hours 3 --mode walk --we
 
 ## How it's built
 
-A static site. No accounts, no API keys, and one optional collector (see "What people type"); without it, no server and no database.
+A static site. No accounts, no API keys, one optional collector (see "What people type") and one optional API for widgets (see "Widget API"); without them, no server and no database.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
@@ -28,8 +28,10 @@ A static site. No accounts, no API keys, and one optional collector (see "What p
 | Live conditions | `src/core/live.ts`, from the browser | Weather Service alerts, air quality (Open-Meteo) and the K index (NOAA). Free, no keys. See "Right now". |
 | Matching | `src/core/match.ts` | One pure function. The only copy of the logic. |
 | Memory | `localStorage` | Stays on the device. Location is used in memory only and never stored. |
+| Widget API | `worker/widget.ts`, a second Cloudflare Worker | Optional, and separate from the collector. `POST /date-night` and `POST /local-today` with a location give three picks, for Home Screen widgets. The location is used for that answer only: never stored, logged or put in a URL. See "Widget API". |
 | What people type | `worker/`, a Cloudflare Worker | Optional, and off until set up. The words typed in the "say it" box and what the app made of them. Nothing about who typed. |
 | Visit counts | Cloudflare Web Analytics | Added by Cloudflare at the edge (automatic setup), not by the app. See "Counting visits". |
+| Pages for search | `src/site/pages.ts`, written by `scripts/pages.ts` | Plain HTML after each build: the guide at `/things-to-do/`, the day's list inside the app's page, and the sitemap. See "Being found". |
 | Deploy | `.github/workflows/deploy.yml` | GitHub Pages, on push to `main` and every morning (to refresh events). Cost: nothing. |
 
 To turn on deploys: repo Settings → Pages → Source: GitHub Actions.
@@ -63,7 +65,12 @@ Three things tie the model to the decision:
 
 - **The lens.** The scene is drawn off-screen and shown through a tilt-shift blur (sharp across the middle, soft above and below), which is what makes it read as a miniature. If a device can't fill the off-screen buffer, it draws direct.
 - **Routes.** In the results, a "You" marker sits where you're starting from, with an arc out to each pick and a small traveller on it, slower for the longer trips.
-- **Tonight.** Off by default; the "Show key events in Madison" switch at the foot of the page turns it on. On the opening screen, a searchlight then stands over each venue with something on in the next six hours (from the events file). Tap one for the time and the name.
+- **On today.** The opening screen shows the day's key events: the things a visitor would want pointed out, not every band in every bar. "Key events in Madison" at the foot of the page has three choices (kept on the device; whoever had turned the old on/off switch on gets the details, and whoever had turned it off keeps it off):
+  - **Show key events**, the default: a ribbon of colours along the shore under the map, one block per event in the order of the day, each the colour of its kind. The map itself stays clear. Tapping a block (or tabbing to it and pressing Enter) takes the map to that event, stands its little scene there, names it, and opens its card under the map; tapping it again lets it go.
+  - **Show key event details**: every event's scene on the map at once, and a row of them under it, as below.
+  - **Don't show key events**: none of it.
+
+  Which events count: `keyEvents` in `src/core/key.ts` takes what's left of today (dated events you could still get to, and markets on the list on their days), puts fairs and festivals out of doors first, then markets, games and shows, things for children and things outside, then music; a one-off counts for more and a band in a bar for less. One per venue, at most eight, no more than three of a kind while there are other kinds. Each stands over its venue as a small scene of its kind (`src/ui/scene-events.ts`): notes rise and dance over music (and dance nights), striped tents and shoppers for a market, a turning Ferris wheel and a tent for a fair, balloons for children's things, masks and crossed searchlights for a show, the sport's ball bouncing over a crowd doing the wave for a game (a puck under crossed sticks for hockey, a trophy when the sport isn't named; a game is what the feed calls one, anything naming a sport, or a listing that starts "vs."), a talking speech bubble for a talk or reading, a pennant for something outdoors, a star for the rest. They are drawn far bigger than the buildings and keep their size on screen as the camera moves, with a pulsing ring on the ground at the exact spot; after dark they glow, and with reduced motion they hold still. With the details, a row under the map lists the same things in the order of the day, each with the same icon, its time ("On now", "7:30 pm"), name and venue. Choosing one, in the row or by tapping it on the map (the nearest one on screen within a fingertip, so nothing small has to be hit), flies the camera to it, names it over the map, and opens a card under the row: what it is, when ("Starts at 7:30 pm tonight", "On now, until 5 pm"), the description, and Take me there, the source's page, and Save.
 
 By season, weather and hour: leaves turn in October and come down in November; snow follows the real depth on the ground (from the forecast, in inches): a dusting lies in patches with the grass showing through and frosts the roofs; by two inches the ground is one white and the ploughed roads show grey against it; from an inch it lies on the roofs as a layer with thickness, deeper by the inch: overhanging the eaves of the houses, and as a slab on downtown's flat roofs; from there trees whiten further, conifers most, drifts appear over the open ground and grow, and from four inches the ploughs have left grey banks along the roads; past ten the roads pale and the lake ice loses its cracks. Snow that is falling adds to what is lying (flurries a dusting, snow in earnest enough to whiten the ground) and builds over a quarter of a minute rather than appearing at once, with a few flakes in the air or many to match; from December to March, when it is below 33°, the lakes freeze, the boats become ice shanties, and any snow lies on the ice; rain falls as slanting streaks, light or heavy with the forecast, darkening the streets and roughening the lakes; in a thunderstorm the sky goes to slate, the rain drives harder, the sailboats leave the water, and every several seconds a bolt comes down somewhere over town with one soft flash (none with reduced motion); in fog the haze closes in until downtown stands clear and the far shores are gone, the sun is a dim disc, and the header says "foggy"; windows, street lights and headlights come on at dusk, and fireflies come out on dry summer nights.
 
@@ -80,7 +87,7 @@ The small things that follow the real day live in `src/ui/scene-life.ts`. None o
 
 To look at any of these on a day that isn't having them, add `?scene=` with any of `market`, `gameday`, `arena`, `holiday`, `aurora`, `sunset`, `shelf`, `cold`, `windy`, `calm`, `full`, `new`, separated by commas. With `?debug`, the model is on the window: `model.visit(east, north)` flies the camera to a spot.
 
-The model stops drawing while the tab is hidden or the model is scrolled out of view.
+The model stops drawing while the tab is hidden or the model is scrolled out of view. It draws at the screen's own resolution (up to 2x) and, if frames keep coming at under about 25 a second, steps down to 1.5x and then 1x rather than judder.
 
 A beacon is only as good as the coordinate behind it. Places in the list were located from memory and are right to within a few blocks, not to the door; events are placed by their venue, or by the coordinates their feed supplies. A test fails if any place or venue lands in a lake, which is how one bad coordinate was already caught. Anything beyond about 12 miles is dropped before it gets here, and the detailed part of the model reaches a little past the edge of town.
 
@@ -92,14 +99,14 @@ To rebuild `shape.json`, fetch the lake polygons from Nominatim (`polygon_geojso
 
 `match(request, world)` in `src/core/match.ts`, in four stages:
 
-1. **Assess.** Hard gates decide whether this person can actually do this thing at that time: open long enough once you arrive (in the city's time zone), in season, enough daylight, weather that suits it, close enough for the time and transport you have, fine for kids if kids are along. One gate comes from the request itself: `today` (the "Local today" tile, or words like "what's on", "happening tonight", "events") keeps only what is specifically on that day, meaning dated events and markets while they are open, and rules out everything that is always there. For that request other words only lean the order, and the map tier is never used to fill seats. Every rejection is recorded with a reason.
+1. **Assess.** Hard gates decide whether this person can actually do this thing at that time: open long enough once you arrive (in the city's time zone), in season, enough daylight, weather that suits it, close enough for the time and transport you have, fine for kids if kids are along. One gate comes from the request itself: `today` (the "Local today" tile, or words like "what's on", "happening tonight", "events") keeps only what is specifically on that day, meaning dated events and markets while they are open, and rules out everything that is always there. For that request other words only lean the order, and the map tier is never used to fill seats. A request can also be for **any time today** (the start choice of that name, which "Local today" or typed words like "what's on" switch to when no time is named, or words like "later today"): then the start is not fixed. Each thing is timed to when it can be done that day: a show to arrive fifteen minutes before it starts, a place to its first open window after now that leaves enough time there (`leaveFor` in `match.ts`). The card says "Open at 4 pm, until 11 pm", and the heading names the day rather than the part of it. Every rejection is recorded with a reason.
 2. **Score.** Named, additive parts: `mood`, `vibe` (the optional feel chosen in the vibe picker: chill, upbeat, romantic, curious, active or offbeat, defined in `src/core/vibes.ts`; it leans the order and never rules anything out), `moment` (sunset timing, weather, seasonal peaks, one-night events), `time`, `near`, `gem` (editorial weight), `taste` and `seen`/`been`/`skipped`/`saved` from history.
    Dated events get one more part, `once`: a one-off that is also an occasion (a fair or festival, something outdoors, something for families) leans up the order, but only when it fits what was asked. An ordinary gig that happens to be on once gets none. Events take at most two of the three seats unless what's on, or a stage, was the question.
    A pick may also be a **stretch**: a knowing departure from the request. Who's coming along ("friends", "a date") is read separately from what was asked for and only shades the order; it can earn something a seat that the ask alone would not (a concert, for "outside, with friends"), and asking for outdoors does not forbid an indoor pick. But a stretch gives up half a point, is never listed first, carries an "A stretch" tag, and opens its reason by saying where it departs ("Not outdoors, I know."). If every pick is a stretch, the note says so.
 3. **Choose.** The best fit; then the best fit that is a *different kind of thing*; then a "left turn" drawn at random (seeded) from what still clears the bar. The draw leans toward places we'd vouch for hardest and toward the odd.
 4. **Explain.** One line per pick, the sharpest true one available, tried in this order: a moment that won't keep (sunset, a seasonal peak, the weather; for an event, when it starts and how comfortably you'd make it); your own history with it (saved, liked last time); **the place's own line for what you asked** (`why` on the place, one hand-written sentence per mood the place is *for*); a lesser moment (it's morning, it's after dark); a general line for the vibe, the kind of place or the mood, used when the place is only a partial fit; the place's own lead line regardless; a fact read straight from its data; and only then a stock line per family of place. No two cards share a reason, and no line claims what the story or a field doesn't back. `tests/reasons.test.ts` sweeps about 1,500 requests over the real list and fails if any one line is on more than 15% of cards; run it with `REASONS=1` to print the table. `tests/data.test.ts` fails if a place lacks a `why` line for a mood it's for, or if two places share one.
 
-If fewer than three things pass, it shows fewer and says why. If nothing passes, it says that.
+If fewer than three things pass, it shows fewer and says why. If nothing passes, it says that, counting only what is on that day: a show next week is not "too late" for this afternoon. If they named a kind of thing ("coffee", "swimming") and none of that kind can be done then, the picks are the nearest fits and the note says why first ("Cafes are closed then, so here's what else fits."); asked for sledding or skiing, it says so when there isn't enough snow on the ground (`missedFor` in `match.ts`).
 
 What the person types, taps or picks all goes through one parser (`src/core/intent.ts`): chips are just canned words. All tunable numbers live in `TUNING` at the top of `match.ts`.
 
@@ -135,7 +142,7 @@ Past versions were wrong quietly. The rules now:
 
 ### Known gaps
 
-- The ~60 places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review).
+- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10, 2026, 45 of the 98 unchecked places were checked against their own websites. Of the 53 still due (`npm run review-queue`), most have sites that don't put their hours in the page (they load them with script, or only show today's), a few turn away automated readers (Olbrich, A Room of One's Own, Madison Boats), and the campus spots (the Terrace, the Rathskeller, the Sett) change hours by semester and close over winter break, which `reviews.json` can't say yet.
 - Coordinates are approximate (good to a few blocks). They're only used for travel estimates; directions search by name.
 - Travel times are straight-line estimates with a detour factor, not routing.
 - The target is 200+ places. Add them slowly.
@@ -143,13 +150,28 @@ Past versions were wrong quietly. The rules now:
 - Live conditions cover the sky, the wind, the air and official warnings. Still missing: beach closures (the county's algae reports), lake ice, and whether the Terrace is actually open on a given day. Each needs a source scraped by the morning job, as events are.
 - The lakes' ice on the model is still a guess from the month and the temperature.
 
+## Being found
+
+The app draws everything with script, so a search engine that doesn't run it would see an empty page, and one that does sees a map. What a search for "things to do in Madison" can find:
+
+- **The guide**, `/things-to-do/`: every place on the list, grouped the way the tiles are (outside, art and ideas, markets, music and shows, play, something odd, coffee, food, drinks), each with what it is, where, its story and its nudge, and the day's key events with their times and links back to the calendars. Plain HTML with no script, written by `scripts/pages.ts` after `vite build` from the same places and the same `keyEvents` the app uses, so it is rebuilt with each morning's deploy. It lists the whole day it was built on, dated ("On Thursday, December 10"), so a mid-afternoon deploy doesn't drop the morning, and a missed morning shows yesterday's date rather than claiming today. The app's footer links to it.
+- **The app's page**: its title, description and canonical address name it for what it does; Open Graph and Twitter tags give a shared link a picture (`public/og.jpg`, the model at golden hour, 1200 × 630) and a line; structured data names the site. The build also writes the day's list and a link to every section of the guide into `#app`, for whatever reads the page without running script. With script, the inline script in the head marks the page, that copy stays hidden, and `main.tsx` clears it before the app draws. Without script, the loading screen is hidden instead and the copy is the page.
+- **`robots.txt`** (in `public/`) allows everything and names the sitemap. (Before it existed, Cloudflare answered for the missing file with a robots.txt of comments only.) **`sitemap.xml`** lists both pages, dated the day of the build.
+
+Things only the owner of the domain can do:
+
+1. **Google Search Console**: add `dosomethingmadison.com` as a Domain property, verify it with the TXT record it gives (in Cloudflare: DNS → Add record), then Sitemaps → submit `https://dosomethingmadison.com/sitemap.xml`, and URL inspection → Request indexing for `/` and `/things-to-do/`.
+2. **Bing Webmaster Tools**: import the site from Search Console. Bing also feeds DuckDuckGo and several AI search tools.
+3. **Cloudflare**: SSL/TLS → Edge Certificates → turn on *Always Use HTTPS*. Plain `http://` is served as-is today rather than redirected; the canonical tags keep the two from counting as two sites, but a redirect is cleaner.
+4. **Links in**: a ranking for a phrase this crowded comes mostly from other sites linking to this one. Local subreddits, neighbourhood newsletters and "things to do" roundups are where to ask.
+
 ## The events process
 
 `npm run events` (run by the deploy workflow every morning; add `-- --dry` to look without writing):
 
-1. **Fetch** each calendar. Today: the Isthmus calendar (RSS), UW–Madison events by tag (JSON, which also carries the Wisconsin Union's films and concerts), and the Madison Children's Museum's own programs (JSON).
+1. **Fetch** each calendar. Today: the Isthmus calendar (RSS); UW–Madison's whole public calendar (JSON, read page by page until it passes the week; it carries the Badgers' home games and the Wisconsin Union's films and concerts); and the own programs of the Madison Children's Museum and the Aldo Leopold Nature Center (JSON).
 2. **Parse** with one small pure function per calendar in `src/core/sources.ts`.
-3. **Judge** every listing in `src/core/events.ts`. It's kept only if we know where it is (a venue in `src/cities/madison/venues.ts`, or coordinates from the feed within 12 miles), can tell what kind of thing it is, and it isn't filler, sold out, cancelled or an all-day notice. The run prints how many were dropped and why.
+3. **Judge** every listing in `src/core/events.ts`. It's kept only if we know where it is (a venue in `src/cities/madison/venues.ts`, or coordinates from the feed within 12 miles), can tell what kind of thing it is, and it isn't filler, sold out, cancelled or an all-day notice. The run prints how many were dropped and why. On a place's own calendar (`own`), only the title is read for filler: the nature center's hike says "no registration needed" and "bring your own snowshoes", words that mark a class on a city-wide calendar.
    Along the way each listing is tagged, from where it is and from its own words:
    - **Outdoors** (`setting: 'out'`, and a `nature` mood so it answers "outside") if its venue is marked `outdoor` in `venues.ts` (a park, the Square; from April to October only, since a park's winter listing is as likely in the shelter), if the listing says so ("outdoor", "on the Square", "weather permitting", "bring a lawn chair"), or if it is an outing or a spectacle by nature (a hike, a ski, a parade, fireworks). "Indoor" in the listing settles it the other way. An outdoor event then faces the same weather gates as a park: it isn't offered in the rain.
    - **For families** (`kids: 2`, and a `kids` mood) only if the listing says so in so many words ("family-friendly", "for kids", "children's concert", "all ages welcome"). A film *about* children doesn't count. "21+" makes it adults only; a bar that says nothing is too.
@@ -157,11 +179,13 @@ Past versions were wrong quietly. The rules now:
 4. **Dedupe**: same start time at the same spot is one event; the earlier calendar wins. Then **mark one-offs**: the Isthmus feed is read fifteen days ahead (eight are published), and anything that appears on one day only (not a run, not a weekly night) is `oneOff`.
 5. **Write** `public/events.json`. The app re-validates it and ignores it entirely if it's more than four days old.
 
-A calendar that fails is skipped and reported; the others still publish. The quickest way to get more events through is to add venues to `venues.ts`. Run `npm run events -- --dry --venues` to see every venue whose listings were dropped this week, busiest first, with the address and coordinates from its listing page, in a form that pastes straight into the file. About 180 venues are on file. In a week in November 2026, 164 of 322 Isthmus listings got through: most of the rest were filler (trivia, bingo, meetings), and the unknown venues left were mostly past 12 miles, churches or meditation centres. The rest are at venues left out on purpose (schools, churches, private homes, towns more than 12 miles out) or are filler.
+A calendar that fails is skipped and reported; the others still publish. The quickest way to get more events through is to add venues to `venues.ts`. Run `npm run events -- --dry --venues` to see every venue whose listings were dropped this week, busiest first, with the address and coordinates from its listing page, in a form that pastes straight into the file. About 180 venues are on file. In a week in November 2026, 164 of 322 Isthmus listings got through: most of the rest were filler (trivia, bingo, meetings), and the unknown venues left were mostly past 12 miles, churches or meditation centres. In the week of December 10, 2026: 301 of 562 Isthmus listings, 11 of 72 from UW–Madison (it was 3 when read by tag), and 23 of 24 from the Children's Museum. The rest are at venues left out on purpose (schools, churches, private homes, towns more than 12 miles out) or are filler.
 
-To add a calendar: write a parser in `sources.ts`, test it against a real sample, name it in `SOURCES`, and list it in `scripts/fetch-events.ts`.
+To add a calendar: write a parser in `sources.ts`, test it against a real sample, name it in `SOURCES`, add it to `CALENDARS` with a link people can read it at, and list it in `scripts/fetch-events.ts`.
 
-Looked at and not used: Visit Madison's feed has dates but no times, so we can't honestly say when to turn up; the Wisconsin Union's own feed has titles only; Madtown Life mostly repeats Isthmus.
+**Thanks.** Every event shown is someone else's work. "With thanks" at the foot of the app, the guide and the plain copy of the page names each calendar, links to it, and thanks the people who keep it, in two short sentences (the words are `thanks()` in `src/core/events.ts`, so every page says the same). A test fails if a source in `SOURCES` has no entry in `CALENDARS`, so a new calendar can't arrive without its thanks.
+
+Looked at and not used (December 2026): Visit Madison's feed has dates but no times, so we can't honestly say when to turn up; the Wisconsin Union's own feed has titles only; Madtown Life and the Barrymore mostly repeat Isthmus; Olbrich Gardens and Overture turn away automated readers, and we don't get around that; the zoo's export lists only Zoo Lights as one month-long event; the library, the city's parks, MMoCA and Monona Terrace have no feed to read; the Madison Symphony lists most concerts without times; Forward Madison FC's calendar is empty until spring, so look again then.
 
 ## What people type
 
@@ -173,9 +197,25 @@ The "or say it" box is where the app finds out what it doesn't understand, so wh
 - **Reading it:** `npm run says` (with `SAY_EXPORT_URL` and `SAY_EXPORT_TOKEN` set) prints the share of typed requests the app understood none of, understood only in part, or answered with no picks; the phrases it is lost on; and the words it steps over, commonest first. Every phrase is read again with the parser as it is today, so a fix shows up as phrases "lost when typed, understood now".
 - **Improving it:** the words it steps over are the vocabulary `src/core/intent.ts` is missing. Add them to the lexicon with a test in `tests/intent.test.ts`. The phrases are things strangers typed: never copy them into the repository or anywhere public. A test should use a phrase of your own that makes the same point.
 
+## Widget API
+
+`worker/widget.ts` is a second, separate Cloudflare Worker for iPhone Home Screen widgets. Two endpoints take `{ "lat", "lng" }` and answer with three picks from that point:
+
+- `POST /date-night`: tonight's date night, asked as the app asks when someone chooses "A date" and the "Romantic" feel.
+- `POST /local-today`: what's on today, asked as the app asks for the "Local today" tile (only events and markets, any time from now until midnight).
+
+Both call the same `match()` over the same places, events, map tier, forecast and live conditions. A local-today pick links to `#/e/<id>`, which opens the card the map opens for that event (`keyEventFor` in `src/core/key.ts`), even when it isn't one of the day's key events; a shared link (`#/p/<id>`) opens the "A friend thought you'd like this" card, which also links to the event's source. Setting it up, the request and the answer are in `worker/README.md`.
+
+What it does with a location:
+
+- **Used for that one answer and nothing else.** It is rounded to two decimals (about half a mile) as it arrives, and only travel times are worked out from it.
+- **Never stored, logged or sent on.** The Worker has no database and no logging, and shares nothing with the "say it" collector: nothing from it reaches the `says` table. The weather and alerts are asked for the city centre, so the location never reaches a weather service.
+- **Never in a URL.** It goes in the request body only; the address carries nothing about the caller.
+- **The rate limit** counts requests by IP address in memory for a minute, and keeps nothing.
+
 ## Counting visits
 
-Visits and page views over time come from Cloudflare Web Analytics, set up on the domain with Cloudflare's automatic setup: Cloudflare adds its cookieless beacon to the page as it serves it, so there is nothing for it in this repository. Read the numbers in the Cloudflare dashboard under Web Analytics. The site is one page that never reloads, so a visit is one page view; watch visits. Don't add a beacon snippet to the page as well, or visits are counted twice.
+Visits and page views over time come from Cloudflare Web Analytics, set up on the domain with Cloudflare's automatic setup: Cloudflare adds its cookieless beacon to the page as it serves it, so there is nothing for it in this repository. Read the numbers in the Cloudflare dashboard under Web Analytics. The app is one page that never reloads, so a visit there is one page view; watch visits. The guide at `/things-to-do/` is a page of its own. Don't add a beacon snippet to the page as well, or visits are counted twice.
 
 ## The tagging review
 

@@ -3,6 +3,7 @@
 // reduced motion.
 
 import { useEffect, useRef } from 'preact/hooks';
+import { N, t } from '../core/i18n';
 import { VIBES } from '../core/vibes';
 
 const HEART = 'M0 -1.6C-2.2 -5 -6 -1.6 0 3.4C6 -1.6 2.2 -5 0 -1.6Z';
@@ -92,25 +93,28 @@ export function VibeIcon({ id }: { id: string }) {
   return <svg class={`vibe-icon v-${id || 'any'}`} viewBox="0 0 64 64" aria-hidden="true">{art[id] ?? art['']}</svg>;
 }
 
-export const vibeLabel = (id: string) => VIBES.find((v) => v.id === id)?.label.toLowerCase() ?? 'anything goes';
+export const vibeLabel = (id: string) => {
+  const v = VIBES.find((x) => x.id === id);
+  return v ? t(v.label).toLowerCase() : t('anything goes');
+};
 
 export function VibeSheet(props: { value: string; onPick: (id: string) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
-  const all = [{ id: '', label: 'Anything goes', blurb: 'no preference' }, ...VIBES];
+  const all = [{ id: '', label: N('Anything goes'), blurb: N('no preference') }, ...VIBES];
   return (
-    <dialog ref={ref} class="sheet vibes" aria-label="Choose a vibe" onClose={props.onClose} onClick={(e) => { if (e.target === ref.current) props.onClose(); }}>
+    <dialog ref={ref} class="sheet vibes" aria-label={t('Choose a vibe')} onClose={props.onClose} onClick={(e) => { if (e.target === ref.current) props.onClose(); }}>
       <div class="sheet-body">
-        <h2>What's the vibe?</h2>
-        <p class="vibes-sub">It leans the picks one way. It never rules anything out.</p>
+        <h2>{t("What's the vibe?")}</h2>
+        <p class="vibes-sub">{t('It leans the picks one way. It never rules anything out.')}</p>
         <div class="vibe-grid">
           {all.map((v, i) => (
             <button class="vibe" style={{ '--i': i }} aria-pressed={props.value === v.id} onClick={() => props.onPick(v.id)}>
               <VibeIcon id={v.id} />
-              <strong>{v.label}</strong>
-              <span>{v.blurb}</span>
+              <strong>{t(v.label)}</strong>
+              <span>{t(v.blurb)}</span>
             </button>
           ))}
         </div>

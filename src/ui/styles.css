@@ -32,13 +32,16 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(-
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* A step's heading takes focus when the step changes (so a screen reader starts there); it isn't a control, so no ring. */
+.sky-inner h1:focus { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .plain { background: none; border: 0; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
 
 .page { min-height: 100dvh; display: flex; flex-direction: column; }
 
 /* ------------------------------------------------------------ the sky */
-.sky { position: relative; color: var(--sky-ink); background: var(--sky); overflow: hidden; transition: filter 0.6s; }
+/* clip, not hidden: a hidden box can still be scrolled, and focusing a block of the ribbon at its edge would nudge it. */
+.sky { position: relative; color: var(--sky-ink); background: var(--sky); overflow: hidden; overflow: clip; transition: filter 0.6s; }
 .sky.night  { --sky: linear-gradient(#070b1f, #141b45 55%, #2b2d63); --sky-ink: #f4f0e6; --orb: #e9e6d8; --glow: rgb(233 230 216 / 0.25); }
 .sky.dawn   { --sky: linear-gradient(#2c3a6b, #a9647f 55%, #eea27a); --sky-ink: #fff9ef; --orb: #ffe2b8; --glow: rgb(255 214 160 / 0.5); }
 .sky.day    { --sky: linear-gradient(#5f9fd0, #a5cde4 60%, #dfe9e0); --sky-ink: #0f2230; --orb: #fff6cf; --glow: rgb(255 246 207 / 0.7); }
@@ -62,6 +65,8 @@ button { cursor: pointer; }
 .sky h1 { margin: 1.6rem 0 0; font: 600 clamp(2.1rem, 8.6vw, 3.6rem)/1.04 var(--serif); letter-spacing: -0.015em; text-wrap: balance; text-shadow: 0 1px 18px rgb(0 0 0 / 0.18); }
 .sky.day h1 { text-shadow: none; }
 .sky h1 em { display: block; margin-top: 0.55rem; font: italic 400 clamp(1.05rem, 4.2vw, 1.4rem)/1.3 var(--serif); letter-spacing: 0; opacity: 0.92; }
+/* Under a typed request's heading: what was understood of it. Quiet, like the time and weather line above. */
+.sky .heard { margin: 0.45rem 0 0; font: 500 0.8rem/1.35 var(--sans); letter-spacing: 0.03em; opacity: 0.82; text-shadow: 0 1px 10px rgb(0 0 0 / 0.45); }
 .shore { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2.6rem; display: block; }
 .shore path { fill: var(--bg); }
 
@@ -161,6 +166,68 @@ button { cursor: pointer; }
   .tiles { gap: 0.8rem; }
 }
 
+/* ------------------------------------------------------------ coming up: the week's moments, under the map */
+.ahead { margin-bottom: 1rem; --c: var(--accent); }
+.ahead ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.mo {
+  width: 100%; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 0.55rem; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.6rem 0.8rem; box-shadow: 0 1px 2px rgb(40 30 10 / 0.05);
+}
+.mo .look { width: 1.3rem; height: 1.3rem; }
+.mo .t { font: 700 0.82rem var(--sans); color: var(--accent); white-space: nowrap; }
+.mo .n { font: 600 1rem/1.2 var(--serif); }
+.mo .chev { width: 0.8rem; height: 0.8rem; fill: none; stroke: var(--muted); stroke-width: 1.6; transition: transform 0.2s; }
+.mo[aria-expanded='true'] { border-color: var(--accent); }
+.mo[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.mo-card { margin: 0.35rem 0 0.2rem; padding: 0.75rem 0.9rem 0.85rem; border-radius: 14px; background: var(--card); border: 1px solid var(--line); animation: ev-rise 0.2s ease-out; }
+.mo-card p { margin: 0; font-size: 0.93rem; line-height: 1.45; }
+.mo-card button { margin-top: 0.7rem; display: inline-flex; gap: 0.4rem; align-items: center; border: 0; border-radius: 999px; padding: 0.55rem 1rem; background: var(--accent); color: var(--on-accent); font: 600 0.92rem var(--sans); }
+@media (prefers-reduced-motion: reduce) { .mo-card { animation: none; } .mo .chev { transition: none; } }
+
+/* ------------------------------------------------------------ on today: the key events, under the map */
+.ontoday { margin-bottom: 0.4rem; }
+.evs { gap: 0.5rem; padding-bottom: 0.3rem; }
+.ev {
+  flex: none; width: 10.5rem; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 0.45rem; align-items: center; align-content: start;
+  text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.55rem 0.7rem 0.6rem;
+  box-shadow: 0 1px 2px rgb(40 30 10 / 0.05); transition: border-color 0.15s, transform 0.15s;
+}
+.ev:active { transform: scale(0.97); }
+.ev .look { grid-row: 1; width: 1.3rem; height: 1.3rem; }
+.ev .t { grid-row: 1; font: 700 0.82rem var(--sans); color: var(--c); }
+.ev .n { grid-column: 1 / -1; margin-top: 0.3rem; font: 600 0.98rem/1.2 var(--serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ev .v { grid-column: 1 / -1; margin-top: 0.15rem; color: var(--muted); font-size: 0.78rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev[aria-pressed='true'] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), var(--shadow); }
+.look { color: var(--c); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.look .fill { fill: currentColor; }
+.look .cut { stroke: none; }
+.look .dots { stroke-width: 2.6; }
+.ev-card { position: relative; background: var(--card); border: 1px solid var(--c); border-radius: 16px; padding: 0.9rem 1rem 1rem; margin: 0.3rem 0 1.2rem; box-shadow: var(--shadow); animation: ev-rise 0.25s ease-out; }
+.ev-card .kicker { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding-right: 2rem; font: 700 0.7rem var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--c); }
+.ev-card .kicker .look { width: 1.1rem; height: 1.1rem; }
+.ev-card h3 { font: 600 1.35rem/1.15 var(--serif); margin: 0.35rem 0 0; text-wrap: balance; }
+.ev-card .when { margin: 0.4rem 0 0; font-weight: 600; color: var(--accent); }
+.ev-card .what { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.92rem; }
+.ev-card .story { margin: 0.6rem 0 0; font-size: 0.92rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ev-card .close { position: absolute; top: 0.45rem; right: 0.5rem; width: 2.4rem; height: 2.4rem; border: 0; background: none; color: var(--muted); font-size: 1.5rem; line-height: 1; border-radius: 50%; }
+.ev-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; margin-top: 0.9rem; }
+.ev-actions .primary { flex: 1 1 100%; }
+.ev-actions button.link[aria-pressed='true'] { font-weight: 700; }
+@keyframes ev-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ev-card { animation: none; } }
+
+/* ---- the ribbon: the day's key events as colours along the shore ---- */
+.ribbon { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2.6rem; z-index: 2; display: block; overflow: visible; pointer-events: none; }
+.ribbon path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ribbon .hit { stroke: transparent; stroke-width: 36px; pointer-events: stroke; cursor: pointer; }
+.ribbon .band { stroke: var(--c); stroke-width: 8px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); transition: stroke-width 0.2s; animation: ribbon-in 0.5s calc(0.4s + var(--i) * 80ms) backwards; }
+.ribbon g[aria-pressed='true'] .band { stroke-width: 14px; }
+@media (hover: hover) { .ribbon g:hover .band { stroke-width: 11px; } }
+.ribbon g:focus { outline: none; }
+.ribbon g:focus-visible .band { stroke-width: 14px; stroke-dasharray: none; filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 1px #fff); }
+@keyframes ribbon-in { from { opacity: 0; stroke-width: 0; } }
+@media (prefers-reduced-motion: reduce) { .ribbon .band { animation: none; transition: none; } }
+
 /* ------------------------------------------------------------ the rest */
 .checkin, .shared { background: var(--card); border: 1px solid var(--accent); border-radius: 16px; padding: 0.9rem 1rem; margin-bottom: 1.2rem; }
 .checkin p { margin: 0 0 0.6rem; font-family: var(--serif); font-size: 1.05rem; }
@@ -175,6 +242,23 @@ button { cursor: pointer; }
 footer { width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom)); color: var(--muted); font-size: 0.8rem; }
 footer .row { justify-content: space-between; }
 footer p { margin: 0.8rem 0 0; }
+footer p a { color: var(--accent); }
+footer .langs { align-self: center; }
+footer .langs a { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+.settings-toggle { margin-top: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+.gear { width: 1.05rem; height: 1.05rem; fill: currentColor; transition: transform 0.25s ease; }
+.settings-toggle[aria-expanded='true'] .gear { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .gear { transition: none; } }
+.settings { margin-top: 0.4rem; }
+.settings > .link { margin-top: 0.4rem; }
+.lang-offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin: 0 0 1.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.92rem; }
+.lang-offer a { color: var(--accent); font-weight: 600; }
+.lang-offer .link { margin-left: auto; color: var(--muted); }
+/* The calendars the events come from, and the mappers: thanked where everyone can see it. */
+.thanks { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.thanks h2 { margin: 0; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.thanks h2 + p { margin-top: 0.5rem; }
+.thanks a { white-space: nowrap; }
 
 .sheet { border: 0; padding: 0; background: var(--card); color: var(--ink); border-radius: 20px; width: min(32rem, calc(100vw - 1.5rem)); max-height: 85vh; }
 .sheet::backdrop { background: rgb(0 0 0 / 0.5); }
@@ -353,6 +437,8 @@ footer p { margin: 0.8rem 0 0; }
 .intro-dots { display: flex; gap: 0.4rem; }
 .intro-dots i { width: 1.1rem; height: 2px; border-radius: 2px; background: rgb(255 255 255 / 0.28); transition: background 0.6s; }
 .intro-dots i.on { background: rgb(255 255 255 / 0.85); }
+/* On the English page for a Spanish browser, the way to Spanish shows from the first line of the intro. */
+.intro-lang { position: absolute; z-index: 6; top: calc(0.9rem + env(safe-area-inset-top)); right: 1rem; padding: 0.35rem 0.8rem; border: 1px solid rgb(255 255 255 / 0.5); border-radius: 999px; background: rgb(0 0 0 / 0.25); color: #fff; font-size: 0.85rem; font-weight: 600; text-decoration: none; backdrop-filter: blur(4px); }
 .intro-skip { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.62; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
 .intro.leaving { opacity: 0; transition: opacity 0.7s; }
 
@@ -379,14 +465,12 @@ footer p { margin: 0.8rem 0 0; }
    dashes are measured in screen pixels, so on a wide screen the line is longer than any fixed dash.) */
 @keyframes intro-swash { from { clip-path: inset(-1em 102% -1em -1em); } to { clip-path: inset(-1em -1em -1em -1em); } }
 
-/* ---- a small switch ---- */
-.switch { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0 0.2rem; font-size: 0.9rem; color: var(--muted); cursor: pointer; width: fit-content; }
-.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch .track { position: relative; width: 2.3rem; height: 1.3rem; border-radius: 999px; background: var(--line); transition: background 0.2s; flex: none; }
-.switch .track::after { content: ''; position: absolute; top: 0.15rem; left: 0.15rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: transform 0.2s; }
-.switch input:checked + .track { background: var(--accent); }
-.switch input:checked + .track::after { transform: translateX(1rem); }
-.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ---- key events: three choices ---- */
+.keyshow { border: 0; padding: 0; margin: 1rem 0 0.2rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.keyshow legend { padding: 0; margin-bottom: 0.3rem; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.keyshow label { display: flex; align-items: center; gap: 0.55rem; min-height: 2.2rem; font-size: 0.9rem; cursor: pointer; width: fit-content; }
+.keyshow input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); }
+.keyshow label:has(input:checked) { color: var(--ink); }
 
 /* While the model is still being drawn: three soft dots, nothing else. */
 .intro-wait { display: flex; gap: 0.55rem; align-self: center; margin-top: -4rem; }

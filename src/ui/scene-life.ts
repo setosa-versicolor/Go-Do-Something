@@ -2,7 +2,7 @@
 // smoke that lean with the real wind, shadows under
 // whatever is flying, a freight train on the causeway, market tents on the
 // square, a full stadium, lights for the holidays, and now and then the
-// northern lights. Each is switched by the day's real conditions, passed in
+// northern lights, or a meteor on a shower's night. Each is switched by the day's real conditions, passed in
 // through SkyInput. Nothing here draws a person: crowds are dots.
 //
 // Built once by the diorama, which hands over what it already knows (where
@@ -32,6 +32,8 @@ export interface LifeContext {
   fliers: THREE.Object3D[];
   /** The stadium's footprint, as the diorama scaled it: miles east-west and north-south before its turn. */
   stadiumFoot: readonly [number, number];
+  /** The layer drawn after the lens blur, sharp and on top: for anything too thin to survive the blur. */
+  sharpLayer: number;
 }
 
 export interface LifeFrame {
@@ -65,7 +67,7 @@ export function addLife(ctx: LifeContext): Life {
   let sky: SkyInput | null = null;
   const toward = (now: number, goal: number, k: number) => now + (goal - now) * k;
   // Eased switches, so nothing pops in.
-  const on = { smoke: 0, market: 0, game: 0, arena: 0, holiday: 0, aurora: 0, shelf: 0 };
+  const on = { smoke: 0, market: 0, game: 0, arena: 0, holiday: 0, aurora: 0, meteors: 0, shelf: 0 };
   const turn = shape.gridTurn;
   const spin = (x: number, z: number, a: number): [number, number] => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 
@@ -102,8 +104,10 @@ export function addLife(ctx: LifeContext): Life {
 
   // ---------------------------------------------------------------- chimney smoke, when it's cold
 
-  const PUFFS = 5;
-  const stacks = ctx.chimneys.filter((c) => Math.hypot(c.x, c.z) < 3).sort(() => rand() - 0.5).slice(0, 44);
+  // Many small, faint puffs per stack make a thin wisp rather than a chain of blobs, and fewer stacks
+  // keep it to a scattering of houses: a dense field of bright plumes reads as a neighbourhood on fire.
+  const PUFFS = 12;
+  const stacks = ctx.chimneys.filter((c) => Math.hypot(c.x, c.z) < 3).sort(() => rand() - 0.5).slice(0, 30);
   const smoke = ctx.glowPoints(stacks.flatMap((s) => Array.from({ length: PUFFS }, () => ({ x: s.x, y: 0.06, z: s.z, color: '#f3f4f5', size: 0.05 }))), { attenuate: true, twinkle: 0, speed: 0, sharp: 1, blend: 'normal' });
   scene.add(smoke.points);
   points.push(smoke);
@@ -317,6 +321,37 @@ export function addLife(ctx: LifeContext): Life {
   aurora.visible = false;
   scene.add(aurora);
 
+  // ---------------------------------------------------------------- meteors, on a shower's peak night
+
+  // A few streaks, each a thin quad that faces whoever is looking, brightest at its head, fading in and out
+  // along a short path down the sky. Every so often one, never a hailstorm: that's how a good shower looks.
+  const streakMat = () => new THREE.ShaderMaterial({
+    uniforms: { fade: { value: 0 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float fade; varying vec2 vUv;
+      void main(){
+        float tail = pow(vUv.x, 2.2);
+        float core = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
+        gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * tail * core * fade, 1.0);
+      }`,
+  });
+  const streaks = Array.from({ length: 3 }, () => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), streakMat());
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    // A streak is a few pixels wide: the tilt-shift blur over the sky would wipe it out, so it's drawn after.
+    mesh.layers.set(ctx.sharpLayer);
+    scene.add(mesh);
+    return { mesh, life: 0, span: 1, wait: 1 + rand() * 4, from: new THREE.Vector3(), to: new THREE.Vector3(), step: new THREE.Vector3(), turn: 0 };
+  });
+  const right = new THREE.Vector3();
+  const upward = new THREE.Vector3();
+  /** Whether the line of sight to a point in the sky stays off the ground until the fog has swallowed it. */
+  const skyBehind = (point: THREE.Vector3, eye: THREE.Vector3) => {
+    const dy = (point.y - eye.y) / point.distanceTo(eye);
+    return dy >= 0 || eye.y / -dy > 40;
+  };
+
   // ---------------------------------------------------------------- a shelf cloud, ahead of a storm warning
 
   const shelf = new THREE.Group();
@@ -333,8 +368,9 @@ export function addLife(ctx: LifeContext): Life {
 
   // ---------------------------------------------------------------- each frame
 
-  let trainAt = -2;
-  let smokeOnSnow = false; // seconds into its run; negative while it waits out of sight
+  let trainAt = -2; // seconds into its run; negative while it waits out of sight
+  let smokeOnSnow = false;
+  let smokeTint = -1; // the day-light level the smoke was last tinted for
   const TRAIN_SPEED = 0.11;
   const GAP = 0.066;
 
@@ -352,10 +388,7 @@ export function addLife(ctx: LifeContext): Life {
       const snowy = next.snowIn >= 1 || (next.snowing && next.wet > 0.6);
       if (snowy !== smokeOnSnow) {
         smokeOnSnow = snowy;
-        const c = new THREE.Color(snowy ? '#b4bcc5' : '#f3f4f5');
-        const tint = smoke.geo.attributes.tint!;
-        for (let i = 0; i < tint.count; i++) tint.setXYZ(i, c.r, c.g, c.b);
-        tint.needsUpdate = true;
+        smokeTint = -1;
       }
     },
     tick({ dt, clock, glow, e, wet: wetNow, camera }) {
@@ -372,6 +405,7 @@ export function addLife(ctx: LifeContext): Life {
       on.arena = toward(on.arena, sky?.busy?.includes(arena?.name ?? '') ? 1 : 0, k);
       on.holiday = toward(on.holiday, sky?.holiday ? 1 : 0, k);
       on.aurora = toward(on.aurora, sky?.aurora ? 1 : 0, k);
+      on.meteors = toward(on.meteors, sky?.meteors ? 1 : 0, k);
       on.shelf = toward(on.shelf, sky?.shelf ? 1 : 0, k);
 
       // The flag swings to the wind, ripples harder the more it blows, and hangs when it doesn't.
@@ -388,24 +422,41 @@ export function addLife(ctx: LifeContext): Life {
       }
       pos.needsUpdate = true;
 
-      // Smoke: each puff climbs, drifts downwind, swells and thins.
+      // Smoke: each puff pops up out of the stack, then bends over and trails off downwind, wandering
+      // and thinning as it goes. Even on a still night it leans a little: a plume that only climbs
+      // straight up reads as a column from a fire, one that curls away reads as a chimney.
       smoke.points.visible = on.smoke > 0.02;
       if (smoke.points.visible) {
-        const lean = 0.05 + wind.mph * 0.012;
-        const rise = 0.34 / (1 + blow * 1.6);
+        // By day it's white (grey over snow); at night nothing lights it but the town, so it's a dim
+        // blue-grey that never outshines the windows below it.
+        const lit = Math.round(day * 20) / 20;
+        if (lit !== smokeTint) {
+          smokeTint = lit;
+          const c = new THREE.Color('#a2abb8').lerp(new THREE.Color(smokeOnSnow ? '#b4bcc5' : '#f3f4f5'), lit);
+          const tint = smoke.geo.attributes.tint!;
+          for (let i = 0; i < tint.count; i++) tint.setXYZ(i, c.r, c.g, c.b);
+          tint.needsUpdate = true;
+        }
+        const len = 0.1 + wind.mph * 0.012;
+        const rise = 0.26 / (1 + blow * 1.6);
+        const dx = Math.hypot(wind.x, wind.z) > 0.01 ? wind.x : 1;
+        const dz = Math.hypot(wind.x, wind.z) > 0.01 ? wind.z : 0;
         stacks.forEach((s, si) => {
           for (let p = 0; p < PUFFS; p++) {
             const i = si * PUFFS + p;
-            const a = calm ? p / PUFFS : (clock * 0.16 + p / PUFFS + si * 0.37) % 1;
-            smoke.pos[i * 3] = s.x + wind.x * lean * a * a + Math.sin(si + a * 5) * 0.006;
-            smoke.pos[i * 3 + 1] = 0.058 + rise * a;
-            smoke.pos[i * 3 + 2] = s.z + wind.z * lean * a * a;
-            smoke.size[i] = 0.04 + a * 0.12;
-            smoke.fade[i] = Math.sin(Math.min(1, a * 6) * Math.PI * 0.5) * (1 - a * a);
+            const a = calm ? p / PUFFS : (clock * 0.09 + p / PUFFS + si * 0.37) % 1;
+            const up = 1 - (1 - a) * (1 - a); // quick to climb, then levels off
+            const along = len * a * (0.35 + 0.65 * a);
+            const wander = Math.sin((calm ? 0 : clock * 0.6) + si * 1.7 + a * 7) * 0.02 * a;
+            smoke.pos[i * 3] = s.x + dx * along - dz * wander;
+            smoke.pos[i * 3 + 1] = 0.058 + rise * up + Math.sin(si * 2.3 + a * 5) * 0.006 * a;
+            smoke.pos[i * 3 + 2] = s.z + dz * along + dx * wander;
+            smoke.size[i] = 0.035 + a * 0.13;
+            smoke.fade[i] = Math.sin(Math.min(1, a * 5) * Math.PI * 0.5) * (1 - a) ** 1.6;
           }
         });
         for (const name of ['position', 'size', 'fade']) smoke.geo.attributes[name]!.needsUpdate = true;
-        smoke.uniforms.opacity.value = on.smoke * (0.4 + 0.5 * Math.max(day, 0.25));
+        smoke.uniforms.opacity.value = on.smoke * (0.42 + 0.28 * day);
       }
 
       // Shadows: only when there's a sun to throw them.
@@ -474,6 +525,43 @@ export function addLife(ctx: LifeContext): Life {
       aurora.visible = auroraUniforms.power.value > 0.01;
       auroraUniforms.time.value = calm ? 0 : clock;
       aurora.position.set(camera.position.x, 14, camera.position.z);
+
+      // Meteors: only after dark, only when the sky is open, and never for anyone who asked for stillness.
+      const showers = on.meteors * night * (1 - wetNow);
+      camera.matrixWorld.extractBasis(right, upward, new THREE.Vector3());
+      for (const s of streaks) {
+        const mat = s.mesh.material as THREE.ShaderMaterial;
+        if (calm || showers < 0.05) {
+          s.mesh.visible = false;
+          continue;
+        }
+        if (s.life <= 0) {
+          s.wait -= dt;
+          s.mesh.visible = false;
+          if (s.wait > 0) continue;
+          // Somewhere in the upper part of the view, where the sky is, heading down and to one side.
+          const dir = new THREE.Vector3((rand() - 0.5) * 1.5, 0.45 + rand() * 0.45, 0.5).unproject(camera).sub(camera.position).normalize();
+          s.from.copy(camera.position).addScaledVector(dir, 60);
+          // Falling, to one side or the other: an angle below the horizontal, between 25° and 155° down.
+          s.turn = -Math.PI * (0.14 + rand() * 0.72);
+          s.step.copy(right).multiplyScalar(Math.cos(s.turn)).addScaledVector(upward, Math.sin(s.turn));
+          // Drawn on top of everything, so only where nothing near is behind it, from head to tail: past the
+          // fog the ground is the colour of the sky, nearer it would show through. Looking straight down at
+          // the town there's no sky in view, and no shower to see.
+          s.wait = 2.5 + rand() * 6;
+          const end = s.to.copy(s.from).addScaledVector(s.step, 9);
+          if (!skyBehind(s.from, camera.position) || !skyBehind(end, camera.position)) continue;
+          s.life = s.span = 0.55 + rand() * 0.35;
+        }
+        s.life -= dt;
+        const p = 1 - Math.max(0, s.life) / s.span;
+        s.mesh.visible = true;
+        s.mesh.position.copy(s.from).addScaledVector(s.step, p * 9);
+        s.mesh.lookAt(camera.position);
+        s.mesh.rotateZ(s.turn);
+        s.mesh.scale.set(4 + p * 3, 0.26, 1);
+        mat.uniforms.fade!.value = Math.sin(Math.PI * p) * showers;
+      }
 
       // The shelf cloud hangs in the west and creeps.
       shelfMat.opacity = on.shelf * 0.94;

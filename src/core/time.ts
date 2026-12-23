@@ -1,6 +1,8 @@
 // All wall-clock reasoning happens in the *city's* time zone, never the
 // device's or the server's. Instants are epoch milliseconds everywhere.
 
+import { getLang, N, t as tr } from './i18n';
+
 export interface Local {
   y: number;
   mo: number; // 1-12
@@ -35,8 +37,8 @@ function formatter(tz: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** The wall-clock reading in `tz` at instant `t`. */
-export function toLocal(t: number, tz: string): Local {
+/** The wall-clock reading in `tz` at instant `t`, asked of Intl. Slow: a few microseconds a call. */
+function readClock(t: number, tz: string): Local {
   const out: Record<string, string> = {};
   for (const p of formatter(tz).formatToParts(new Date(t))) out[p.type] = p.value;
   return {
@@ -49,10 +51,32 @@ export function toLocal(t: number, tz: string): Local {
   };
 }
 
+// A zone's offset from UTC only changes at a transition, and every transition in use falls on a quarter
+// hour of UTC (offsets are whole quarter hours, and clocks change on the hour or half hour). So the offset
+// is asked of Intl once per quarter hour and kept; everything else is arithmetic. The matcher reads the
+// clock thousands of times a deal, and this was most of its time.
+const QUARTER = 15 * MIN;
+const offsets = new Map<string, Map<number, number>>();
+
 function offsetAt(t: number, tz: string): number {
-  const l = toLocal(t, tz);
-  const asUtc = Date.UTC(l.y, l.mo - 1, l.d, l.h, l.mi);
-  return asUtc - Math.floor(t / MIN) * MIN;
+  const block = Math.floor(t / QUARTER);
+  let byBlock = offsets.get(tz);
+  if (!byBlock) offsets.set(tz, (byBlock = new Map()));
+  let offset = byBlock.get(block);
+  if (offset === undefined) {
+    const at = block * QUARTER;
+    const l = readClock(at, tz);
+    offset = Date.UTC(l.y, l.mo - 1, l.d, l.h, l.mi) - at;
+    if (byBlock.size > 100_000) byBlock.clear(); // years of quarter hours; never reached in the app
+    byBlock.set(block, offset);
+  }
+  return offset;
+}
+
+/** The wall-clock reading in `tz` at instant `t`. */
+export function toLocal(t: number, tz: string): Local {
+  const u = new Date(Math.floor(t / MIN) * MIN + offsetAt(t, tz));
+  return { y: u.getUTCFullYear(), mo: u.getUTCMonth() + 1, d: u.getUTCDate(), h: u.getUTCHours(), mi: u.getUTCMinutes(), dow: u.getUTCDay() };
 }
 
 /**
@@ -76,6 +100,12 @@ export function startOfDay(t: number, tz: string): number {
   return fromLocal(l.y, l.mo, l.d, 0, tz);
 }
 
+/** Midnight at the end of the local day containing `t`. */
+export function endOfDay(t: number, tz: string): number {
+  const next = localDatePlus(t, 1, tz);
+  return fromLocal(next.y, next.mo, next.d, 0, tz);
+}
+
 /** Calendar date `n` days after the local date of `t`. */
 export function localDatePlus(t: number, n: number, tz: string): { y: number; mo: number; d: number; dow: number } {
   const l = toLocal(t, tz);
@@ -83,23 +113,50 @@ export function localDatePlus(t: number, n: number, tz: string): { y: number; mo
   return { y: u.getUTCFullYear(), mo: u.getUTCMonth() + 1, d: u.getUTCDate(), dow: u.getUTCDay() };
 }
 
-/** "9 pm", "9:30 pm", "noon", "midnight" — in the city's zone. */
+/** "9 pm", "9:30 pm", "noon", "midnight" — in the city's zone, in the page's language ("9 p.m.", "mediodía"). */
 export function fmtTime(t: number, tz: string): string {
   const { h, mi } = toLocal(t, tz);
-  if (mi === 0 && h === 12) return 'noon';
-  if (mi === 0 && h === 0) return 'midnight';
+  if (mi === 0 && h === 12) return tr('noon');
+  if (mi === 0 && h === 0) return tr('midnight');
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}${mi ? ':' + String(mi).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`;
+  return `${h12}${mi ? ':' + String(mi).padStart(2, '0') : ''} ${h < 12 ? tr('am') : tr('pm')}`;
 }
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** "at 7 pm", "until 1 am", "from noon": Spanish wants an article that depends on the hour ("a la 1", "a las 7", "al mediodía"). */
+function timeWith(kind: 'at' | 'until' | 'from', t: number, tz: string): string {
+  const time = fmtTime(t, tz);
+  if (getLang() !== 'es') return `${kind} ${time}`;
+  const { h, mi } = toLocal(t, tz);
+  const word = { at: 'a', until: 'hasta', from: 'desde' }[kind];
+  if (mi === 0 && h === 12) return kind === 'at' ? 'al mediodía' : `${word} el mediodía`;
+  if (mi === 0 && h === 0) return `${word} medianoche`;
+  return `${word} ${h % 12 === 1 ? 'la' : 'las'} ${time}`;
+}
+export const fmtAt = (t: number, tz: string): string => timeWith('at', t, tz);
+export const fmtUntil = (t: number, tz: string): string => timeWith('until', t, tz);
+export const fmtFrom = (t: number, tz: string): string => timeWith('from', t, tz);
 
-/** "today", "tomorrow", or a weekday name, relative to `now`. */
+export const DAY_NAMES = [N('Sunday'), N('Monday'), N('Tuesday'), N('Wednesday'), N('Thursday'), N('Friday'), N('Saturday')];
+export const MONTH_SHORT = [N('Jan'), N('Feb'), N('Mar'), N('Apr'), N('May'), N('Jun'), N('Jul'), N('Aug'), N('Sep'), N('Oct'), N('Nov'), N('Dec')];
+export const MONTH_NAMES = [N('January'), N('February'), N('March'), N('April'), N('May'), N('June'), N('July'), N('August'), N('September'), N('October'), N('November'), N('December')];
+
+/** Whole local days from `now`'s date to `t`'s: 0 today, 1 tomorrow. */
+export function daysFrom(t: number, now: number, tz: string): number {
+  return Math.round((startOfDay(t, tz) - startOfDay(now, tz)) / DAY);
+}
+
+/** "today", "tomorrow", or a weekday name, relative to `now`: on its own, as in a heading. */
 export function fmtDay(t: number, now: number, tz: string): string {
-  const days = Math.round((startOfDay(t, tz) - startOfDay(now, tz)) / DAY);
-  if (days === 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  return DAY_NAMES[toLocal(t, tz).dow] ?? '';
+  const days = daysFrom(t, now, tz);
+  if (days === 0) return tr('today');
+  if (days === 1) return tr('tomorrow');
+  return tr(DAY_NAMES[toLocal(t, tz).dow] ?? '');
+}
+
+/** The same day inside a sentence: English says "Saturday", Spanish "el sábado". */
+export function daySaid(t: number, now: number, tz: string): string {
+  const day = fmtDay(t, now, tz);
+  return getLang() === 'es' && daysFrom(t, now, tz) > 1 ? `el ${day}` : day;
 }
 
 /** Parse an `<input type="datetime-local">` value as wall time in `tz`. */

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyReviews, REVIEW_GOOD_FOR, reviewQueue } from '../src/core/reviews';
 import { DAY } from '../src/core/time';
-import { reviews } from '../src/cities/madison';
-import { PLACES } from '../src/cities/madison/places';
+import { PLACES, reviews } from '../src/cities/madison';
 import { at, option } from './helpers';
 
 const now = at(2026, 11, 11, 12);

@@ -1,7 +1,7 @@
 {
   "name": "Do Something · Madison",
   "short_name": "Do Something",
-  "description": "You have a free evening. Make the most of it. Three good ideas for Madison, WI, right now.",
+  "description": "Things to do in Madison, WI right now: three good ideas for the hour, the weather and who’s coming, and what’s on today.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#121819",

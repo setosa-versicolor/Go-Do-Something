@@ -2,6 +2,7 @@
 // The one thing that leaves the device is what's typed in the "say it" box, and only when that is switched on (say-log.ts).
 
 import type { Entry } from '../core/history';
+import { LANGS, type Lang } from '../core/i18n';
 import type { Mode } from '../core/geo';
 import type { Weather } from '../core/weather';
 
@@ -10,8 +11,10 @@ const MODE = 'gds:mode';
 const START = 'gds:start';
 const THEME = 'gds:theme';
 const INTRO = 'gds:intro';
-const BEAMS = 'gds:beams';
+const BEAMS = 'gds:beams'; // the old on/off switch, read once to carry its choice over
+const KEY_SHOW = 'gds:key-events';
 const FORECAST = 'gds:forecast';
+const LANG = 'gds:lang'; // read before the page loads, in index.html, to open the language chosen last
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -29,6 +32,13 @@ function write(key: string, value: unknown): void {
     // Private mode or full storage: the app still works, it just forgets.
   }
 }
+
+/** The language chosen with the switch, if one was: null until then. */
+export function loadLangChoice(): Lang | null {
+  const l = read<unknown>(LANG, null);
+  return LANGS.some((x) => x.code === l) ? (l as Lang) : null;
+}
+export const saveLangChoice = (l: Lang) => write(LANG, l);
 
 export function loadLog(): Entry[] {
   const log = read<unknown>(LOG, []);
@@ -50,9 +60,20 @@ export const saveStart = (name: string) => write(START, name);
 export const seenIntro = (): boolean => read<boolean>(INTRO, false) === true;
 export const markIntroSeen = () => write(INTRO, true);
 
-/** Whether to stand a light over tonight's events on the model. Off unless switched on. */
-export const loadBeams = (): boolean => read<boolean>(BEAMS, false) === true;
-export const saveBeams = (on: boolean) => write(BEAMS, on);
+/**
+ * How the day's key events show on the opening screen: a ribbon of colours along the shore under the map (the
+ * default), every one on the map with a row of cards under it, or not at all.
+ */
+export type KeyShow = 'ribbon' | 'details' | 'off';
+export function loadKeyShow(): KeyShow {
+  const v = read<string>(KEY_SHOW, '');
+  if (v === 'ribbon' || v === 'details' || v === 'off') return v;
+  // Before there were three choices there was a switch, off unless turned on. Whoever touched it chose: on was the
+  // full view, and off stays off. Everyone else gets the new default.
+  const was = read<boolean | null>(BEAMS, null);
+  return was === true ? 'details' : was === false ? 'off' : 'ribbon';
+}
+export const saveKeyShow = (v: KeyShow) => write(KEY_SHOW, v);
 
 export type Theme = 'auto' | 'light' | 'dark';
 export function loadTheme(): Theme {

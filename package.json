@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsx scripts/pages.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "events": "tsx scripts/fetch-events.ts",
     "explain": "tsx scripts/explain.ts",
     "review-queue": "tsx scripts/review-queue.ts",
     "nearby": "tsx scripts/fetch-nearby.ts",
+    "lakes": "tsx scripts/fetch-lakes.ts",
     "tagging": "tsx scripts/tagging-report.ts",
     "says": "tsx scripts/says-report.ts",
     "review-guard": "tsx scripts/review-guard.ts"

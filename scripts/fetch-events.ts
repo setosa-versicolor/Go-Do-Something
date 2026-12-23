@@ -72,11 +72,19 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
     }
     return out;
   },
-  /** Campus events by tag. This also carries the Wisconsin Union's films and concerts. */
+  /**
+   * The whole campus calendar, soonest first, twenty to a page, until we're past the lookahead. It carries the
+   * Wisconsin Union's films and concerts, the Badgers' home games, exhibitions and talks; seminars and the like
+   * are dropped as filler. (Reading only the arts tags, as we did, missed the games and most of the rest.)
+   */
   async uw() {
     const out: RawEvent[] = [];
-    for (const tag of ['music', 'concerts', 'film', 'theater', 'dance', 'performance']) {
-      out.push(...parseUw(JSON.parse(await get(`https://today.wisc.edu/events/tag/${tag}.json`))));
+    for (let page = 1; page <= 40; page++) {
+      const json: unknown = JSON.parse(await getPatiently(`https://today.wisc.edu/events.json?page=${page}`));
+      if (!Array.isArray(json) || json.length === 0) break;
+      out.push(...parseUw(json));
+      const last = Math.max(...json.map((e: { startDateUnix?: number }) => (e.startDateUnix ?? 0) * 1000));
+      if (last > now + LOOKAHEAD) break;
     }
     return out;
   },
@@ -86,6 +94,16 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
     return parseTribe(json, 'mcm', {
       venue: "Madison Children's Museum",
       preset: { label: 'Kids’ program', category: 'play', moods: { kids: 1, cozy: 0.6 }, kids: 2, price: 2 },
+    });
+  },
+  /**
+   * The nature center's own programs: walks, hikes, concerts and talks, judged like any listing but for filler
+   * words in the descriptions. Everything is at its Monona campus, so the place comes with it.
+   */
+  async alnc() {
+    const json = JSON.parse(await get('https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?per_page=50&start_date=now'));
+    return parseTribe(json, 'alnc', {
+      venue: 'Aldo Leopold Nature Center', lat: 43.0545, lng: -89.3209, hood: 'Monona', placeId: 'aldo-leopold-nature-center',
     });
   },
 };

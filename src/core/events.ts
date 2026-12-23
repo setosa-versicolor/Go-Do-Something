@@ -4,6 +4,7 @@
 // Used by the fetch script (build time) and by the app (to validate the file).
 
 import { miles, type LatLng } from './geo';
+import { getLang, N, t } from './i18n';
 import { fromLocal, DAY, MIN } from './time';
 import type { Category, Mood, Option } from './types';
 
@@ -21,11 +22,19 @@ export interface RawEvent {
   tags?: string[];
   /** The neighbourhood, when the coordinates came from somewhere that also knows it. */
   hood?: string;
+  /** The place on our list it happens at, when the calendar is that place's own. */
+  placeId?: string;
   /**
    * Set by a source whose every listing is a known kind of thing at a known
    * place (a museum's own program calendar). Skips the guesswork, not the checks.
    */
   preset?: Pick<Option, 'category' | 'moods' | 'kids' | 'price'> & { label: string };
+  /**
+   * From the venue's own calendar, where everything listed is its own program. Only the title is read for
+   * filler: its descriptions say "no registration needed", "tickets online" and "bring your own flashlight"
+   * about real events, where on a city-wide calendar the same words mark a class or a meeting.
+   */
+  own?: boolean;
 }
 
 /** Human names for the calendars we read, shown on the link back to them. */
@@ -34,7 +43,29 @@ export const SOURCES: Record<string, string> = {
   uw: 'UW–Madison',
   mcm: "Madison Children's Museum",
   osm: 'OpenStreetMap',
+  alnc: 'Aldo Leopold Nature Center',
 };
+
+/** The calendars the day's events come from, each linked where people can read it, for the thanks at the foot of every page. */
+export const CALENDARS: { source: string; name: string; url: string }[] = [
+  { source: 'isthmus', name: 'Isthmus', url: 'https://isthmus.com/search/event/calendar-of-events/' },
+  { source: 'uw', name: 'UW–Madison', url: 'https://today.wisc.edu/events' },
+  { source: 'mcm', name: N('the Madison Children’s Museum'), url: 'https://madisonchildrensmuseum.org/events/' },
+  { source: 'alnc', name: N('the Aldo Leopold Nature Center'), url: 'https://aldoleopoldnaturecenter.org/events-calendar/' },
+];
+
+/**
+ * The thanks, as words and links, so the app and the plain pages say the same thing. Every listing of
+ * what's on is someone else's work: finding the events, checking them, keeping them current.
+ */
+export function thanks(): (string | { name: string; url: string })[] {
+  const names = CALENDARS.flatMap((c, i) => [i === 0 ? '' : i === CALENDARS.length - 1 ? t(' and ') : t(', '), { name: t(c.name), url: c.url }]).filter((x) => x !== '');
+  return [
+    t('Events come from the calendars of '),
+    ...names,
+    t('. Thank you to the people who keep them. We couldn’t do this without you.'),
+  ];
+}
 
 /** How far from the city centre an event with only raw coordinates may be. */
 const MAX_MILES = 12;
@@ -70,8 +101,8 @@ const CALENDAR_SAYS_FILM = (raw: RawEvent) => (raw.tags ?? []).some((t) => /^fil
 const OUTDOORS = /\b(outdoors?|open[- ]air|al fresco|on the (capitol )?square|in the park|at the park|on the lawn|on the terrace|on the lake|rain or shine|weather permitting|bring (a |your )?(lawn )?(chair|blanket)s?)\b/i;
 /** Things that only happen outside. Not trusted for films, plays, talks and readings, whose titles borrow these words. */
 const OUTDOOR_THINGS = /\b(block party|street (fair|festival|party|dance)|parade|5k|10k|fun run|bike ride|hike|nature walk|birding|bird (walk|hike|count)|stargaz\w+|bonfire|fireworks|sledding|ice skating|snowshoe\w*|paddle|regatta)\b/i;
-/** Says it is inside: the winter farmers' market, a rain location. That settles it. */
-const INDOORS = /\b(indoors?|inside the|moved inside|rain location)\b/i;
+/** Says it is inside: the winter farmers' market, a rain location. That settles it. "Indoor restrooms" at a hike doesn't. */
+const INDOORS = /\b(indoors?(?! (rest ?rooms?|bathrooms?|toilets?))|inside the|moved inside|rain location)\b/i;
 /** Meant for children or for families, in so many words. */
 const FOR_FAMILIES = /\b(family[- ]friendly|kid[- ]friendly|for (the whole |all )?(kids|children|families|family)|famil(y|ies) (show|concert|fun|day|night|event|matinee|dance|festival|program)|(kids'?|children'?s) (show|concert|matinee|program|theat(er|re)|festival|day|music|dance)|all[- ]ages (welcome|show|event)|fun for all ages|bring the kids|puppet show)\b/i;
 const ALL_AGES = /\ball[- ]ages\b/i;
@@ -107,7 +138,7 @@ const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
 
 const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean }[] = [
   { category: 'market', label: 'Market', re: /\b(market|fair|festival|bazaar)\b/i, moods: { lively: 1, showoff: 0.6, eat: 0.6 }, dropIn: true },
-  { category: 'talk', label: 'Reading', re: /\b(reading|author|poet(ry)?|book launch|in conversation|storytelling)\b/i, moods: { learn: 1, think: 0.6, date: 0.6 } },
+  { category: 'talk', label: 'Reading', re: /\b(reading|author|poet(ry)?|book (launch|signing)|in conversation|storytelling)\b/i, moods: { learn: 1, think: 0.6, date: 0.6 } },
   { category: 'talk', label: 'Talk', re: /\b(lecture|talk|panel)\b/i, moods: { learn: 1, think: 0.6 } },
   { category: 'show', label: 'Game', re: /\b(hockey|basketball|football|volleyball|soccer|baseball|roller derby|wrestling)\b/i, moods: { lively: 1, showoff: 0.6, kids: 0.6 } },
   // A film is something to sit with and think about afterwards. A documentary is also something you learn from (see DOCUMENTARY).
@@ -124,7 +155,7 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true },
   { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|ensemble|songwriter|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
-  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walk|outing|adventure)|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
+  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walks?|outings?|adventures?)|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
   // An art opening: the evening a gallery show opens, wine and the artists in the room. Last but one, so that a concert with a "reception after" is still a concert.
   { category: 'museum', label: 'Art opening', re: /\b(opening reception|artists?'? reception|reception|exhibition opening|gallery opening|art opening)\b/i, moods: { think: 0.6, date: 0.6 }, dropIn: true },
   { category: 'view', label: 'Outdoor event', re: /\b(fireworks|parade|bonfire|tree lighting|lantern)\b/i, moods: { showoff: 1, lively: 0.6, nature: 0.6, kids: 0.6 }, dropIn: true, outdoor: true },
@@ -179,8 +210,10 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   if (CANT_GO.test(text)) return { dropped: 'sold out or cancelled' };
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
   // A lecture "with a Zoom option" happens in a room: the option is not the event.
-  const own = CALENDAR_SAYS_FILM(raw) ? title : text.replace(ONLINE_OPTION, '');
-  if (!raw.preset && FILLER.test(dance ? own.replace(DANCE_WORDS_NOT_FILLER, '') : own)) return { dropped: 'filler' };
+  const inPerson = text.replace(ONLINE_OPTION, '');
+  // A place's own calendar, and a listing the calendar tags "film", are judged for filler on the title alone.
+  const read = raw.own || CALENDAR_SAYS_FILM(raw) ? title : inPerson;
+  if (!raw.preset && FILLER.test(dance ? read.replace(DANCE_WORDS_NOT_FILLER, '') : read)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
   // A cinema or a club is known for what it does: a title with "parade" in it there is still a film, not a parade.
   const kind = raw.preset ?? KINDS.find((k) => k.re.test(text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
@@ -228,7 +261,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
       // A fair or a festival is worth more of a detour than a Tuesday gig.
       moods, gem: kind.category === 'market' ? 0.6 : 0.4, when: { start: raw.start, end },
       dropIn,
-      hoursTrust: 'solid', url: raw.url, source: raw.source, venue: venueName, placeId: venue?.placeId,
+      hoursTrust: 'solid', url: raw.url, source: raw.source, venue: venueName, placeId: venue?.placeId ?? raw.placeId,
       ...(venue?.bar ? { atBar: true } : {}),
     },
   };
@@ -314,10 +347,28 @@ export function loadEvents(json: unknown, now: number): Option[] {
   const file = json as Partial<EventFile> | null;
   if (!file || typeof file.generatedAt !== 'number' || !Array.isArray(file.events)) return [];
   if (now - file.generatedAt > STALE_AFTER) return [];
-  return file.events.filter(
+  const events = file.events.filter(
     (e) =>
       e && e.kind === 'event' && typeof e.id === 'string' && typeof e.name === 'string' && typeof e.story === 'string' &&
       typeof e.lat === 'number' && typeof e.lng === 'number' && Array.isArray(e.minutes) && e.moods && typeof e.moods === 'object' &&
       e.when && typeof e.when.start === 'number' && typeof e.when.end === 'number' && e.when.end > now,
   );
+  return getLang() === 'en' ? events : events.map(sayKind);
+}
+
+/** The words the build writes in English for an event: "Film at Union South". Its name and its blurb are the calendar's. */
+const KIND_LABELS: Record<string, string> = Object.fromEntries([
+  N('Market'), N('Reading'), N('Talk'), N('Game'), N('Film'), N('Folk dance'), N('Social dance'), N('Classical concert'), N('Show'),
+  N('Open mic'), N('DJ night'), N('Live music'), N('Outing'), N('Art opening'), N('Outdoor event'), N('Kids’ program'),
+].map((l) => [l, l]));
+
+/** "Film at Union South" in the page's language, where we wrote it; the calendar's own words stay as they are. */
+function sayKind(e: Option): Option {
+  const said = (text: string, end: string) => {
+    const label = e.venue && text.endsWith(` at ${e.venue}${end}`) ? text.slice(0, -(` at ${e.venue}${end}`.length)) : null;
+    return label && KIND_LABELS[label] ? `${t('{kind} at {venue}', { kind: t(label), venue: e.venue! })}${end}` : null;
+  };
+  const what = said(e.what, '');
+  const story = said(e.story, '.');
+  return what || story ? { ...e, ...(what ? { what } : {}), ...(story ? { story } : {}) } : e;
 }

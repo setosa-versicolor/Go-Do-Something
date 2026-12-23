@@ -200,7 +200,9 @@ describe('event listings', () => {
 
   it('knows the in-town halls and coffeehouses added from the venues report', () => {
     expect(findVenue("Mother Fool's Coffeehouse", venues)?.hood).toBe('Willy Street');
-    expect(findVenue('East High School', venues)?.hood).toBe('East Side');
+    expect(findVenue('Forward Club', venues)?.hood).toBe('Tenney-Lapham');
+    // Near miss: churches and schools stay out, by the standing rule in venues.ts.
+    expect(findVenue('East High School', venues)).toBeUndefined();
   });
 
   it('does not call a film rated R fine for children, and leaves a PG one alone', () => {
@@ -294,6 +296,23 @@ describe('calendar parsers', () => {
     // A museum 'event' that lasts all day is a notice, not a program.
     const notice = { ...mcm[0]!, end: mcm[0]!.start + 7 * HOUR };
     expect(judge(notice, venues, city.center)).toEqual({ dropped: 'all-day listing' });
+  });
+
+  it("reads a place's own calendar by its titles, and puts every listing at that place", () => {
+    const at7 = (title: string, description: string) => ({ title, description, url: 'https://a/e', all_day: false, utc_start_date: '2027-01-17 00:00:00', utc_end_date: '2027-01-17 02:00:00', venue: { venue: 'Monona Campus' } });
+    const json = { events: [
+      at7('Candlelight Hike', 'Lights along the trails and a bonfire. Indoor restrooms. Bring your own snowshoes; no registration needed.'),
+      at7('Curious Critters Storytime', 'Stories and a live animal.'),
+    ] };
+    const here = { venue: 'Aldo Leopold Nature Center', lat: 43.0545, lng: -89.3209, hood: 'Monona', placeId: 'aldo-leopold-nature-center' };
+    const [hike, story] = parseTribe(json, 'alnc', here);
+    expect(hike).toMatchObject({ own: true, venue: 'Aldo Leopold Nature Center', lat: 43.0545 });
+    // "Bring your own" and "registration" would mark a class on a city-wide calendar. Here only the title is read for that,
+    // and "indoor restrooms" doesn't move a hike inside.
+    expect(toOption(hike!, venues, city.center)).toMatchObject({ category: 'trail', setting: 'out', hood: 'Monona', placeId: 'aldo-leopold-nature-center' });
+    expect(judge(story!, venues, city.center)).toEqual({ dropped: 'filler' });
+    // The same listing on a city-wide calendar is still read whole.
+    expect(judge({ ...hike!, own: undefined }, venues, city.center)).toEqual({ dropped: 'filler' });
   });
 });
 
