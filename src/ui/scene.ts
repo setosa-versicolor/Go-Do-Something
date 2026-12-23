@@ -81,6 +81,23 @@ export interface Live {
   sport?: Sport;
 }
 
+/**
+ * A free camera, for looking closely at one part of the model while working on it (the design studio: `?studio`,
+ * scripts/studio.ts). Nothing in the app itself uses it.
+ */
+export interface View {
+  /** What the camera looks at: miles east and north of the center, and how high off the ground. */
+  east: number;
+  north: number;
+  up?: number;
+  /** The compass bearing the camera faces, degrees: 0 looks north, 90 east. */
+  bearing: number;
+  /** Degrees it looks down: 0 is level with the ground, 90 straight down like a map. */
+  tilt: number;
+  /** How far away it stands. */
+  miles: number;
+}
+
 export type Pose = 'mood' | 'time' | 'thinking' | 'results' | 'intro';
 
 /** How long the introduction's flyover takes, in seconds. The words over it are paced to match. */
@@ -98,6 +115,10 @@ export interface Diorama {
   focus(index: number | null): void;
   /** Fly over to a spot (miles east and north of the center) for a few seconds, as tapping a landmark does. */
   visit(east: number, north: number, seconds?: number): void;
+  /** Put the camera anywhere and hold it there: no lens blur, no drift, no haze, nothing flying past. Null gives it back. */
+  look(view: View | null): void;
+  /** Where that camera is now, after any dragging. Null when it isn't in use. */
+  view(): View | null;
   /** Step the zoom: below 1 moves in, above 1 moves out. */
   zoom(factor: number): void;
   dispose(): void;
@@ -2058,9 +2079,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const rig: Rig = { ...POSES.mood };
   const user = { theta: 0, phi: 0, zoom: 1 };
   let zoomNow = 1;
-  const clampZoom = (z: number) => Math.max(0.28, Math.min(2.4, z));
+  /** The studio's camera, when it has one. Its limits are only those of the ground and the sky. */
+  let studio: View | null = null;
+  const clampZoom = (z: number) => (studio ? Math.max(0.02, Math.min(40, z)) : Math.max(0.28, Math.min(2.4, z)));
+  const clampPhi = (phi: number) => (studio ? Math.max(-1.6, Math.min(1.6, phi)) : Math.max(-0.45, Math.min(0.2, phi)));
   /** How far the camera really is from what it's looking at. */
-  const reach = () => Math.max(1.7, rig.r * zoomNow);
+  const reach = () => Math.max(studio ? 0.05 : 1.7, rig.r * zoomNow);
 
   const fitPins = (): Rig => {
     if (beacons.length === 0) return { ...POSES.results };
@@ -2172,8 +2196,18 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     clearTimeout(holding); // moved before the hold: an ordinary drag
     if (!down.moved) cb.onTouch();
     down.moved = true;
+    if (studio && e.shiftKey) {
+      // The studio's pan: shift and drag slides the ground under the camera.
+      const step = reach() / canvas.clientHeight;
+      const th = rig.theta + user.theta;
+      studio.east -= (dx * Math.cos(th) + dy * Math.sin(th)) * step;
+      studio.north -= (dx * Math.sin(th) - dy * Math.cos(th)) * step;
+      down.x = e.clientX;
+      down.y = e.clientY;
+      return;
+    }
     user.theta -= dx * 0.006;
-    user.phi = Math.max(-0.45, Math.min(0.2, user.phi - dy * 0.004));
+    user.phi = clampPhi(user.phi - dy * 0.004);
     // The speed of the drag, smoothed over the last few moves, in radians a second.
     const took = Math.max(4, e.timeStamp - down.at) / 1000;
     fling.theta += ((-dx * 0.006) / took - fling.theta) * 0.45;
@@ -2228,9 +2262,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   // A trackpad pinch arrives as a wheel with ctrl held; so does ctrl or ⌘ + scroll. A plain scroll still scrolls the page.
   const onWheel = (e: WheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (!studio && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    user.zoom = clampZoom(user.zoom * Math.exp(e.deltaY * 0.01));
+    user.zoom = clampZoom(user.zoom * Math.exp(e.deltaY * (studio ? 0.002 : 0.01)));
     cb.onTouch();
   };
   canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -2883,18 +2917,28 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     rig.theta += (g.theta + (pose === 'thinking' ? spinning : 0) - rig.theta) * glide;
     if (!down && (fling.theta !== 0 || fling.phi !== 0)) {
       user.theta += fling.theta * dt;
-      user.phi = Math.max(-0.45, Math.min(0.2, user.phi + fling.phi * dt));
+      user.phi = clampPhi(user.phi + fling.phi * dt);
       const rub = Math.exp(-dt * 2.6);
       fling.theta = Math.abs(fling.theta) < 0.01 ? 0 : fling.theta * rub;
       fling.phi = Math.abs(fling.phi) < 0.01 ? 0 : fling.phi * rub;
     }
-    const drift = calm ? 0 : Math.sin(clock * 0.12) * 0.07;
+    if (studio) Object.assign(rig, { tx: studio.east, ty: studio.up ?? 0, tz: -studio.north, theta: (-studio.bearing * Math.PI) / 180, phi: ((90 - studio.tilt) * Math.PI) / 180, r: studio.miles });
+    const drift = calm || studio ? 0 : Math.sin(clock * 0.12) * 0.07;
     const th = rig.theta + user.theta + drift;
-    const ph = Math.max(0.35, Math.min(1.5, rig.phi + user.phi));
+    const ph = studio ? Math.max(0.001, Math.min(1.57, rig.phi + user.phi)) : Math.max(0.35, Math.min(1.5, rig.phi + user.phi));
     zoomNow += (user.zoom - zoomNow) * (calm ? 1 : 1 - Math.exp(-dt * 9));
     const far = reach();
     // Closer in, look lower: the target drops toward the ground so the town doesn't slide off the bottom.
-    const ty = rig.ty * Math.min(1, far / rig.r);
+    const ty = studio ? rig.ty : rig.ty * Math.min(1, far / rig.r);
+    if (studio) {
+      // Near enough to look at one bridge pier, or far enough for the whole county, with no haze in the way unless there's fog.
+      camera.near = Math.min(0.25, far * 0.05);
+      camera.updateProjectionMatrix();
+      const haze = scene.fog as THREE.Fog;
+      if (fogNow < 0.05) haze.near = far * 3;
+      if (fogNow < 0.05) haze.far = far * 3 + 60;
+      for (const g of [balloon, plane, flock, ...clouds]) g.visible = false;
+    }
     camera.position.set(rig.tx + far * Math.sin(ph) * Math.sin(th), ty + far * Math.cos(ph), rig.tz + far * Math.sin(ph) * Math.cos(th));
     camera.lookAt(rig.tx, ty, rig.tz);
     dome.position.copy(camera.position);
@@ -2906,12 +2950,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // The light, and the square of ground its shadow map covers: centred a little beyond what the camera
     // is looking at, sized to the view, and moved only in whole texels so the shadows' edges don't crawl.
     {
-      const want = Math.min(16, Math.max(3.2, far * 1.25));
+      const want = Math.min(16, Math.max(studio ? 0.5 : 3.2, far * 1.25));
       // Resize in steps, not continuously: every change of size re-cuts every edge.
       if (shadowSpan === 0 || want > shadowSpan * 1.02 || want < shadowSpan * 0.7) shadowSpan = want * 1.18;
       lightRight.crossVectors(lightUp.set(0, 1, 0), lightDir).normalize();
       lightUp.crossVectors(lightDir, lightRight);
-      lightAt.set(rig.tx - Math.sin(th) * shadowSpan * 0.16, 0, rig.tz - Math.cos(th) * shadowSpan * 0.16);
+      const ahead = shadowSpan * 0.16 * (studio ? Math.sin(ph) : 1);
+      lightAt.set(rig.tx - Math.sin(th) * ahead, 0, rig.tz - Math.cos(th) * ahead);
       const texel = shadowSpan / SHADOW_MAP;
       const rx = lightAt.dot(lightRight);
       const ry = lightAt.dot(lightUp);
@@ -2932,7 +2977,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (useLens) {
       lens.focus.value = probe.set(rig.tx, 0.15, rig.tz).project(camera).y * 0.5 + 0.5;
       // The wider the view, the gentler the blur: a whole county shouldn't go soft.
-      lens.strength.value = Math.min(1, Math.max(0.3, 8 / reach()));
+      lens.strength.value = studio ? 0 : Math.min(1, Math.max(0.3, 8 / reach()));
       camera.layers.set(0);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
@@ -3081,6 +3126,25 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     },
     visit(east, north, seconds = 6.5) {
       visit = { x: east, z: -north, until: clock + seconds };
+    },
+    look(view) {
+      studio = view && { ...view };
+      user.theta = user.phi = fling.theta = fling.phi = 0;
+      user.zoom = zoomNow = 1;
+      visit = null;
+      if (studio) return;
+      camera.near = 0.25;
+      camera.updateProjectionMatrix();
+      for (const g of [plane, flock, ...clouds]) g.visible = true;
+      balloon.visible = pose === 'mood' || pose === 'time' || pose === 'intro';
+    },
+    view() {
+      if (!studio) return null;
+      const deg = 180 / Math.PI;
+      return {
+        east: studio.east, north: studio.north, up: studio.up ?? 0, bearing: (((studio.bearing - user.theta * deg) % 360) + 360) % 360,
+        tilt: Math.max(0, Math.min(90, studio.tilt - user.phi * deg)), miles: studio.miles * user.zoom,
+      };
     },
     zoom(factor) {
       user.zoom = clampZoom(user.zoom * factor);

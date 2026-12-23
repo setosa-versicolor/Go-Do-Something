@@ -20,7 +20,7 @@ import { DAY, HOUR, MIN, daySaid, daysFrom, endOfDay, fmtDay, fmtTime, parseLoca
 import { cap, getLang, LANGS, N, root, t as tr } from '../core/i18n';
 import { GROUP, type Category, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
-import type { Diorama, Live, Pin, Pose, SkyInput } from './scene';
+import type { Diorama, Live, Pin, Pose, SkyInput, View as FreeCamera } from './scene';
 import { partOfDay, skyAt } from './sky';
 import { GUIDE, GUIDE_ES, SKY } from '../site/pages';
 import { Intro } from './intro';
@@ -105,6 +105,18 @@ const DETAILS: Record<string, (landmarks: typeof shape.landmarks) => Partial<Sky
   full: () => ({ moonPhase: 0.5 }),
   new: () => ({ moonPhase: 0.02 }),
 };
+/**
+ * `?studio=east,north,bearing,tilt,miles` (miles from the center, the way the camera faces, degrees it looks down, how
+ * far off it stands): the model alone, filling the window, with a camera that goes anywhere. For working on the model;
+ * scripts/studio.ts takes pictures through it. Anything left out has a default, so a bare `?studio` is the whole city from the south.
+ */
+const STUDIO: FreeCamera | null = (() => {
+  const raw = new URLSearchParams(location.search).get('studio');
+  if (raw === null) return null;
+  const n = raw.split(',').map((v) => (v.trim() === '' ? NaN : Number(v)));
+  const at = (i: number, other: number) => (Number.isFinite(n[i]) ? n[i]! : other);
+  return { east: at(0, 0), north: at(1, 0), bearing: at(2, 0), tilt: at(3, 45), miles: at(4, 12), up: at(5, 0) };
+})();
 const PIN_COLOR: Record<string, string> = { outdoors: '#2fa58a', consume: '#e08a3c', mind: '#8a6fd0', lively: '#e0567a' };
 /** The key events of the day: the ring on the map and the icon in the row share a colour. */
 const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', game: '#3f9a45', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
@@ -166,7 +178,7 @@ export function App() {
   const [line, setLine] = useState(0);
   const [sheet, setSheet] = useState(false);
   // The introduction plays on the first visit, and again from the "?" button.
-  const [intro, setIntro] = useState(() => !seenIntro() && !/^#\/[pe]\//.test(location.hash));
+  const [intro, setIntro] = useState(() => !STUDIO && !seenIntro() && !/^#\/[pe]\//.test(location.hash));
   const [keyShow, setKeyShow] = useState<KeyShow>(loadKeyShow);
   /**
    * A link to one thing that's on (#/e/<id>, as a widget sends): it opens as the card the map opens for it, whether
@@ -614,7 +626,7 @@ export function App() {
   const home = results ? offsetMiles(city.center, view.req.origin) : null;
   // The key events of the day. As a ribbon along the shore, only the one chosen stands on the map; with the
   // details, every one does, and a row of them sits under it.
-  const key: KeyEvent[] = !results && keyShow !== 'off' && !intro ? keyEvents([...places, ...events.current], skyTime, tz) : [];
+  const key: KeyEvent[] = !results && keyShow !== 'off' && !intro && !STUDIO ? keyEvents([...places, ...events.current], skyTime, tz) : [];
   // A linked event is shown as the map shows it, from whatever is on today, key event or not.
   const linkedOption = linked ? [...places, ...events.current].find((o) => o.id === linked) : undefined;
   const linkedKey = linkedOption ? keyEventFor(linkedOption, Date.now(), tz) : null;
@@ -652,7 +664,7 @@ export function App() {
   const momentShort = momentParts.join(' · ');
 
   return (
-    <div class={`page stage-${stage}${intro ? ' intro-on' : ''}${shown ? ' shown' : ''}`}>
+    <div class={`page stage-${stage}${intro ? ' intro-on' : ''}${shown ? ' shown' : ''}${STUDIO ? ' studio' : ''}`}>
       <header class={`sky ${sky.phase}${conditions.known && conditions.sky !== 'dry' ? ' grey' : ''}${results ? ' small' : ''}`}>
         <Scene onReady={() => setSceneReady(true)} onFail={() => setSceneFailed(true)} pose={intro ? (shown && sceneReady ? 'intro' : 'mood') : stage} sky={skyInput} pins={pins} home={home} live={live} chosen={chosenAt >= 0 ? chosenAt : null} active={active} onPin={onPin} onBalloon={onBalloon}
           liveHint={keyShow === 'ribbon' && key.length > 0 ? tr('Tap a colour along the shore to see what’s on today.') : null}
@@ -975,8 +987,9 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
           onReady: () => { setReady(true); latest.current.onReady?.(); },
         }, calm);
         setOn(true);
-        // With ?debug, the model is on the window, to fly it around from the console.
-        if (new URLSearchParams(location.search).has('debug')) (window as unknown as { model?: Diorama }).model = model.current;
+        if (STUDIO) model.current.look(STUDIO);
+        // With ?debug (or in the studio), the model is on the window, to fly it around from the console.
+        if (STUDIO || new URLSearchParams(location.search).has('debug')) (window as unknown as { model?: Diorama }).model = model.current;
       })
       .catch(() => latest.current.onFail?.()); // no WebGL: the painted sky is the fallback
     const t = setTimeout(() => setHint(false), 12_000);
@@ -1002,15 +1015,29 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
   return (
     <div class={`scene${ready ? ' on' : ''}`}>
       <canvas ref={canvas} aria-label={tr('A small model of {city} under the current sky. Decorative; everything it does is also available below.', { city: city.name })} />
-      {ready && (
+      {ready && !STUDIO && (
         <div class="scene-zoom">
           <button type="button" aria-label={tr('Zoom in')} onClick={() => model.current?.zoom(0.7)}>+</button>
           <button type="button" aria-label={tr('Zoom out')} onClick={() => model.current?.zoom(1 / 0.7)}>−</button>
         </div>
       )}
-      {ready && hint && <span class="scene-hint">{props.liveHint ?? (props.live.length ? tr('Drag to look. Tap anything that’s on to see what it is.') : tr('Drag to look around. Tap things.'))}</span>}
+      {ready && STUDIO && <StudioView model={model} />}
+      {ready && hint && !STUDIO && <span class="scene-hint">{props.liveHint ?? (props.live.length ? tr('Drag to look. Tap anything that’s on to see what it is.') : tr('Drag to look around. Tap things.'))}</span>}
     </div>
   );
+}
+
+/** The studio's one control: where the camera is, as the text that brings it back there. */
+function StudioView(props: { model: { current: Diorama | null } }) {
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    const t = setInterval(() => {
+      const v = props.model.current?.view();
+      if (v) setSaid([v.east.toFixed(3), v.north.toFixed(3), v.bearing.toFixed(0), v.tilt.toFixed(0), v.miles.toPrecision(3), ...(v.up ? [v.up] : [])].join(','));
+    }, 250);
+    return () => clearInterval(t);
+  }, []);
+  return <code class="studio-view">?studio={said}</code>;
 }
 
 function Card(props: {
