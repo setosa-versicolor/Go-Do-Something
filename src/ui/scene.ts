@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import { createDrift, createFish, type Drift } from './scene-ice';
 import { edgeDistance } from '../core/geo';
 import type { CityShape, Landmark } from '../core/types';
+import { createBridge, type Bridge } from './scene-bridge';
+import { addSites, SITES } from './scene-landmarks';
 import { addLife } from './scene-life';
 import { addMarks } from './scene-events';
 import type { Look as EventLook, Sport } from '../core/key';
@@ -481,7 +483,22 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const FOOT: Partial<Record<Landmark['kind'], readonly [number, number]>> = { stadium: [0.122, 0.196], arena: [0.115, 0.115] };
   const kept = shape.landmarks.filter((m) => m.kind === 'woods' || m.kind === 'airport' || m.kind === 'stadium');
   const quiet = (east: number, north: number) =>
-    inField(east, north) || kept.some((m) => Math.hypot(east - m.east, north - m.north) < (m.kind === 'woods' ? m.radius ?? 0.3 : m.kind === 'airport' ? (field ? 0 : 0.8) : 0.22));
+    inField(east, north) || shape.landmarks.some((m) => Math.hypot(east - m.east, north - m.north) < (SITES[m.kind]?.reach ?? 0) + 0.03) || kept.some((m) => Math.hypot(east - m.east, north - m.north) < (m.kind === 'woods' ? m.radius ?? 0.3 : m.kind === 'airport' ? (field ? 0 : 0.8) : 0.22));
+
+  // Where people live, from the map if we have it: 0 is open country, 1 a full city neighborhood.
+  const town = shape.town;
+  const settled = (east: number, north: number) => {
+    if (!town) return Math.hypot(east, north) < shape.urbanRadius ? 0.6 : 0;
+    const digit = town.rows[Math.floor((north - town.north) / town.cell)]?.[Math.floor((east - town.east) / town.cell)];
+    return digit ? Number(digit) / 9 : 0;
+  };
+  /** The same over the half mile or so around, which is what tells the edge of town from a farm on a road. */
+  const around = (east: number, north: number) => {
+    let sum = 0;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) sum += settled(east + i * 0.25, north + j * 0.25);
+    return sum / 25;
+  };
+  const country = (east: number, north: number) => (town ? around(east, north) < 0.13 && Math.hypot(east, north) > 1.8 : Math.hypot(east, north) > shape.urbanRadius + 0.4);
 
   // Sky dome: a gradient we repaint every frame, with a glow around the sun or moon.
   const skyUniforms = {
@@ -564,7 +581,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     for (let f = 0; f < p.count; f += 3) {
       const cx = (p.getX(f) + p.getX(f + 1) + p.getX(f + 2)) / 3;
       const cz = (p.getZ(f) + p.getZ(f + 1) + p.getZ(f + 2)) / 3;
-      const far = Math.hypot(cx, cz) > shape.urbanRadius + 0.4;
+      const far = country(cx, -cz);
       // Fields come in long lots; hash the lot, not the triangle.
       const lot = Math.sin(Math.floor(cx / 1.6) * 127.1 + Math.floor(cz / 0.8) * 311.7) * 43758.5453;
       const tone = far ? FIELDS[Math.floor((lot - Math.floor(lot)) * FIELDS.length)]! : [1, 1, 1];
@@ -782,16 +799,59 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const bankMat = flat('#cbbf9f', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const onLand: { points: number[]; width: number }[] = [];
   const onWater: { points: number[]; width: number }[] = [];
-  // The road with the longest run over open water: the freight line follows it.
+  // The road with the longest run over open water crosses it on one long bridge (scene-bridge.ts), and the freight line follows it.
   let rail: number[] | null = null;
-  let railWater = 0;
+  let bridge: Bridge | null = null;
+  const stoneMat = flat('#e2dccd', { side: THREE.DoubleSide });
+  const trackMat = flat('#6b625a');
+  const pathMat = new THREE.MeshBasicMaterial({ color: '#b98f6a' });
+  {
+    let longest = 0.3;
+    const found: { line: number[]; from: number; to: number }[] = [];
+    for (const r of roads) {
+      const line = r.slice(1);
+      let at = 0;
+      let from = -1;
+      let to = -1;
+      for (let i = 0; i + 3 < line.length; i += 2) {
+        const len = Math.hypot(line[i + 2]! - line[i]!, line[i + 3]! - line[i + 1]!);
+        const steps = Math.max(1, Math.ceil(len / 0.02));
+        for (let k = 0; k < steps; k++) {
+          const f = (k + 0.5) / steps;
+          const d = at + len * f;
+          if (!wet(line[i]! + (line[i + 2]! - line[i]!) * f, line[i + 1]! + (line[i + 3]! - line[i + 1]!) * f, -0.012)) continue;
+          // A few yards of shore between two stretches of water don't end a bridge.
+          if (from < 0 || d - to > 0.12) from = d;
+          to = d;
+          if (to - from > longest) {
+            longest = to - from;
+            found[0] = { line, from, to };
+          }
+        }
+        at += len;
+      }
+      if (found[0]?.line !== line) continue;
+      // It starts and lands on dry ground, a little way back from the water.
+      found[0].from = Math.max(0, found[0].from - 0.11);
+      found[0].to = Math.min(at, found[0].to + 0.11);
+    }
+    if (found[0]) {
+      const { line, from, to } = found[0];
+      bridge = createBridge(line, from, to, { road: roadMat, stone: stoneMat, path: pathMat, track: trackMat });
+      scene.add(bridge.group);
+      // The crossing and a mile and a bit of the approach on each side: the train comes from somewhere, but not from the next county.
+      const keep: number[] = [];
+      let at = 0;
+      for (let i = 0; i + 1 < line.length; i += 2) {
+        if (i > 0) at += Math.hypot(line[i]! - line[i - 2]!, line[i + 1]! - line[i - 1]!);
+        // …and not through the middle of downtown either.
+        if (at > from - 1.3 && at < to + 1.3 && Math.hypot(line[i]!, line[i + 1]!) > 0.42) keep.push(line[i]!, line[i + 1]!);
+      }
+      rail = keep;
+    }
+  }
   for (const r of roads) {
     const width = r[0] === 2 ? 0.05 : 0.032;
-    let overWater = 0;
-    // How far along the road its water crossing starts and ends.
-    let travelled = 0;
-    let waterFrom = Infinity;
-    let waterTo = 0;
     // One strip for each unbroken stretch over land or over water, not one for each short step.
     let run: number[] = [];
     let afloat = false;
@@ -806,14 +866,14 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.06));
       for (let k = 0; k < steps; k++) {
         const p = [ax + ((bx - ax) * k) / steps, ay + ((by - ay) * k) / steps, ax + ((bx - ax) * (k + 1)) / steps, ay + ((by - ay) * (k + 1)) / steps];
-        const over = wet((p[0]! + p[2]!) / 2, (p[1]! + p[3]!) / 2, -0.012);
-        const step = Math.hypot(p[2]! - p[0]!, p[3]! - p[1]!);
-        if (over) {
-          overWater += step;
-          waterFrom = Math.min(waterFrom, travelled);
-          waterTo = travelled + step;
+        const [me, mn] = [(p[0]! + p[2]!) / 2, (p[1]! + p[3]!) / 2];
+        // The bridge brings its own road.
+        if (bridge && bridge.height(me, mn) > 0.021 && Math.hypot(p[2]! - p[0]!, p[3]! - p[1]!) > 0) {
+          close();
+          run = [];
+          continue;
         }
-        travelled += step;
+        const over = wet(me, mn, -0.012);
         if (run.length && over !== afloat) {
           close();
           run = [];
@@ -824,19 +884,6 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       }
     }
     close();
-    if (overWater > railWater) {
-      railWater = overWater;
-      // Keep the crossing and a mile and a bit of the approach on each side: the train comes from somewhere, but not from the next county.
-      const pts = r.slice(1);
-      const keep: number[] = [];
-      let at = 0;
-      for (let i = 0; i + 1 < pts.length; i += 2) {
-        if (i > 0) at += Math.hypot(pts[i]! - pts[i - 2]!, pts[i + 1]! - pts[i - 1]!);
-        // …and not through the middle of downtown either.
-        if (at > waterFrom - 1.3 && at < waterTo + 1.3 && Math.hypot(pts[i]!, pts[i + 1]!) > 0.42) keep.push(pts[i]!, pts[i + 1]!);
-      }
-      rail = keep;
-    }
   }
   scene.add(new THREE.Mesh(ribbons(onLand, 0.02), roadMat));
   // What the ploughs leave: a grey-white bank down each side of every road, once there is enough snow to push.
@@ -846,6 +893,30 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   scene.add(ploughed);
   scene.add(new THREE.Mesh(ribbons(onWater.map((w) => ({ points: w.points, width: w.width + 0.035 })), 0.026), bankMat));
   scene.add(new THREE.Mesh(ribbons(onWater, 0.034), roadMat));
+
+  // Where the roads are, for keeping buildings and trees off them: points along each, by the tenth of a mile.
+  const roadside = new Map<string, number[]>();
+  for (const r of roads) {
+    for (let i = 1; i + 3 < r.length; i += 2) {
+      const len = Math.hypot(r[i + 2]! - r[i]!, r[i + 3]! - r[i + 1]!);
+      for (let d = 0; d < len; d += 0.02) {
+        const [e, n] = [r[i]! + ((r[i + 2]! - r[i]!) * d) / len, r[i + 1]! + ((r[i + 3]! - r[i + 1]!) * d) / len];
+        const key = `${Math.floor(e * 10)},${Math.floor(n * 10)}`;
+        const list = roadside.get(key);
+        if (list) list.push(e, n);
+        else roadside.set(key, [e, n]);
+      }
+    }
+  }
+  const onRoad = (east: number, north: number, pad: number) => {
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const list = roadside.get(`${Math.floor(east * 10) + i},${Math.floor(north * 10) + j}`);
+        if (list) for (let k = 0; k < list.length; k += 2) if ((list[k]! - east) ** 2 + (list[k + 1]! - north) ** 2 < pad * pad) return true;
+      }
+    }
+    return false;
+  };
 
   // The building at the center: for Madison, the Capitol. Four wings to the
   // compass points, a drum, a ribbed dome, a lantern, and the gilt lady on top.
@@ -1039,7 +1110,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // The stadium and the arenas are drawn larger than life too, so a real
     // neighbour can land inside one. Step it straight away until it stands clear.
     for (const m of shape.landmarks) {
-      const foot = FOOT[m.kind];
+      const reach = SITES[m.kind]?.reach;
+      const foot = FOOT[m.kind] ?? (reach ? ([reach, reach] as const) : undefined);
       if (!foot) continue;
       const far = Math.hypot(east - m.east, north - m.north) || 1;
       const de = (east - m.east) / far;
@@ -1053,7 +1125,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     named.push({ name: b.name, east, north, h: b.h * 0.95 });
   }
   const taken = (east: number, north: number, pad: number) =>
-    named.some((b) => Math.hypot(b.east - east, b.north - north) < pad) || shape.landmarks.some((m) => m.kind !== 'woods' && Math.hypot(m.east - east, m.north - north) < pad + 0.06);
+    named.some((b) => Math.hypot(b.east - east, b.north - north) < pad) || shape.landmarks.some((m) => m.kind !== 'woods' && Math.hypot(m.east - east, m.north - north) < Math.max(SITES[m.kind]?.reach ?? pad + 0.06, pad));
 
   // Then everything else, on the street grid, block after block from shore to
   // shore: mid-rises packed around the square, three and four stories beyond
@@ -1071,7 +1143,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const north = u * gs + v * gc + (rand() - 0.5) * 0.012;
       const d = Math.hypot(east, north);
       const ring = Math.max(Math.abs(u), Math.abs(v));
-      if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085)) continue;
+      if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045)) continue;
       // Thin out only toward the edge, where yards and trees start to show between the roofs.
       if (rand() < 0.04 + Math.max(0, d - 0.9) * 0.45) continue;
       const campus = east < -0.62;
@@ -1083,6 +1155,40 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       raise(east, north, along ? long : short, along ? short : long, h, shape.gridTurn, pick(campus ? BRICK : TONES), core && h > 0.1 && rand() < 0.2 ? 'stepped' : 'slab');
     }
   }
+  // The middles of the towns around, the same way: a few blocks of low storefronts.
+  const districts = shape.districts ?? [];
+  for (const t of districts) {
+    const turn = t.turn ?? 0;
+    const lot = t.lot ?? 0.074;
+    const n = Math.floor(t.radius / lot);
+    for (let i = -n; i <= n; i++) {
+      for (let j = -n; j <= n; j++) {
+        const [u, v] = [i * lot, j * lot];
+        const east = t.east + u * Math.cos(turn) - v * Math.sin(turn);
+        const north = t.north + u * Math.sin(turn) + v * Math.cos(turn);
+        const d = Math.hypot(u, v) / t.radius;
+        if (d > 1 || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.07) || onRoad(east, north, 0.012 + lot * 0.45) || rand() < d * 0.3) continue;
+        const h = t.h[0] + (t.h[1] - t.h[0]) * (1 - d * 0.6) * (0.35 + rand() * 0.65);
+        raise(east, north, lot * (0.6 + rand() * 0.24), lot * (0.54 + rand() * 0.24), h, turn, pick(t.colors ?? TONES));
+      }
+    }
+  }
+  const inDistrict = (east: number, north: number) => districts.some((t) => Math.hypot(east - t.east, north - t.north) < t.radius + 0.03);
+
+  // The smaller landmarks (scene-landmarks.ts). Whatever of them faces the sky takes the snow.
+  const siteMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  siteMat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, snowUniforms);
+    shader.vertexShader = 'varying float vSky;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSky = abs(normal.y);');
+    shader.fragmentShader = 'uniform float snowCover; uniform vec3 snowTint; varying float vSky;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = mix(diffuseColor.rgb, snowTint, snowCover * 0.88 * smoothstep(0.35, 0.75, vSky));`);
+  };
+  const sites = addSites(shape.landmarks, siteMat, {
+    block: (east, north, w, d, h, turn, color, y0, plain) => box(east, north, w, d, h, turn, color, y0, plain),
+    lamp: (east, y, north, color, size) => lamps.push({ x: east, y, z: -north, color, size }),
+  });
+  if (sites) scene.add(sites);
+
   const wallGeo = new THREE.BufferGeometry();
   wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wall.pos, 3));
   wallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wall.uv, 2));
@@ -1113,7 +1219,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const houseMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#ffc874', emissiveIntensity: 0 });
   lit.push({ m: houseMat, k: 0.18 });
   const roofMat = flat('#ffffff');
-  const HOUSES = 1300;
+  const HOUSES = lowMemory ? 2000 : 3400;
   const houses = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.03, 0.038), houseMat, HOUSES);
   const roofGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.052, 3, 1);
   roofGeo.rotateZ(Math.PI / 2);
@@ -1122,12 +1228,50 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const roofTints: string[] = [];
   const chimneys: { x: number; z: number }[] = [];
   placed = 0;
-  for (let tries = 0; placed < HOUSES && tries < 12000; tries++) {
-    const r = Math.sqrt(rand()) * shape.urbanRadius;
-    const a = rand() * Math.PI * 2;
-    const east = Math.cos(a) * r;
-    const north = Math.sin(a) * r;
-    if (r < 1.25 || rand() < (r / shape.urbanRadius) ** 2 * 0.7 || wet(east, north, 0.07) || quiet(east, north)) continue;
+  // With the map's count of streets, each square gets its share: a neighborhood fills up, a farm road gets a house or two.
+  const squares: { east: number; north: number; upTo: number }[] = [];
+  let shares = 0;
+  town?.rows.forEach((row, r) => [...row].forEach((digit, c) => {
+    const [east, north] = [town.east + c * town.cell, town.north + r * town.cell];
+    // Beyond ten miles or so nobody sees them, and a road with three houses on it isn't a neighborhood.
+    if (Number(digit) < 1 || Math.hypot(east, north) > 11.6) return;
+    squares.push({ east, north, upTo: (shares += Number(digit) < 3 ? 0.35 : Number(digit)) });
+  }));
+  const lots = new Map<string, [number, number]>();
+  const LOT = 0.075;
+  /** Whether a house already stands within a lot's width. */
+  const crowded = (east: number, north: number) => {
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const o = lots.get(`${Math.floor(east / LOT) + i},${Math.floor(north / LOT) + j}`);
+        if (o && Math.hypot(o[0] - east, o[1] - north) < LOT) return true;
+      }
+    }
+    return false;
+  };
+  for (let tries = 0; placed < HOUSES && tries < HOUSES * 10; tries++) {
+    let east: number;
+    let north: number;
+    if (squares.length) {
+      const at = rand() * shares;
+      let [lo, hi] = [0, squares.length - 1];
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (squares[mid]!.upTo < at) lo = mid + 1;
+        else hi = mid;
+      }
+      east = squares[lo]!.east + rand() * town!.cell;
+      north = squares[lo]!.north + rand() * town!.cell;
+    } else {
+      const far = Math.sqrt(rand()) * shape.urbanRadius;
+      const a = rand() * Math.PI * 2;
+      if (rand() < (far / shape.urbanRadius) ** 2 * 0.7) continue;
+      east = Math.cos(a) * far;
+      north = Math.sin(a) * far;
+    }
+    const r = Math.hypot(east, north);
+    if (r < 1.25 || crowded(east, north) || wet(east, north, 0.07) || quiet(east, north) || onRoad(east, north, 0.045) || inDistrict(east, north) || named.some((b) => Math.hypot(b.east - east, b.north - north) < 0.12)) continue;
+    lots.set(`${Math.floor(east / LOT)},${Math.floor(north / LOT)}`, [east, north]);
     const turn = (r < 2.6 ? shape.gridTurn : 0) + (rand() < 0.5 ? 0 : Math.PI / 2);
     const s = 0.9 + rand() * 0.5;
     dummy.position.set(east, 0.015 * s, -north);
@@ -1171,12 +1315,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const barnRoofs = new THREE.InstancedMesh(barnRoofGeo, barnRoofMat, 26);
   const silos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.13, 8), flat('#d9dcd6'), 26);
   placed = 0;
-  for (let tries = 0; placed < 26 && tries < 400; tries++) {
-    const r = shape.urbanRadius + 0.8 + rand() * 7;
+  for (let tries = 0; placed < 26 && tries < 900; tries++) {
+    const r = (town ? 3.5 : shape.urbanRadius + 0.8) + rand() * (town ? 9 : 7);
     const a = rand() * Math.PI * 2;
     const east = Math.cos(a) * r;
     const north = Math.sin(a) * r;
-    if (wet(east, north, 0.2) || quiet(east, north)) continue;
+    if (wet(east, north, 0.2) || quiet(east, north) || !country(east, north) || onRoad(east, north, 0.12) || inDistrict(east, north)) continue;
     dummy.position.set(east, 0.035, -north);
     dummy.scale.set(1, 1, 1);
     dummy.rotation.set(0, rand() * 3, 0);
@@ -1198,13 +1342,16 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const forest: Tree[] = [];
   const plant = (east: number, north: number, conifers = 0.16) => {
     // Not in the water, not on the airfield, and not inside a stadium or on top of a named building.
-    if (wet(east, north, 0.03) || inField(east, north) || taken(east, north, 0.14)) return;
-    forest.push({ east, north, s: 0.7 + rand() * 0.8, conifer: rand() < conifers, roll: rand() });
+    if (wet(east, north, 0.03) || inField(east, north) || taken(east, north, 0.14) || onRoad(east, north, 0.05) || inDistrict(east, north)) return;
+    // Beside a small landmark the trees are small too, and stand back from it, or nobody would find it.
+    const beside = shape.landmarks.reduce((near, m) => (SITES[m.kind] ? Math.min(near, Math.hypot(m.east - east, m.north - north) - SITES[m.kind]!.reach) : near), Infinity);
+    if (beside < 0.035) return;
+    forest.push({ east, north, s: (0.7 + rand() * 0.8) * (beside < 0.3 ? 0.42 : 1), conifer: rand() < conifers, roll: rand() });
   };
   for (const m of shape.landmarks) {
     if (m.kind !== 'woods') continue;
     const r = m.radius ?? 0.3;
-    for (let i = 0; i < Math.round(r * r * 300) + 8; i++) {
+    for (let i = 0; i < Math.round((r * r * 300 + 8) * (m.trees ?? 1)); i++) {
       const d = Math.sqrt(rand()) * r;
       const a = rand() * Math.PI * 2;
       plant(m.east + Math.cos(a) * d, m.north + Math.sin(a) * d, 0.22);
@@ -1216,15 +1363,17 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const r = (0.26 + (i % 2) * 0.035) * CAP;
     forest.push({ east: Math.cos(a) * r * 1.02, north: Math.sin(a) * r * 1.02, s: 0.4, conifer: false, roll: rand() });
   }
-  for (let i = 0; i < 700; i++) {
-    const r = 0.45 + Math.sqrt(rand()) * (shape.urbanRadius + 0.6);
+  for (let i = 0; i < (town ? 1500 : 700); i++) {
+    const r = 0.45 + Math.sqrt(rand()) * (town ? 9.5 : shape.urbanRadius + 0.6);
     const a = rand() * Math.PI * 2;
     if (r < 1.3 && rand() < 0.6) continue;
+    if (town && country(Math.cos(a) * r, Math.sin(a) * r)) continue;
     plant(Math.cos(a) * r, Math.sin(a) * r);
   }
-  for (let lot = 0; lot < 60; lot++) {
-    const r = shape.urbanRadius + 0.5 + rand() * 12;
+  for (let lot = 0; lot < (town ? 90 : 60); lot++) {
+    const r = (town ? 3.5 : shape.urbanRadius + 0.5) + rand() * (town ? 14 : 12);
     const a = rand() * Math.PI * 2;
+    if (!country(Math.cos(a) * r, Math.sin(a) * r)) continue;
     for (let i = 0; i < 8 + rand() * 14; i++) plant(Math.cos(a) * r + (rand() - 0.5) * 1.1, Math.sin(a) * r + (rand() - 0.5) * 0.7, 0.3);
   }
   const leafMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#1f3a24', emissiveIntensity: 0.25 });
@@ -1357,7 +1506,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   let airport: Landmark | undefined;
   const terraceChairs = new THREE.Group();
-  const build: Record<Landmark['kind'], (g: THREE.Group, m: Landmark) => number> = {
+  const build: Partial<Record<Landmark['kind'], (g: THREE.Group, m: Landmark) => number>> = {
     stadium(g) {
       const bowl = new THREE.CylinderGeometry(0.17, 0.12, 0.075, 22, 1, true);
       const out = new THREE.Mesh(bowl, concrete);
@@ -1575,12 +1724,17 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     woods: (_g, m) => (m.radius ?? 0.3) * 0.8,
   };
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
+  for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);
   const seenNames = new Set<string>();
   for (const m of shape.landmarks) {
+    const site = SITES[m.kind];
+    if (site) touchable(m.name, m.east, m.north, site.reach, site.tall);
+    const builder = build[m.kind];
+    if (!builder) continue;
     const g = new THREE.Group();
     g.position.set(m.east, 0, -m.north);
     g.rotation.y = m.turn ?? 0;
-    const reach = build[m.kind](g, m);
+    const reach = builder(g, m);
     // A builder may move itself (the terrace finds the shore); name it where it ended up.
     const spot = { east: g.position.x, north: -g.position.z };
     scene.add(g);
@@ -1596,12 +1750,14 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const len = Math.hypot(r[i + 2]! - r[i]!, r[i + 3]! - r[i + 1]!);
       for (let d = carry; d < len; d += 0.2) {
         const k = d / len;
+        if (bridge?.height(r[i]! + (r[i + 2]! - r[i]!) * k, r[i + 1]! + (r[i + 3]! - r[i + 1]!) * k)) continue; // it has its own
         lamps.push({ x: r[i]! + (r[i + 2]! - r[i]!) * k, y: 0.04, z: -(r[i + 1]! + (r[i + 3]! - r[i + 1]!) * k), color: '#ffb866', size: r[0] === 2 ? 0.045 : 0.036 });
       }
       carry = (carry - len) % 0.2;
       if (carry < 0) carry += 0.2;
     }
   }
+  for (const l of bridge?.lamps ?? []) lamps.push({ ...l, color: '#ffc98a', size: 0.036 });
   const cityLights = glowPoints(lamps, { attenuate: true, twinkle: 0.25, speed: 1.1, sharp: 1 });
   scene.add(cityLights.points);
 
@@ -1658,7 +1814,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const pts = r.slice(1);
     const cum = [0];
     for (let i = 0; i + 3 < pts.length; i += 2) cum.push(cum[cum.length - 1]! + Math.hypot(pts[i + 2]! - pts[i]!, pts[i + 3]! - pts[i + 1]!));
-    return { pts, cum, len: cum[cum.length - 1]!, highway: r[0] === 2 };
+    return { pts, cum, len: cum[cum.length - 1]!, highway: r[0] === 2, bridged: Boolean(bridge && pts.some((_, i) => i % 2 === 0 && bridge.height(pts[i]!, pts[i + 1]!) > 0)) };
   }).filter((r) => r.len > 0.5);
   // Highways move fast; city streets about a third as quick, and slower again in the middle of town.
   const cars = Array.from({ length: routes.length ? 70 : 0 }, () => {
@@ -1963,7 +2119,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // The small things: wind, smoke, wakes, a train, market tents, a full stadium, the northern lights.
   const life = addLife({
-    scene, shape, rand: seeded(1848), calm, glowPoints, wet, chimneys, rail,
+    scene, shape, rand: seeded(1848), calm, glowPoints, wet, chimneys, rail, deck: (east, north) => bridge?.height(east, north) ?? 0,
     lawn: 0.25 * CAP, centerHeight: 0.5 * CAP, fliers: shadowed ? [] : [plane, balloon], stadiumFoot: FOOT.stadium!, sharpLayer: LABELS,
   });
   for (const holiday of shape.holidayLights ?? []) touchable(holiday.name, holiday.east, holiday.north, holiday.radius, 0.1);
@@ -2353,6 +2509,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     barnRoofMat.color.set('#5b5f66').lerp(tmp.set('#eef1f3'), roof);
     domeMat.color.set('#cfcac0').lerp(tmp.set('#f1f4f6'), roof);
     bankMat.color.set('#cbbf9f').lerp(tmp.set('#eef2f4'), ground);
+    stoneMat.color.set('#e2dccd').lerp(tmp.set('#eef2f4'), ground * 0.6);
     landMat.color.set(GROUND[month] ?? '#6f9a5b');
     rimMat.color.copy(landMat.color);
     lawnMat.color.set(green ? '#5c9153' : '#8a8f62').lerp(tmp.set('#eef2f4'), ground);
@@ -2678,6 +2835,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       c.d = (((c.d + (c.speed * crawl * dt * (calm ? 0 : 1)) / r.len) % 1) + 1) % 1;
       traffic.pos[i * 3] = r.pts[j]! + (r.pts[j + 2]! - r.pts[j]!) * f;
       traffic.pos[i * 3 + 2] = -(r.pts[j + 1]! + (r.pts[j + 3]! - r.pts[j + 1]!) * f);
+      traffic.pos[i * 3 + 1] = r.bridged ? Math.max(0.05, bridge!.height(traffic.pos[i * 3]!, -traffic.pos[i * 3 + 2]!) + 0.014) : 0.05;
     });
     traffic.geo.attributes.position!.needsUpdate = true;
 

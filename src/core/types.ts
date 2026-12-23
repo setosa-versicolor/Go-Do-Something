@@ -144,13 +144,18 @@ export interface City {
 /** A landmark the model knows how to build. Positions are miles east and north of the center. */
 export interface Landmark {
   name: string;
-  kind: 'stadium' | 'arena' | 'terrace' | 'union' | 'tower' | 'hall' | 'glasshouse' | 'airport' | 'woods';
+  kind:
+    | 'stadium' | 'arena' | 'terrace' | 'union' | 'tower' | 'hall' | 'glasshouse' | 'airport' | 'woods'
+    // The smaller ones (src/ui/scene-landmarks.ts).
+    | 'zoo' | 'shops' | 'mall' | 'mustard' | 'brewery' | 'hatchery' | 'lab' | 'playground' | 'lodge' | 'prow' | 'ballpark' | 'ground' | 'airstrip';
   east: number;
   north: number;
   /** Radians, counter-clockwise from east, for things with a front. */
   turn?: number;
   /** Miles, for woods and anything else with an extent. */
   radius?: number;
+  /** For woods that are mostly marsh or prairie: how much of a full stand of trees there is, 0 to 1. */
+  trees?: number;
 }
 
 /**
@@ -170,6 +175,13 @@ export interface CityShape {
    * (miles across, and a stylised height), not surveyed.
    */
   buildings?: { name: string; east: number; north: number; turn?: number; w: number; d: number; h: number; color: string; style?: 'slab' | 'stepped' | 'glass' | 'stacks' | 'dome' }[];
+  /** The middles of the towns and villages around the city: a few blocks of low buildings each. `h` is how low and how high; `lot` how far apart they stand (0.074). */
+  districts?: { name: string; east: number; north: number; radius: number; turn?: number; h: [number, number]; lot?: number; colors?: string[] }[];
+  /**
+   * Where people live: a grid of squares `cell` miles across, rows from the south, columns from the west, starting at
+   * `east`, `north`. Each digit is how thick the houses stand, 0 to 9. Without it they fill a circle (`urbanRadius`).
+   */
+  town?: { east: number; north: number; cell: number; rows: string[] };
   /** The airport's real layout, if the city has one worth drawing. Outlines are closed rings. */
   airfield?: { runways: { ref: string; line: number[] }[]; taxiways: number[][]; aprons: number[][]; terminals: number[][] };
   /** Places hung with coloured lights around the holidays, beyond the central square. */

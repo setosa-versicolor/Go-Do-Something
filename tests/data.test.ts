@@ -3,6 +3,7 @@ import { edgeDistance, miles, offsetMiles } from '../src/core/geo';
 import { inSeason, parseHours } from '../src/core/hours';
 import { CATEGORIES, MOODS } from '../src/core/types';
 import { city, places, shape, venues } from '../src/cities/madison';
+import { SITES } from '../src/ui/scene-landmarks';
 
 describe('the Madison list', () => {
   it('never gives two places the same reason', () => {
@@ -80,6 +81,49 @@ describe('the shape of the city', () => {
       shape.roads.some((r, i) => i !== e[2] && r.some((_, k) => k % 2 === 1 && Math.hypot(r[k]! - e[0], r[k + 1]! - e[1]) < 0.011));
     const adrift = ends.filter((e) => water(e[0], e[1]) < -0.02 && !meets(e)).map((e) => [e[0], e[1]]);
     expect(adrift).toEqual([]);
+  });
+
+  it('carries John Nolen Drive over Monona Bay in one piece', () => {
+    // One road makes the crossing, from dry land to dry land: the scene builds its long bridge on it.
+    const crossing = shape.roads.filter((r) => {
+      let wet = 0;
+      for (let i = 1; i + 3 < r.length; i += 2) {
+        for (let k = 0; k < 10; k++) {
+          const at = [r[i]! + ((r[i + 2]! - r[i]!) * k) / 10, r[i + 1]! + ((r[i + 3]! - r[i + 1]!) * k) / 10] as const;
+          if (water(...at) < -0.012) wet += Math.hypot(r[i + 2]! - r[i]!, r[i + 3]! - r[i + 1]!) / 10;
+        }
+      }
+      return wet > 0.35;
+    });
+    expect(crossing).toHaveLength(1);
+    const [r] = crossing;
+    expect(water(r![1]!, r![2]!)).toBeGreaterThan(0.03);
+    expect(water(r![r!.length - 2]!, r![r!.length - 1]!)).toBeGreaterThan(0.03);
+  });
+
+  it('has houses in every town the app sends people to', () => {
+    const { east, north, cell, rows } = shape.town!;
+    const digit = (e: number, n: number) => Number(rows[Math.floor((n - north) / cell)]?.[Math.floor((e - east) / cell)] ?? 0);
+    const empty = city.starts.filter((s) => {
+      const p = offsetMiles(city.center, s);
+      let sum = 0;
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) sum += digit(p.east + i * cell, p.north + j * cell);
+      return sum < 25;
+    });
+    expect(empty.map((s) => s.name)).toEqual([]);
+  });
+
+  it('keeps the small landmarks off the roads and out of the lakes', () => {
+    const toRoad = (e: number, n: number) => Math.min(...shape.roads.flatMap((r) => Array.from({ length: (r.length - 3) / 2 }, (_, k) => {
+      const [ax, ay, bx, by] = r.slice(1 + k * 2, 5 + k * 2) as [number, number, number, number];
+      const t = Math.max(0, Math.min(1, ((e - ax) * (bx - ax) + (n - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+      return Math.hypot(ax + (bx - ax) * t - e, ay + (by - ay) * t - n);
+    })));
+    const crowded = shape.landmarks.filter((m) => {
+      const reach = SITES[m.kind]?.reach;
+      return reach && (toRoad(m.east, m.north) < reach * 0.7 || water(m.east, m.north) < reach * 0.7);
+    });
+    expect(crowded.map((m) => m.name)).toEqual([]);
   });
 
   it('puts landmarks on land', () => {

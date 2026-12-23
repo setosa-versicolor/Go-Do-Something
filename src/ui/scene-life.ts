@@ -27,6 +27,8 @@ export interface LifeContext {
   chimneys: { x: number; z: number }[];
   /** The road that crosses open water, as [east, north, …]: the train runs beside it. */
   rail: number[] | null;
+  /** How high the bridge's deck stands here, 0 off the bridge. */
+  deck(east: number, north: number): number;
   wet: (east: number, north: number, pad?: number) => boolean;
   /** Things in the air that should throw a shadow. */
   fliers: THREE.Object3D[];
@@ -163,7 +165,7 @@ export function addLife(ctx: LifeContext): Life {
     const f = (d - track.cum[k - 1]!) / Math.max(1e-6, track.cum[k]! - track.cum[k - 1]!);
     const x = track.xs[k - 1]! + (track.xs[k]! - track.xs[k - 1]!) * f;
     const z = track.zs[k - 1]! + (track.zs[k]! - track.zs[k - 1]!) * f;
-    out.position.set(x, ctx.wet(x, -z, 0.02) ? 0.036 : 0.03, z);
+    out.position.set(x, Math.max(ctx.wet(x, -z, 0.02) ? 0.036 : 0.03, ctx.deck(x, -z) + 0.011), z);
     // It comes into view and leaves it by growing from nothing, not by popping.
     out.scale.setScalar(Math.min(1, d / 0.1, (track.len - d) / 0.1));
     out.rotation.y = Math.atan2(track.xs[k]! - track.xs[k - 1]!, track.zs[k]! - track.zs[k - 1]!);

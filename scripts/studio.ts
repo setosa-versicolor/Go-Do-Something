@@ -29,6 +29,12 @@ const VIEWS: Record<string, number[]> = {
   nolen: [0, -0.8, 320, 28, 1.6],
   'nolen-top': [0, -0.8, 0, 90, 1.8],
   'nolen-low': [-0.05, -0.8, 285, 7, 0.6],
+  middleton: [-6.6, 1.4, 340, 35, 2.4],
+  'downtown-middleton': [-6.45, 1.44, 330, 28, 0.9],
+  greenway: [-7.23, 1.25, 300, 30, 0.8],
+  zoo: [-1.33, -1.03, 330, 32, 0.6],
+  fitchburg: [-2.1, -4.6, 330, 35, 2.2],
+  monona: [2.6, -0.8, 320, 35, 2.4],
 };
 
 const args = process.argv.slice(2);

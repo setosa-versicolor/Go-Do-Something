@@ -16,7 +16,8 @@
     "tagging": "tsx scripts/tagging-report.ts",
     "says": "tsx scripts/says-report.ts",
     "review-guard": "tsx scripts/review-guard.ts",
-    "studio": "tsx scripts/studio.ts"
+    "studio": "tsx scripts/studio.ts",
+    "shape": "tsx scripts/fetch-shape.ts"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
