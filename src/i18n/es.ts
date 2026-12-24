@@ -57,7 +57,7 @@ export const es: Record<string, string> = {
   'DJ night': 'Noche de DJ',
   'Live music': 'Música en vivo',
   Outing: 'Salida',
-  'Art opening': 'Inauguración de arte',
+  'Art opening': 'Inauguración de arte', 'Garden show': 'Exposición de jardín',
   'Outdoor event': 'Evento al aire libre',
   'Kids’ program': 'Programa para niños',
   '{kind} at {venue}': '{kind} en {venue}',

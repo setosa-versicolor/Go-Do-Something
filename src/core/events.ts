@@ -155,9 +155,11 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   { category: 'music', label: 'DJ night', re: /\bdjs?\b/i, moods: { lively: 1 }, dropIn: true },
   { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|ensemble|songwriter|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
-  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walks?|outings?|adventures?)|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
+  { category: 'trail', label: 'Outing', re: /\b(hike|nature (walks?|outings?|adventures?)|scenic strolls?|guided (walk|hike|stroll)s?|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
   // An art opening: the evening a gallery show opens, wine and the artists in the room. Last but one, so that a concert with a "reception after" is still a concert.
   { category: 'museum', label: 'Art opening', re: /\b(opening reception|artists?'? reception|reception|exhibition opening|gallery opening|art opening)\b/i, moods: { think: 0.6, date: 0.6 }, dropIn: true },
+  // A conservatory's seasonal show (Olbrich's Holiday Express): flowers and model trains, open all day, walk through when you like.
+  { category: 'museum', label: 'Garden show', re: /\b(flower (&|and) model train show|model train show|flower show|orchid show)\b/i, moods: { showoff: 0.6, kids: 0.6, cozy: 0.6, date: 0.6 }, dropIn: true },
   { category: 'view', label: 'Outdoor event', re: /\b(fireworks|parade|bonfire|tree lighting|lantern)\b/i, moods: { showoff: 1, lively: 0.6, nature: 0.6, kids: 0.6 }, dropIn: true, outdoor: true },
 ];
 

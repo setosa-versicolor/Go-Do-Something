@@ -383,6 +383,13 @@ describe('the buildings in the model', () => {
     }
   });
 
+  it("keeps Olbrich's train show, which runs all day, and a guided walk at the Arboretum", () => {
+    const train = toOption(raw({ title: 'Holiday Express', description: 'Annual flower & model train show, 10 am-4 pm, through 1/3, Olbrich Gardens. $10 ($6 ages 6-12).', venue: 'Olbrich Gardens', start: at(2026, 12, 28, 10), end: at(2026, 12, 28, 16) }), venues, city.center)!;
+    expect(train).toMatchObject({ category: 'museum', setting: 'in', dropIn: true, placeId: 'olbrich-gardens' });
+    const walk = toOption(raw({ title: 'Scenic Stroll', description: 'All-ages walk. Free.', venue: 'UW Arboretum Visitor Center', start: at(2026, 12, 27, 13) }), venues, city.center)!;
+    expect(walk).toMatchObject({ category: 'trail', setting: 'out', placeId: 'arboretum' });
+  });
+
   it("doesn't take one town's children's museum for another's", () => {
     expect(findVenue("Black Earth Children's Museum, Black Earth", venues)).toBeUndefined();
     expect(findVenue("Madison Children's Museum", venues)?.placeId).toBe('childrens-museum');
