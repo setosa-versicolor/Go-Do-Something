@@ -368,4 +368,40 @@ export const WEST: Record<string, PlaceWords> = {
     story: 'Un salón grande y familiar junto al Beltline en el extremo oeste que sirve comida italiana y turca lado a lado desde finales de 2008. Mezes como hummus, kısır y baba ganoush, kebabs a la parrilla, pizzas hechas a mano, pastas al horno y una carta de vinos turcos. El menú es tan largo que un cliente fiel podría venir cada semana durante un año.',
     nudge: 'Compartan algunas entradas turcas, el kısır y el baba ganoush, y luego escojan un plato italiano y un kebab e intercambien mitades. Pregunta por los vinos turcos. Los precios son amables y hay espacio para una familia o una mesa de amigos.',
   },
+  'colectivo-monroe': {
+    what: "Una tienda de los años veinte hecha café, con chimenea",
+    why: { cozy: "Chimenea en invierno, puertas de garaje abiertas en verano y tragaluces siempre." },
+    story: "Un almacén de los años veinte convertido en café, con grandes tragaluces, una chimenea y puertas de garaje que abren todo el frente cuando hace bueno. El mejor asiento de enero no es el mismo que el de julio.",
+    nudge: "En invierno llega temprano y aparta un lugar junto al fuego. En verano siéntate junto a las puertas abiertas y luego baja al lago Wingra con lo que te quede de café.",
+  },
+  'barriques-monroe': {
+    what: "Tostadora de café y tienda de vinos en un solo lugar",
+    why: { cozy: "Abierto hasta las siete todas las noches, así que el café de la tarde puede acabar en una botella para llevar." },
+    story: "Una tostadora local que vende dos cosas buenas lado a lado: café, y vino por botella. La tienda de Monroe Street abre hasta las siete todos los días, una hora más que Colectivo, en la misma calle.",
+    nudge: "Ven a las cinco, cuando ya se fue la gente que trabaja de día. Tómate un café, pregunta cuál de los vinos recomendados abrirían esta noche y llévate uno.",
+  },
+  'evp-sequoya': {
+    what: "Un café de barrio que tuesta sus granos con aire caliente",
+    why: { cozy: "Una parada tranquila de barrio con WiFi gratis, asientos afuera y una biblioteca a la vuelta." },
+    story: "Una tostadora de Madison que usa aire caliente en vez de tambor, en una máquina de lecho fluido, y dice que así el café no sale amargo. El café de Midvale Boulevard abre de siete a cinco todos los días.",
+    nudge: "Pide el que hayan tostado más recientemente, solo, para notar la diferencia. Luego llévate a las mesas de afuera un libro prestado de la biblioteca Sequoya.",
+  },
+  'sequoya-library': {
+    what: "La biblioteca del lado oeste, abierta hasta las nueve",
+    why: { think: "Hasta las nueve entre semana en el oeste cercano, y no cuesta nada.", learn: "Estantes, periódicos y programas, de intercambios de rompecabezas a ventas de libros, cerca de Monroe Street." },
+    story: "La biblioteca pública de Midvale y Tokay, abierta hasta las nueve todas las noches entre semana. En su calendario hay cosas como intercambios de rompecabezas de todo el día, y los Amigos de la biblioteca venden libros usados en Odana Road.",
+    nudge: "Ve después de cenar, busca una silla junto a las revistas y lee una sobre algo que no conozcas. Mira el calendario al entrar; puede que haya un intercambio o una charla.",
+  },
+  'frugal-muse': {
+    what: "Libros, discos y películas de segunda mano desde 1994",
+    why: { learn: "Libros usados de todo, a precios que te dejan arriesgarte con un tema.", think: "Pasillos largos de libros, discos y películas de segunda mano, y ninguna razón para apurarse." },
+    story: "Una tienda local de segunda mano, abierta desde 1994, que compra y vende libros, LP, CD, películas, novelas gráficas y audiolibros. También pide libros nuevos y vende en el mostrador entradas para algunos conciertos del Barrymore.",
+    nudge: "Date diez dólares y mira con cuántos libros puedes salir. Trae una caja de los tuyos para vender y revisa los discos mientras la miran.",
+  },
+  'dave-and-busters': {
+    what: "Un gran arcade y bar deportivo, abierto hasta medianoche",
+    why: { lively: "Ruidoso, luminoso y abierto hasta tarde, con el partido en todas las pantallas." },
+    story: "El arcade y bar deportivo de cadena en West Towne. No es local ni finge serlo, pero es de los pocos lugares de la ciudad con juegos a las once de la noche un lunes.",
+    nudge: "Ve tarde entre semana, cuando está más tranquilo y la segunda happy hour empieza a las diez. Elige dos juegos que se jueguen uno contra otro y lleva la cuenta.",
+  },
 };

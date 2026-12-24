@@ -189,4 +189,40 @@ export const CENTRAL: Record<string, PlaceWords> = {
     story: 'Un centro comunitario de arte en la planta baja de un estacionamiento, que es menos triste de lo que suena. Exposiciones gratis que cambian seguido, una biblioteca de editoriales pequeñas y un calendario de lecturas y conciertos casi todas las noches.',
     nudge: 'Ve la exposición del momento y luego busca la biblioteca de editoriales pequeñas y saca algo del estante. Revisa su calendario antes de ir; muchas veces hay una lectura o un concierto esa noche.',
   },
+  'colectivo-square': {
+    what: "Un café en la planta baja art déco de Tenney Plaza",
+    why: { cozy: "Un vestíbulo art déco con murales en las paredes, y desayuno a toda hora." },
+    story: "El primer café en Madison de esta tostadora de Milwaukee, en la planta baja de Tenney Plaza, uno de los edificios art déco de la plaza del Capitolio. Los murales son del artista Jeff Darrow, y sirven desayuno todo el día.",
+    nudge: "Mira el edificio antes de pedir: el vestíbulo es la mitad de la razón para elegir este. En temporada de mercado, compra aquí tu café y luego da la vuelta a la plaza.",
+  },
+  'wonderstate': {
+    what: "Café orgánico y cocina de temporada, solo por la mañana",
+    why: { cozy: "Carpintería hecha a medida, café orgánico de Viroqua y un buen desayuno, pero solo hasta la una." },
+    story: "El café en Madison de una tostadora de Viroqua, allá en las colinas del Driftless. El café es orgánico, el menú sigue la temporada con ingredientes locales, y la madera y la cigarra de metal las hicieron artistas de su pueblo.",
+    nudge: "Ven a desayunar, no solo por una taza, y ven temprano: cierra a la una y no abre lunes ni martes. Busca la cigarra mientras esperas tu plato.",
+  },
+  'fair-trade-coffee': {
+    what: "Un café en State Street con arte local en las paredes",
+    why: { cozy: "Muchas mesas, arte local que cambia durante el año y pan de Madison Sourdough." },
+    story: "Un café en plena State Street con muchas mesas, arte local que rota todo el año y sándwiches con pan de Madison Sourdough. Cuando hace calor hay dos espacios para sentarse afuera.",
+    nudge: "Pide una barra de siete capas si queda alguna y siéntate junto al arte que toque este mes. En verano, siéntate afuera y mira pasar State Street.",
+  },
+  'watrous-gallery': {
+    what: "Artistas de Wisconsin, gratis, en el tercer piso del Overture",
+    why: { learn: "Artistas de Wisconsin, muchas veces más de una exposición a la vez, y sin pagar nada.", think: "En el tercer piso del Overture, lejos de la fila de la taquilla." },
+    story: "La galería de la Wisconsin Academy, en el tercer piso del Overture Center. Muestra a artistas de Wisconsin, a menudo con dos exposiciones individuales lado a lado, y es gratis para quien tome el elevador.",
+    nudge: "Entra al Overture Center por State Street y sube al tercer piso. Ve las dos exposiciones si hay dos, y asómate a las otras galerías al bajar.",
+  },
+  'design-galleries': {
+    what: "Dos galerías gratis del campus: telas y diseño",
+    why: { learn: "Exposiciones de la colección textil de la universidad, con una galería de diseño en el mismo edificio." },
+    story: "Dos galerías pequeñas en Nancy Nicholas Hall. La Lynn Mecklenburg muestra piezas de la colección textil Helen Louise Allen de la universidad junto a obras más nuevas; la Ruth Davis se dedica al diseño. Las dos son gratis.",
+    nudge: "Ve un jueves, cuando abren hasta las siete. A veces están entre exposiciones, así que revisa qué hay antes de cruzar el campus.",
+  },
+  'discovery-building': {
+    what: "Un edificio de ciencia con un jardín interior para sentarse",
+    why: { think: "Árboles y plantas bajo techo, WiFi gratis, y nadie te pregunta a qué viniste." },
+    story: "Dos institutos de investigación comparten este edificio, y la planta baja es de todos: un atrio con árboles y plantas, un rincón llamado Mesozoic Garden y un café. En enero es la sala gratis más verde del campus.",
+    nudge: "Busca el Mesozoic Garden, siéntate cerca con algo de Aldo’s Café y quédate lo que quieras. El horario del sábado puede cambiar por el fútbol americano o eventos privados.",
+  },
 };

@@ -179,4 +179,38 @@ export const PLACES_SOUTH: Option[] = [
     story: "A cocktail bar on Cheryl Parkway that works like a beer garden: a modern lounge inside with a pool table, darts and tabletop shuffleboard, and outside a big yard with patio tables, lawn games, a fire pit and a small playground. The bar has no kitchen of its own; local food trucks rotate through, most reliably on weekends.",
     nudge: "Come on a weekend afternoon, when a truck is most likely parked out back, and check their Facebook page for who's coming. Order a cocktail, get food from the truck, and take both to a yard table or the fire pit. Dogs are fine on the patio.",
   }),
+
+  // ------------------------------------------- Coffee, play, art & ideas (December 2026)
+  place({
+    id: 'barriques-fitchburg', name: "Barriques Fitchburg", what: "Coffee by day, wine on the shelves, open until eight",
+    category: 'cafe', hood: 'Fitchburg', lat: 43.0148, lng: -89.4579, price: 1, setting: 'in', minutes: [25, 75], kids: 1,
+    moods: 'cozy! think drink', hours: "mo-fr 06:30-20:00; sa 06:30-19:00; su 07:00-18:00", trust: 'solid', checked: '2026-12-23', url: 'https://barriquesmarket.com/pages/our-cafes', gem: 0.6,
+    why: { cozy: "One of the few coffee counters around that will still pour you a cup at half past seven." },
+    story: "The Fitchburg branch of a local coffee roaster that is also a wine shop. It keeps the longest hours of the Barriques cafes, until eight on weeknights, which is rare for coffee in this town.",
+    nudge: "Come after dinner with a book, when other coffee places have stacked their chairs. Browse the wine on your way out and take a bottle home.",
+  }),
+  place({
+    id: 'nerdhaven', name: "NerdHaven Arcade", what: "A family arcade where one pass plays everything",
+    category: 'play', hood: 'Monona', lat: 43.0608, lng: -89.3262, price: 2, setting: 'in', minutes: [60, 150], kids: 2,
+    moods: 'lively! kids! move odd', hours: "th 15:00-22:00; fr,sa 12:00-22:00; su 12:00-20:00", trust: 'solid', checked: '2026-12-23', url: 'https://www.nerdhavenarcade.com', gem: 0.75,
+    why: { lively: "Pinball and arcade games, old and new, all set to free play once you have a pass.", kids: "One pass and no quarters, so nobody has to ask for one more game." },
+    story: "A family-friendly arcade on Monona Drive where every machine is on free play. You pay ten dollars for an hour or twenty for the whole day, and every pinball table and arcade cabinet, classic or modern, is yours.",
+    nudge: "Take the day pass if you'll stay two hours or more; it costs the same. Let the kids choose the first three games and then make them try a pinball table older than they are.",
+  }),
+  place({
+    id: 'noble-knight', name: "Noble Knight Games", what: "A game shop with new and used shelves, and a gaming hall",
+    category: 'play', hood: 'Fitchburg', lat: 43.0087, lng: -89.4696, price: 1, setting: 'in', minutes: [30, 120], kids: 1,
+    moods: 'odd! lively', hours: "mo-fr 11:00-22:00; sa,su 10:00-21:00", trust: 'solid', checked: '2026-12-23', url: 'https://www.nobleknight.com', gem: 0.75,
+    why: { odd: "Board games, role-playing books, war games and miniatures, new and used, and a hall for gaming." },
+    story: "The shop front of a mail-order games business that ships all over the country. It buys and sells used games as well as new ones, so this month's releases share the place with older role-playing books and war games, and there's a gaming hall too.",
+    nudge: "Go past the new releases to the used shelves and look for the game you had as a child. Bring old games to trade, and ask what's on in the gaming hall.",
+  }),
+  place({
+    id: 'fitchburg-library', name: "Fitchburg Public Library", what: "Fitchburg's library, open evenings and winter Sundays",
+    category: 'library', hood: 'Fitchburg', lat: 43.0017, lng: -89.4249, price: 0, setting: 'in', minutes: [30, 90], kids: 2,
+    moods: 'think! learn! kids cozy', hours: [{ season: "09-01..05-31", hours: "mo-th 09:00-20:00; fr,sa 10:00-18:00; su 13:00-17:00" }, { hours: "mo-th 09:00-20:00; fr,sa 10:00-18:00" }], trust: 'solid', checked: '2026-12-23', url: 'https://www.fitchburgwi.gov/library', gem: 0.5,
+    why: { think: "A warm, free room south of the Beltline, open on Sunday afternoons all winter.", learn: "A whole library for browsing, and nobody minds if you stay until closing." },
+    story: "The city library next to Fitchburg's city hall, open until eight Monday to Thursday and on Sunday afternoons from September to May. For the south side of town it's the easiest free place to spend an hour indoors.",
+    nudge: "Try a Sunday afternoon in winter, one to five. Pick up the newsletter to see what's on that month, and let the children loose in their own section.",
+  }),
 ];

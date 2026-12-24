@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { clean, dedupe, findVenue, judge, loadEvents, markOneOffs, parseIsthmusTitle, STALE_AFTER, toOption, type RawEvent } from '../src/core/events';
 import { parseIsthmus, parseTribe, parseUw } from '../src/core/sources';
 import { fmtTime, HOUR } from '../src/core/time';
-import { city, venues } from '../src/cities/madison';
+import { city, shape, venues } from '../src/cities/madison';
+import { offsetMiles } from '../src/core/geo';
+import { drawnAt, stopAt } from '../src/ui/scene-street';
 import { at, TZ } from './helpers';
 
 const raw = (over: Partial<RawEvent>): RawEvent => ({
@@ -329,5 +331,60 @@ describe('finding a venue', () => {
   it('needs the whole name when the entry says so', () => {
     expect(findVenue('Communication', list)?.hood).toBe('A');
     expect(findVenue('UW Vilas Communication Hall', list)).toBeUndefined();
+  });
+});
+
+describe('the buildings in the model', () => {
+  // Every building, park and landmark drawn by name, and what the listings call it. An empty list means it has no
+  // public events of its own: homes, offices, dorms, a power plant, Epic's private campus, and a church (by the
+  // standing rule in venues.ts that churches stay out).
+  const LISTED: Record<string, string[]> = {
+    'Wisconsin State Capitol': ['Capitol', 'State Capitol', 'Capitol Rotunda', 'Wisconsin State Capitol'],
+    'Orpheum Theater': ['Orpheum Theater'], 'Overture Center for the Arts': ['Overture Center-Capitol Theater', 'Overture Center-Playhouse'],
+    'Camp Randall Stadium': ['Camp Randall Stadium', 'UW Camp Randall Stadium'], 'Kohl Center': ['UW Kohl Center'],
+    'Alliant Energy Center': ['Alliant Energy Center-Exhibition Hall', 'Veterans Memorial Coliseum'], 'Monona Terrace': ['Monona Terrace'],
+    'Memorial Union Terrace': ['UW Memorial Union-Terrace', 'UW Memorial Union-Play Circle', 'Shannon Hall'], 'Bascom Hill': ['UW Bascom Hill'],
+    'Olbrich Gardens': ['Olbrich Botanical Gardens'], 'Dane County Regional Airport': ['Dane County Regional Airport'], 'Henry Vilas Zoo': ['Henry Vilas Zoo'],
+    'First Unitarian Meeting House': ['First Unitarian Society'], 'Breese Stevens Field': ['Breese Stevens Field'], 'Warner Park Duck Pond': ['Warner Park-Duck Pond'],
+    'West Towne Mall': ['West Towne Mall'], 'East Towne Mall': ['East Towne Mall'], 'Greenway Station': ['Greenway Station, Middleton'], Hilldale: ['Hilldale', 'Hilldale Shopping Center'],
+    'National Mustard Museum': ['National Mustard Museum, Middleton'], 'Capital Brewery': ['Capital Brewery, Middleton'], 'Garver Feed Mill': ['Garver Feed Mill'], Promega: ['Promega, Fitchburg'],
+    'Pheasant Branch Conservancy': ['Pheasant Branch Conservancy, Middleton'], 'McKee Farms Park': ['McKee Farms Park, Fitchburg'], 'Winnequah Park': ['Winnequah Park, Monona'],
+    'San Damiano Park': ['San Damiano Park, Monona'], 'Turville Point': ['Turville Point Conservation Park'], 'Capital Springs': ['Capital Springs Recreation Area', 'Lake Farm County Park'],
+    'Governor Nelson State Park': ['Governor Nelson State Park, Waunakee'], 'Elver Park': ['Elver Park'], 'Vilas Park': ['Vilas Park'], 'UW Arboretum': ['UW Arboretum', 'UW Arboretum Visitor Center'],
+    'Picnic Point': ['Picnic Point'], 'Lakeshore Preserve': ['UW Lakeshore Nature Preserve'], 'Tenney Park': ['Tenney Park'], 'Olin Park': ['Olin Park'], 'Owen Conservation Park': ['Owen Conservation Park'],
+    'Cherokee Marsh': ['Cherokee Marsh'], 'Warner Park': ['Warner Park'], 'Hoyt Park': ['Hoyt Park'], 'Edna Taylor Conservation Park': ['Edna Taylor Conservation Park'],
+    'Madison Concourse Hotel': ['Concourse Hotel'], 'The Edgewater': ['The Edgewater', 'Edgewater Hotel'], 'Hilton Monona Terrace': ['Hilton Hotel Monona Terrace'],
+    'State Street Brats': ['State Street Brats'], 'Memorial Library': ['UW Memorial Library'], 'The Red Gym': ['UW Red Gym'], 'Madison Museum of Contemporary Art': ['Madison Museum of Contemporary Art'],
+    // Its own calendar is read, and carries its place.
+    'Aldo Leopold Nature Center': [],
+    'Middleton Airport, Morey Field': [], Epic: [], 'Nevin State Fish Hatchery': [], 'Quarry Ridge': [], 'State Office Building': [], 'City-County Building': [], 'Anchor Bank Building': [], 'Block 100': [],
+    'US Bank Plaza': [], 'GEF state offices': [], 'Capitol Point': [], 'Lake Terrace': [], '100 Wisconsin Avenue': [], 'Verex Plaza': [], 'Blount Street power plant': [], 'The Constellation': [], 'The Galaxie': [],
+    'The Hub': [], 'The James': [], 'Witte Hall': [], 'Sellery Hall': [], 'Ogg Hall': [], 'Van Hise Hall': [], 'Engineering Hall': [], 'WARF Building': [], 'UW Hospital': [], 'American Family Insurance': [], 'Pres House': [],
+  };
+  const street = shape.promenade!;
+  const drawn = [{ name: 'Wisconsin State Capitol', east: 0, north: 0 }, ...street.stops!.map((s) => ({ name: s.name, ...stopAt(street, s) })), ...shape.landmarks, ...shape.buildings!]
+    .map(({ name, east, north }) => ({ name, east, north }));
+  // Parks are wide and a listing gives one gate of them; a building has to be hit.
+  const WIDE = /Park|Marsh|Preserve|Conservancy|Arboretum|Point|Springs|Zoo/;
+
+  it('says of each one whether it has events', () => {
+    expect([...new Set(drawn.map((d) => d.name))].filter((n) => !(n in LISTED))).toEqual([]);
+  });
+
+  it.each(Object.entries(LISTED).filter(([, names]) => names.length))('puts a listing at %s where it is drawn', (name, names) => {
+    const spots = drawn.filter((d) => d.name === name);
+    expect(spots.length, 'is in the model').toBeGreaterThan(0);
+    for (const n of names) {
+      const venue = findVenue(n, venues);
+      expect(venue, n).toBeDefined();
+      const at = offsetMiles(city.center, venue!);
+      const [east, north] = drawnAt(street, at.east, at.north);
+      expect(Math.min(...spots.map((s) => Math.hypot(s.east - east, s.north - north))), n).toBeLessThan(WIDE.test(name) ? 1.2 : 0.2);
+    }
+  });
+
+  it("doesn't take one town's children's museum for another's", () => {
+    expect(findVenue("Black Earth Children's Museum, Black Earth", venues)).toBeUndefined();
+    expect(findVenue("Madison Children's Museum", venues)?.placeId).toBe('childrens-museum');
   });
 });

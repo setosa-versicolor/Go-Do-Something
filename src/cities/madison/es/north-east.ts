@@ -396,4 +396,46 @@ export const NORTH_EAST: Record<string, PlaceWords> = {
     story: 'Una taberna sencilla de alitas en la carretera County N, a las afueras de Sun Prairie, que se llamaba Chicken Lips hasta 2019. Los lectores de Isthmus han votado sus alitas como las mejores de la zona, y un recuento nacional las llamó las mejores de Wisconsin. Adentro hay rocola y mesa de billar; afuera, un patio donde los perros son bienvenidos.',
     nudge: 'Pide las alitas originales, que son bastante picantes, o las de rub seco si quieres crujiente en vez de salsa; las buffalo y las nude están ahí para los tímidos. Pide las extra-sexy, fuera del menú, solo si lo dices en serio. Agrega curds o papas waffle, y cuenta con esperar cuando hay gente.',
   },
+  'mother-fools': {
+    what: "Un café de Willy Street con un artista nuevo cada mes",
+    why: { cozy: "Café entre cuadros, con un artista distinto en las paredes cada mes." },
+    story: "Un café de Williamson Street que cada mes le da sus paredes a un artista distinto, con recepciones gratis para conocerlos. En su página dice «coffee makes me nice» (el café me vuelve amable), y ese es más o menos el tono.",
+    nudge: "Pide un café y lee la tarjeta del artista antes de sentarte. Pregunta cuándo es la próxima recepción; son gratis y abiertas a todos.",
+  },
+  'aftershock': {
+    what: "Juegos clásicos de arcade y pinball restaurados, hasta tarde",
+    why: { lively: "Tempest, Q*bert, Tapper y pinball, unos 110 juegos en total, y hasta tarde." },
+    story: "Un bar de arcade donde los juegos van primero. Abrió en 2000 con máquinas clásicas restauradas, pasó años repartido por bares y tiendas del sur de Wisconsin, y ahora tiene su propio local en East Washington: Tempest, Q*bert, Paperboy, Tapper en mesa, y pinballs como Twilight Zone y Theatre of Magic.",
+    nudge: "Empieza con uno que se te daba mal de niño. Prueba el Pole Position o el Spy Hunter de cabina, y luego mira la tabla de récords para ver a quién te enfrentas.",
+  },
+  'roll-play': {
+    what: "Cientos de juegos de mesa, boba y comida callejera asiática",
+    why: { lively: "Cientos de juegos en los estantes, boba y comida callejera, y un personal que te elige el juego." },
+    story: "Un café de juegos de mesa dentro del antiguo Garver Feed Mill, con más de 350 juegos, té boba hecho a mano y comida callejera asiática como el arroz con pollo de Singapur. El personal te ayuda a encontrar un juego para tu mesa.",
+    nudge: "Diles cuántos son y cuánto tiempo tienen, y deja que elijan. Los miércoles de seis a nueve hay noche de juegos abierta y gratis, buena para ir solo.",
+  },
+  'ledger-coffee': {
+    what: "Una pequeña tostadora dentro del antiguo Garver Feed Mill",
+    why: { cozy: "Café tostado en lotes pequeños, en la misma nave de ladrillo donde lo bebes." },
+    story: "Café tostado en lotes pequeños y servido dentro de Garver, la planta de azúcar de 1906 que estuvo vacía durante décadas antes de volver a la vida. Cafés de un solo origen, pour-overs hechos con cuidado y repostería vegana de Heirloom.",
+    nudge: "Pide un pour-over en vez de un latte, porque el tueste es la gracia, y tómalo mientras recorres el edificio. Olbrich Gardens está al lado si quieres caminar después.",
+  },
+  'thrill-factory': {
+    what: "Minigolf, laser tag, bolos y arcade en East Towne",
+    why: { lively: "Bolos, laser tag, arcade y una galería de tiro de zombis, todo bajo un mismo techo.", kids: "Minigolf entre insectos gigantes, laser tag y un parque de juegos interior, haga el tiempo que haga." },
+    story: "Todo un centro de juegos dentro de East Towne: bolos, laser tag, salas de escape, arcade, un parque interior y un minigolf hecho como si te hubieran encogido en el patio, con una mantis religiosa de casi cinco metros mirándote.",
+    nudge: "Empieza por el minigolf; no hace falta reservar. Una sola tarjeta paga casi todo, así que carga poco y mira a qué quiere volver el grupo. Entre semana el menú completo empieza a las cuatro; antes hay pizza y bar.",
+  },
+  'pinney-library': {
+    what: "Una biblioteca de barrio abierta hasta las nueve",
+    why: { think: "Abierta hasta las nueve entre semana, sin nada que comprar y sin nadie esperando tu silla.", learn: "La biblioteca pública del lado este, con estantes que recorrer cuando casi toda la ciudad ya cerró." },
+    story: "La biblioteca pública de Cottage Grove Road, abierta hasta las nueve todas las noches entre semana, incluso los viernes, cuando hasta la grande del centro ya cerró. Un lugar cálido para leer, trabajar o llevar a los niños sin gastar nada.",
+    nudge: "Ve un viernes por la noche, cuando casi nada gratis está abierto. Elige un estante que nunca miras y baja tres libros; no necesitas tarjeta para sentarte a leer.",
+  },
+  'tandem-press': {
+    what: "El taller de grabado y galería de la universidad",
+    why: { learn: "Grabados de artistas en activo, expuestos en el edificio donde se imprimieron." },
+    story: "Un taller de grabado afiliado a la universidad, en Commercial Avenue, bastante lejos del campus. Aquí vienen artistas a hacer grabados, y la galería muestra el resultado gratis, entre semana.",
+    nudge: "Ve entre semana de diez a cuatro y pregunta cómo se hizo la pieza que más te guste. Es un rincón raro para una galería, y eso es parte del gusto.",
+  },
 };

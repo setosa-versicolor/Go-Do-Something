@@ -170,4 +170,28 @@ export const SOUTH: Record<string, PlaceWords> = {
     story: 'Un bar de cocteles en Cheryl Parkway que funciona como biergarten: adentro, un salón moderno con mesa de billar, dardos y shuffleboard de mesa, y afuera un patio grande con mesas, juegos en el pasto, una fogata y unos juegos infantiles. El bar no tiene cocina propia; van rotando food trucks locales, sobre todo los fines de semana.',
     nudge: 'Ve una tarde de fin de semana, cuando es más probable que haya un truck atrás, y revisa su página de Facebook para ver quién viene. Pide un coctel, compra comida en el truck y llévate las dos cosas a una mesa del patio o a la fogata. Los perros pueden estar en el patio.',
   },
+  'barriques-fitchburg': {
+    what: "Café de día, vino en los estantes, abierto hasta las ocho",
+    why: { cozy: "Uno de los pocos cafés de por aquí que a las siete y media todavía te sirve una taza." },
+    story: "La sucursal de Fitchburg de una tostadora local que también es tienda de vinos. Tiene el horario más largo de los cafés Barriques, hasta las ocho entre semana, algo raro para un café en esta ciudad.",
+    nudge: "Ven después de cenar con un libro, cuando otros cafés ya subieron las sillas. Mira los vinos al salir y llévate una botella.",
+  },
+  'nerdhaven': {
+    what: "Un arcade familiar donde un solo pase abre todo",
+    why: { lively: "Pinball y juegos de arcade, viejos y nuevos, todos en juego libre con tu pase.", kids: "Un pase y nada de monedas, así que nadie tiene que pedir una partida más." },
+    story: "Un arcade familiar en Monona Drive donde todas las máquinas están en juego libre. Pagas diez dólares por una hora o veinte por todo el día, y cada pinball y cada máquina, clásica o moderna, es tuya.",
+    nudge: "Toma el pase del día si vas a quedarte dos horas o más; cuesta lo mismo. Deja que los niños elijan los tres primeros juegos y luego hazlos probar un pinball más viejo que ellos.",
+  },
+  'noble-knight': {
+    what: "Una tienda de juegos nuevos y usados, con sala para jugar",
+    why: { odd: "Juegos de mesa, libros de rol, juegos de guerra y miniaturas, nuevos y usados, y una sala para jugar." },
+    story: "La tienda de un negocio de juegos por correo que envía a todo el país. Compra y vende juegos usados además de nuevos, así que lo recién salido convive con libros de rol y juegos de guerra más viejos, y también hay una sala de juego.",
+    nudge: "Pasa de largo las novedades hasta los estantes de usados y busca el juego que tenías de niño. Trae juegos viejos para cambiar y pregunta qué hay en la sala de juego.",
+  },
+  'fitchburg-library': {
+    what: "La biblioteca de Fitchburg, con tardes y domingos de invierno",
+    why: { think: "Un lugar cálido y gratis al sur del Beltline, abierto los domingos por la tarde todo el invierno.", learn: "Toda una biblioteca para curiosear, y a nadie le importa si te quedas hasta el cierre." },
+    story: "La biblioteca junto al ayuntamiento de Fitchburg, abierta hasta las ocho de lunes a jueves y los domingos por la tarde de septiembre a mayo. Para el sur de la ciudad es el lugar gratis más fácil para pasar una hora bajo techo.",
+    nudge: "Prueba un domingo de invierno por la tarde, de una a cinco. Toma el boletín para ver qué hay ese mes y suelta a los niños en su sección.",
+  },
 };

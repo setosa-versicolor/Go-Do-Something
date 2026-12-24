@@ -257,7 +257,21 @@
         "hours": "mo-th 09:00-21:00; fr 09:00-18:00; sa 09:00-17:00; su 13:00-17:00"
       }
     ],
-    "note": "Open Sundays from Labor Day to Memorial Day; the season here is those dates, roughly. The children’s room closes at 6."
+    "note": "Open Sundays from Labor Day to Memorial Day; the season here is those dates, roughly. The children’s room closes at 6.",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2026-12-27"
+      },
+      {
+        "on": "2026-12-31..2027-01-01"
+      },
+      {
+        "on": "2027-01-03"
+      }
+    ]
   },
   "monona-terrace": {
     "checked": "2026-12-10",
@@ -461,5 +475,212 @@
     "hours": "th 16:00-24:00; fr,sa 16:00-01:00",
     "unsure": true,
     "note": "The days are from the site's owner. The times are only a listing's."
+  },
+  "mother-fools": {
+    "checked": "2026-12-23",
+    "source": "https://www.motherfools.com",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25",
+        "hours": "daily 09:00-15:00"
+      }
+    ]
+  },
+  "thrill-factory": {
+    "checked": "2026-12-23",
+    "source": "https://thrillfactoryentertainment.com/faqs",
+    "dates": [
+      {
+        "on": "2026-12-24",
+        "hours": "daily 11:00-17:30"
+      },
+      {
+        "on": "2026-12-25"
+      },
+      {
+        "on": "2026-12-31..2027-01-01",
+        "hours": "mo-th 11:00-21:00; fr 11:00-22:00"
+      }
+    ]
+  },
+  "frugal-muse": {
+    "checked": "2026-12-23",
+    "source": "https://frugalmuse.com",
+    "dates": [
+      {
+        "on": "2026-12-25"
+      }
+    ]
+  },
+  "evp-sequoya": {
+    "checked": "2026-12-23",
+    "source": "https://www.evpcoffee.com/locations.html",
+    "dates": [
+      {
+        "on": "2026-12-24",
+        "hours": "daily 07:00-14:00"
+      },
+      {
+        "on": "2026-12-25"
+      },
+      {
+        "on": "2026-12-31",
+        "hours": "daily 07:00-15:00"
+      },
+      {
+        "on": "2027-01-01"
+      }
+    ]
+  },
+  "watrous-gallery": {
+    "checked": "2026-12-23",
+    "source": "https://www.wisconsinacademy.org/gallery",
+    "dates": [
+      {
+        "on": "2026-12-24..2027-01-06"
+      }
+    ]
+  },
+  "tandem-press": {
+    "checked": "2026-12-23",
+    "source": "https://tandempress.wisc.edu",
+    "dates": [
+      {
+        "on": "2026-12-24..2027-01-04"
+      }
+    ]
+  },
+  "design-galleries": {
+    "checked": "2026-12-23",
+    "source": "https://cdmc.wisc.edu/location/",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2026-12-31..2027-01-01"
+      }
+    ]
+  },
+  "discovery-building": {
+    "checked": "2026-12-23",
+    "source": "https://uwconferencesevents.wisc.edu/venues/discovery-building/",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2026-12-31..2027-01-01"
+      }
+    ]
+  },
+  "fitchburg-library": {
+    "checked": "2026-12-23",
+    "source": "https://www.fitchburgwi.gov/library",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-27"
+      },
+      {
+        "on": "2026-12-31",
+        "hours": "daily 09:00-17:00"
+      },
+      {
+        "on": "2027-01-01"
+      }
+    ]
+  },
+  "pinney-library": {
+    "checked": "2026-12-23",
+    "source": "https://www.madisonpubliclibrary.org/pinney",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2026-12-27"
+      },
+      {
+        "on": "2026-12-31..2027-01-01"
+      },
+      {
+        "on": "2027-01-03"
+      }
+    ]
+  },
+  "sequoya-library": {
+    "checked": "2026-12-23",
+    "source": "https://www.madisonpubliclibrary.org/sequoya",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2026-12-27"
+      },
+      {
+        "on": "2026-12-31..2027-01-01"
+      },
+      {
+        "on": "2027-01-03"
+      }
+    ]
+  },
+  "fair-trade-coffee": {
+    "checked": "2026-12-23",
+    "source": "https://fairtradecoffeehouse.com",
+    "unsure": true,
+    "dates": [
+      {
+        "on": "2026-12-24",
+        "hours": "daily 07:30-14:00"
+      },
+      {
+        "on": "2026-12-25"
+      },
+      {
+        "on": "2026-12-31",
+        "hours": "daily 07:30-14:00"
+      },
+      {
+        "on": "2027-01-01",
+        "hours": "daily 07:30-16:00"
+      },
+      {
+        "on": "2026-12-26..2027-01-18",
+        "hours": "mo-fr 07:30-16:00; sa,su 08:00-16:00"
+      }
+    ],
+    "note": "The site gives its winter-break hours, to January 18, and not the usual ones."
+  },
+  "roll-play": {
+    "checked": "2026-12-23",
+    "source": "https://garverfeedmill.com/",
+    "unsure": true,
+    "note": "Hours are from the building's own page (Garver Feed Mill), not the shop's."
+  },
+  "ledger-coffee": {
+    "checked": "2026-12-23",
+    "source": "https://garverfeedmill.com/",
+    "unsure": true,
+    "note": "Hours are from the building's own page (Garver Feed Mill), not the shop's."
+  },
+  "imagination-center-reindahl": {
+    "checked": "2026-12-23",
+    "source": "https://www.madisonpubliclibrary.org/locations",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2026-12-27"
+      },
+      {
+        "on": "2026-12-31..2027-01-01"
+      },
+      {
+        "on": "2027-01-03"
+      }
+    ]
   }
 }

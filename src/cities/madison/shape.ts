@@ -146,7 +146,7 @@ export const shape: CityShape = {
     at('Henry Vilas Zoo', 'zoo', 43.0598, -89.4105),
     at('First Unitarian Meeting House', 'prow', 43.0757, -89.4348, { turn: -0.9 }),
     at('Breese Stevens Field', 'ground', 43.084, -89.3739, { turn: Math.PI / 4 }),
-    at('Warner Park Duck Pond', 'ballpark', 43.1243, -89.3712),
+    at('Warner Park Duck Pond', 'ballpark', 43.1297, -89.3662),
     at('West Towne Mall', 'mall', 43.0572, -89.507, { turn: Math.PI / 2 }),
     at('East Towne Mall', 'mall', 43.1252, -89.3052, { turn: 0.75 }),
     // Middleton.

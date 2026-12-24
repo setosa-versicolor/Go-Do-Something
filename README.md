@@ -161,7 +161,9 @@ Past versions were wrong quietly. The rules now:
 
 ### Known gaps
 
-- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10 and 23, 2026, 55 of the 98 unchecked places were settled, all but one from their own websites. Of the 43 still due (`npm run review-queue`), five have been looked at and are marked `unsure`, a few turn away automated readers (Olbrich, A Room of One's Own, Ama Kitchen), and most have no site of their own, or one without hours on it. Those need a phone call or a visit.
+- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10 and 23, 2026, 55 of the 98 unchecked places were settled, all but one from their own websites. Of the 43 still due (`npm run review-queue`), five have been looked at and are marked `unsure`, a few turn away automated readers (Olbrich, A Room of One's Own, Ama Kitchen), and most have no site of their own, or one without hours on it. Those need a phone call or a visit. On December 23, 2026, 23 coffee, play and art & ideas places were added, 20 of them with hours from their own pages. The other three (Fair Trade Coffee House, Roll Play, Ledger) still say "usually"; `reviews.json` says why.
+- Coffee in the evening is thin because the city's is: few cafes with hours we've confirmed are open past 6 pm. Don't pad it with places that are shut.
+- Every building and park drawn by name in the model is listed in `tests/events.test.ts` with what the event calendars call it, or as having no public events. A new landmark fails that test until it's added.
 - Coordinates are approximate (good to a few blocks). They're only used for travel estimates; directions search by name.
 - Travel times are straight-line estimates with a detour factor, not routing.
 - The target is 200+ places. Add them slowly.
