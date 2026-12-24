@@ -10,11 +10,12 @@
 import type { LatLng, Mode } from './geo';
 import { travelMinutes } from './geo';
 import type { Memory } from './history';
-import { inSeason, inSeasonAt, openIntervals, parseHours } from './hours';
+import { holidayOn } from './holidays';
+import { datedOn, inSeason, inSeasonAt, openIntervals, parseHours } from './hours';
 import type { Intent } from './intent';
 import { sunFor, type Sun } from './sun';
-import { N, t as tr } from './i18n';
-import { DAY, DAY_NAMES, HOUR, MIN, MONTH_SHORT, endOfDay, fmtAt, fmtUntil, toLocal } from './time';
+import { cap, N, t as tr } from './i18n';
+import { localDatePlus, DAY, DAY_NAMES, HOUR, MIN, MONTH_SHORT, endOfDay, fmtAt, fmtUntil, toLocal } from './time';
 
 
 /** A listing that says it comes round once a year: "Annual event", "the 40th annual", "yearly". */
@@ -572,7 +573,7 @@ function facts(c: Candidate, req: Request, world: World): string[] {
   const group = GROUP[o.category];
   const local = toLocal(c.begin, tz);
   const hour = local.h + local.mi / 60;
-  const solid = o.hoursTrust === 'solid';
+  const solid = vouched(o, c.begin, tz);
   const idealStay = o.minutes[1];
   if (c.travelMin >= 2 && c.travelMin <= TUNING.closeMin) out.push(tr('Only {min} minutes away. You could be there before you talk yourself out of it.', { min: c.travelMin }));
   if ((o.gem ?? 0.5) >= TUNING.vouchGem) out.push(tr("One of the places on this list I'd vouch for hardest."));
@@ -585,7 +586,7 @@ function facts(c: Candidate, req: Request, world: World): string[] {
     if (o.price === 0) out.push(tr('It costs nothing to walk in.'));
     else if (o.price === 1 && o.category !== 'cafe' && o.category !== 'treat') out.push(tr("It's on the cheap end: a few dollars covers it."));
   }
-  if (o.hoursTrust === 'solid' && o.checked && Math.abs(req.now - Date.parse(o.checked)) < TUNING.freshCheckDays * DAY) {
+  if (solid && o.checked && Math.abs(req.now - Date.parse(o.checked)) < TUNING.freshCheckDays * DAY) {
     out.push(tr('The hours on this card were checked by hand, not guessed.'));
   }
   if (c.stayMin >= idealStay) {
@@ -812,7 +813,7 @@ export function match(req: Request, world: World): Result {
       : noteFor(picks, rejected, req, world);
   return {
     picks: picks.map(strip),
-    note: [missed, note].filter(Boolean).join(' ') || null,
+    note: [holidayLine(picks, req, world.city.tz), missed, note].filter(Boolean).join(' ') || null,
     ...(picks.length ? {} : { empty: emptyFor(rejected, req, world) }),
     alert: alertFor(req, world),
     conditions,
@@ -839,10 +840,29 @@ function noteGate(rejected: Rejection[], req: Request, world: World): Gate | und
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+/**
+ * Whether the hours at `t` can be stated as fact. Checked hours can, except on a holiday the place has said
+ * nothing about; what it has said about that very day always can. Rules nobody had to check (city parks) hold.
+ */
+function vouched(o: Option, t: number, tz: string): boolean {
+  const date = localDatePlus(t, 0, tz);
+  if (datedOn(o, date)) return true;
+  return o.hoursTrust === 'solid' && !(o.checked && holidayOn(date));
+}
+
+/** On a holiday, what the page can't know about the hours it shows. Nothing, when every pick is sure. */
+function holidayLine(picks: Pick[], req: Request, tz: string): string | null {
+  const holiday = holidayOn(localDatePlus(picks[0]?.begin ?? req.start, 0, tz));
+  if (!holiday) return null;
+  const v = { holiday: cap(tr(holiday.name)) };
+  if (holiday.shut) return tr("{holiday}: I've left out anywhere indoors that hasn't said it's open.", v);
+  return picks.some((p) => !p.option.when && !vouched(p.option, p.begin, tz)) ? tr('{holiday}: plenty of places close early or stay shut, so check before you go.', v) : null;
+}
+
 /** "Open until 9 pm" — hedged with "usually" whenever the hours aren't verified. */
 export function statusLine(pick: Pick, now: number, tz: string): string {
   const { option: opt } = pick;
-  const solid = opt.hoursTrust === 'solid';
+  const solid = vouched(opt, pick.begin, tz);
   if (opt.when && !opt.dropIn) return tr('Starts {at}', { at: fmtAt(pick.begin, tz) });
   const future = pick.begin - now > 30 * MIN;
   const v = {

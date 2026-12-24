@@ -913,7 +913,7 @@ export function App() {
           <p>{tr('Lake ice as called by the')} <a href={ice.source} target="_blank" rel="noreferrer">Wisconsin State Climatology Office</a>{tr(', who have kept watch since 1855.')}</p>
         </section>
         {sayLogOn() && <p>{tr('Data from your use of the app is used for continuous improvement but is not sold or given to others.')}</p>}
-        {results && <p>{tr("“Usually open” means the hours haven't been checked by hand yet, so confirm before a long trip. Travel times are estimates. Your history stays on this device.")}</p>}
+        {results && <p>{tr("“Usually open” means the hours haven't been checked by hand yet, or it's a holiday, so confirm before a long trip. Travel times are estimates. Your history stays on this device.")}</p>}
       </footer>
 
       {sheet && (

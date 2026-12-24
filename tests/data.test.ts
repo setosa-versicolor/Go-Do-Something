@@ -50,6 +50,8 @@ describe('the Madison list', () => {
     for (const m of p.moments ?? []) inSeason(m.season, 1, 1);
     // Anything that only works in daylight or warmth is outdoors.
     if (p.needs?.includes('warm') || p.needs?.includes('snow')) expect(p.setting).toBe('out');
+    // The stock lines for cosy say it's warm, dry and indoors.
+    if (p.setting === 'out') expect(Object.keys(p.moods)).not.toContain('cozy');
   });
 
   it('covers every mood with enough choices to pick three', () => {

@@ -155,11 +155,12 @@ Past versions were wrong quietly. The rules now:
 - **Time is always city time.** `src/core/time.ts` is the only place wall-clock time is computed, and tests run under several process time zones and both DST changes.
 - **Hours carry a trust level.** `hoursTrust: 'solid'` only for hours that come from a rule (city parks, 4 am to 10 pm) or were checked by hand. Everything else shows as "Usually open until…". **Most places are currently `unverified`: see below.**
 - **Unknown is not yes.** No weather means no sledding suggestion; a stale or malformed events file is ignored, not shown.
+- **A holiday is not an ordinary Thursday.** (`src/core/holidays.ts`) On Christmas Day and Thanksgiving nothing indoors counts as open unless the place has said so for that day (`dates` in its review). On Christmas Eve, New Year's Eve and Day, Memorial Day, July 4 and Labor Day, checked hours drop back to "usually" and the note above the picks says to check.
 - **Malformed data fails loudly.** Bad hours strings throw; `tests/data.test.ts` checks every place.
 
 ### Known gaps
 
-- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10, 2026, 45 of the 98 unchecked places were checked against their own websites. Of the 53 still due (`npm run review-queue`), most have sites that don't put their hours in the page (they load them with script, or only show today's), a few turn away automated readers (Olbrich, A Room of One's Own, Madison Boats), and the campus spots (the Terrace, the Rathskeller, the Sett) change hours by semester and close over winter break, which `reviews.json` can't say yet.
+- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10 and 23, 2026, 54 of the 98 unchecked places were settled from their own websites. Of the 44 still due (`npm run review-queue`), four have been looked at and are marked `unsure`, a few turn away automated readers (Olbrich, A Room of One's Own, Ama Kitchen), and most have no site of their own, or one without hours on it. Those need a phone call or a visit.
 - Coordinates are approximate (good to a few blocks). They're only used for travel estimates; directions search by name.
 - Travel times are straight-line estimates with a detour factor, not routing.
 - The target is 200+ places. Add them slowly.
@@ -256,6 +257,10 @@ Some facts can only be settled by reading a place's own website: its real hours,
   ```
 
   Omit `hours` to confirm the existing ones; use `[{ "season": "04-15..10-20", "hours": "…" }]` for seasonal hours; set `"closed": true` if it's gone for good; `note` is free text for a human.
+
+  `dates` is for days that differ, as the source gives them: `[{ "on": "2026-12-19..2027-01-10" }, { "on": "2026-12-24", "hours": "daily 10:00-15:00" }]`. No `hours` means closed. These are always taken as fact.
+
+  `"unsure": true` is for a source that doesn't settle the weekly hours (it gives times but no days, say). What it does give is used, still shown as "usually", and the place stays in the queue. Only the place's own page or its own announcement settles hours: directories and listings disagree with each other too often.
 - **Gate:** `npm test` must pass. An unknown id, a missing `https` source, a bad date or unparseable hours fails the build, so a bad review can't ship.
 - **Effect:** a reviewed place shows firm hours ("Open until 9 pm") for 180 days, then drops back to "Usually" and re-enters the queue.
 

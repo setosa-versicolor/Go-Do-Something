@@ -8,6 +8,13 @@ import {
 } from '../worker/widget';
 import { at, option, weatherOf } from './helpers';
 
+// The clock below is pinned, and a review dated after it is refused as being in the future. So these tests see the
+// reviews there were by then, whatever has been checked since.
+vi.mock('../src/cities/madison/reviews.json', async (actual) => {
+  const all = (await actual<{ default: Record<string, { checked: string }> }>()).default;
+  return { default: Object.fromEntries(Object.entries(all).filter(([, r]) => r.checked <= '2026-12-18')) };
+});
+
 const ENV = { SITE_URL: 'https://example.test/' };
 // Friday afternoon in December, Madison time.
 const NOW = at(2026, 12, 18, 14);

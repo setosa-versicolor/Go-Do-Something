@@ -179,7 +179,7 @@ export const PLACES_NORTH_EAST: Option[] = [
   place({
     id: 'san-damiano', name: 'San Damiano', what: 'A former friary lawn on a bluff over Lake Monona',
     category: 'view', hood: 'Monona', lat: 43.0775, lng: -89.3267, price: 0, setting: 'out', minutes: [30, 90], kids: 1,
-    moods: 'nature! date! think cozy', hours: 'daily 06:00-22:00', best: ['sunset'], gem: 0.85,
+    moods: 'nature! date! think', hours: 'daily 06:00-22:00', best: ['sunset'], gem: 0.85,
     url: 'https://www.mymonona.com/1580/Frequently-Asked-Questions',
     why: { nature: 'Ten acres of lawn and old trees above a thousand feet of Lake Monona shore.', date: 'A limestone bluff that looks straight across the lake at the Capitol as the sun goes down.' },
     story: "Ten acres on a limestone bluff above Lake Monona, with a thousand feet of shoreline and a straight view across the water to the Capitol. Ho-Chunk ancestors gathered here and a burial mound remains; Norbertine priests studied in the 1890s Frank Allis house for decades. Monona bought it in 2021 and keeps it open as a park.",

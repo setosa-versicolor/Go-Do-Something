@@ -3,9 +3,9 @@
 // separate from the writing, so a scheduled reviewer can update facts without
 // touching the prose. A review vouches for a place only for a while.
 
-import { inSeason, parseHours } from './hours';
+import { inSeason, parseHours, span } from './hours';
 import { DAY } from './time';
-import type { Option, Rule } from './types';
+import type { Dated, Option, Rule } from './types';
 
 export interface Review {
   /** The day the source was read, "YYYY-MM-DD". */
@@ -14,6 +14,13 @@ export interface Review {
   source: string;
   /** Replacement hours, in the same syntax as places. Omit to confirm the existing ones. */
   hours?: string | Rule[];
+  /** Days that differ, as the source gives them: a winter break, short hours on Christmas Eve. */
+  dates?: Dated[];
+  /**
+   * The source doesn't settle the weekly hours. Anything given here is used, but still shown as "usually",
+   * and the place stays in the queue. What is said in `dates` is taken as fact either way.
+   */
+  unsure?: boolean;
   /** Permanently closed: drop it from the list. */
   closed?: boolean;
   note?: string;
@@ -42,18 +49,23 @@ export function applyReviews(options: Option[], reviews: Reviews, now: number): 
       if (parseHours(rule.hours).flat().length === 0) throw new Error(`Review of "${id}": hours are never open`);
       inSeason(rule.season, 1, 1);
     }
+    for (const x of r.dates ?? []) {
+      span(x.on);
+      if (x.hours !== undefined && parseHours(x.hours).flat().length === 0) throw new Error(`Review of "${id}": leave hours out of a date when it's closed`);
+    }
   }
   return options.flatMap((o) => {
     const r = reviews[o.id];
     if (!r) return [o];
     if (r.closed) return [];
-    const current = now - checkedAt(r, o.id) <= REVIEW_GOOD_FOR;
+    const current = !r.unsure && now - checkedAt(r, o.id) <= REVIEW_GOOD_FOR;
     return [{
       ...o,
       rules: r.hours === undefined ? o.rules : typeof r.hours === 'string' ? [{ hours: r.hours }] : r.hours,
       // Reviewed hours are kept even once stale (they're still our best guess), but stop being vouched for.
+      ...(r.dates ? { dates: r.dates } : {}),
       hoursTrust: current ? 'solid' : o.hoursTrust,
-      checked: r.checked,
+      ...(r.unsure ? {} : { checked: r.checked }),
     }];
   });
 }
@@ -63,6 +75,6 @@ export function reviewQueue(options: Option[], reviews: Reviews, now: number): {
   return options
     .filter((o) => o.rules && !(o.hoursTrust === 'solid' && !reviews[o.id])) // rule-based hours (parks) need no review
     .map((o) => ({ id: o.id, name: o.name, lastChecked: reviews[o.id]?.checked ?? null }))
-    .filter((q) => !q.lastChecked || now - Date.parse(q.lastChecked) > REVIEW_GOOD_FOR * 0.75)
+    .filter((q) => !q.lastChecked || reviews[q.id]?.unsure || now - Date.parse(q.lastChecked) > REVIEW_GOOD_FOR * 0.75)
     .sort((a, b) => (a.lastChecked ?? '').localeCompare(b.lastChecked ?? ''));
 }

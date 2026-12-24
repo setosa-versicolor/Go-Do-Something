@@ -71,9 +71,23 @@
     "note": "City park hours, 4 am to 10 pm."
   },
   "vilas-zoo": {
-    "checked": "2026-12-10",
+    "checked": "2026-12-23",
     "source": "https://www.henryvilaszoo.gov/visit/",
-    "note": "Indoor exhibits and the Children’s Zoo 10 to 4."
+    "note": "Indoor exhibits and the Children’s Zoo 10 to 4.",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25",
+        "hours": "daily 09:30-12:00"
+      },
+      {
+        "on": "2026-12-31..2027-01-01",
+        "hours": "daily 09:30-12:00"
+      },
+      {
+        "on": "2027-11-25",
+        "hours": "daily 09:30-12:00"
+      }
+    ]
   },
   "aldo-leopold-nature-center": {
     "checked": "2026-12-10",
@@ -266,5 +280,173 @@
     "checked": "2026-12-10",
     "source": "https://pheasantbranch.org/the-conservancy/",
     "hours": "daily 07:00-22:00"
+  },
+  "rathskeller": {
+    "checked": "2026-12-23",
+    "source": "https://union.wisc.edu/dine/find-food-and-drink/der-rathskeller",
+    "unsure": true,
+    "dates": [
+      {
+        "on": "2026-12-19..2027-01-10"
+      },
+      {
+        "on": "2027-01-11..2027-01-17",
+        "hours": "daily 11:00-19:00"
+      }
+    ],
+    "note": "The page gives only the winter break and the week after it, not the hours in term."
+  },
+  "sett-recreation": {
+    "checked": "2026-12-23",
+    "source": "https://union.wisc.edu/dine/find-food-and-drink/the-sett",
+    "unsure": true,
+    "dates": [
+      {
+        "on": "2026-12-19..2027-01-10"
+      }
+    ],
+    "note": "The Sett's page covers its first and lower floors, where the lanes are. The lanes' own page gives no hours."
+  },
+  "veterans-museum": {
+    "checked": "2026-12-23",
+    "source": "https://wisvetsmuseum.com/plan-your-visit/",
+    "hours": "tu-sa 10:00-17:00",
+    "dates": [
+      {
+        "on": "2026-12-24"
+      },
+      {
+        "on": "2026-12-25"
+      },
+      {
+        "on": "2026-12-31"
+      },
+      {
+        "on": "2027-01-01"
+      }
+    ],
+    "note": "Also closed on Martin Luther King Jr. Day, Easter, Memorial Day, July 4, Labor Day and Thanksgiving. May open Sundays, noon to 5, April to September: look again in spring."
+  },
+  "allen-garden": {
+    "checked": "2026-12-23",
+    "source": "https://allencentennialgarden.wisc.edu/plan-your-visit/",
+    "hours": [
+      {
+        "season": "04-15..08-31",
+        "hours": "daily 07:00-20:00"
+      },
+      {
+        "season": "09-01..10-31",
+        "hours": "daily 07:30-17:45"
+      }
+    ],
+    "note": "Dawn to dusk, all year. The hours here sit inside that; the season is ours, for when there is something in bloom."
+  },
+  "mystery-to-me": {
+    "checked": "2026-12-23",
+    "source": "https://www.mysterytomebooks.com/contact-hours",
+    "hours": "mo-fr 10:00-18:00; sa,su 10:00-17:00",
+    "dates": [
+      {
+        "on": "2026-12-24",
+        "hours": "daily 10:00-15:00"
+      },
+      {
+        "on": "2026-12-25..2026-12-28"
+      },
+      {
+        "on": "2026-12-31",
+        "hours": "daily 10:00-15:00"
+      },
+      {
+        "on": "2027-01-01"
+      }
+    ]
+  },
+  "leopolds": {
+    "checked": "2026-12-23",
+    "source": "https://www.leopoldsmadison.com/",
+    "hours": "mo 14:00-24:00; tu-su 10:00-24:00"
+  },
+  "garver": {
+    "checked": "2026-12-23",
+    "source": "https://garverfeedmill.com/",
+    "hours": "mo-th 11:00-21:00; fr 11:00-22:00; sa 10:00-22:00; su 10:00-21:00",
+    "note": "Ian's Pizza's hours, since the nudge sends people there. Ledger Coffee opens at 7:30 on weekdays and 8 at weekends; the other tenants keep their own."
+  },
+  "fairchild": {
+    "checked": "2026-12-23",
+    "source": "https://www.fairchildrestaurant.com/contact",
+    "hours": "we-su 16:00-21:00",
+    "unsure": true,
+    "note": "\"Open at 4pm, last seating at 9pm\", with no days given; Wednesday to Sunday is from listings."
+  },
+  "lombardinos": {
+    "checked": "2026-12-23",
+    "source": "https://lombardinos.com/",
+    "hours": "th-su 16:30-20:30"
+  },
+  "fabiolas": {
+    "checked": "2026-12-23",
+    "source": "https://www.fabiolasmadison.com/",
+    "hours": "su 16:00-20:00; we,th 16:30-21:00; fr,sa 16:30-22:00",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2027-01-01"
+      }
+    ],
+    "note": "Also open for dinner on Monday, December 28; no time given."
+  },
+  "natt-spil": {
+    "checked": "2026-12-23",
+    "source": "https://nattspil.com/",
+    "hours": "daily 17:00-01:00",
+    "dates": [
+      {
+        "on": "2026-12-24..2026-12-25"
+      },
+      {
+        "on": "2027-01-01"
+      },
+      {
+        "on": "2027-07-04"
+      },
+      {
+        "on": "2027-09-06"
+      },
+      {
+        "on": "2027-11-25"
+      }
+    ],
+    "note": "Saturday is printed as \"5:00 AM\", plainly a slip for PM."
+  },
+  "san-damiano": {
+    "checked": "2026-12-23",
+    "source": "https://www.mymonona.com/1580/Frequently-Asked-Questions",
+    "hours": [
+      {
+        "season": "04-01..08-31",
+        "hours": "daily 06:45-22:00"
+      },
+      {
+        "hours": "daily 07:45-22:00"
+      }
+    ],
+    "note": "Sunrise to 10 pm; the mornings here are the latest sunrise of each half of the year."
+  },
+  "madison-mallards": {
+    "checked": "2026-12-23",
+    "source": "https://www.oursportscentral.com/services/releases/mallards-announce-2027-schedule/n-6428470",
+    "hours": [
+      {
+        "season": "05-29..08-14",
+        "hours": "daily 18:00-21:30"
+      }
+    ],
+    "unsure": true,
+    "note": "The team's release: first home game May 29, 2027 (4:05), last August 14. Not every day is a home game."
   }
 }

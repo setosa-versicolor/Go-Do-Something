@@ -1,7 +1,8 @@
 // The single answer to "when can you actually do this?" — for places with
 // weekly hours, seasonal rules, and one-off events alike.
 
-import type { Option, Rule } from './types';
+import { holidayOn } from './holidays';
+import type { Dated, Option, Rule } from './types';
 import { DAY, fromLocal, localDatePlus } from './time';
 
 const DAYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'];
@@ -69,6 +70,32 @@ export function ruleFor(rules: Rule[], mo: number, d: number): Rule | undefined 
   return rules.find((r) => inSeason(r.season, mo, d));
 }
 
+/** The first and last day of a dated entry, as "YYYY-MM-DD", which sorts as text. */
+export function span(on: string): [string, string] {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?$/.exec(on);
+  const [from, to] = [m?.[1] ?? '', m?.[2] ?? m?.[1] ?? ''];
+  if (!m || [from, to].some((x) => Number.isNaN(Date.parse(x))) || to < from) throw new Error(`Bad date "${on}"`);
+  return [from, to];
+}
+
+type LocalDate = { y: number; mo: number; d: number; dow: number };
+
+/** What the place has said about this very day, if anything. */
+export function datedOn(opt: Option, date: LocalDate): Dated | undefined {
+  if (!opt.dates) return undefined;
+  const day = `${date.y}-${String(date.mo).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
+  return opt.dates.find((x) => { const [from, to] = span(x.on); return day >= from && day <= to; });
+}
+
+/** The hours that apply on a local date. Undefined when it isn't open at all that day. */
+function hoursOn(opt: Option, date: LocalDate): string | undefined {
+  const said = datedOn(opt, date);
+  if (said) return said.hours;
+  // On Christmas and Thanksgiving, "daily" is no evidence that the door is open. A park has no door.
+  if (opt.setting !== 'out' && holidayOn(date)?.shut) return undefined;
+  return ruleFor(opt.rules ?? [], date.mo, date.d)?.hours;
+}
+
 export type Interval = [start: number, end: number];
 
 /**
@@ -84,9 +111,9 @@ export function openIntervals(opt: Option, from: number, to: number, tz: string)
   // Start a day early: last night's bar may still be open.
   for (let n = -1; n <= days; n++) {
     const date = localDatePlus(from, n, tz);
-    const rule = ruleFor(opt.rules ?? [], date.mo, date.d);
-    if (!rule) continue;
-    for (const [a, b] of parseHours(rule.hours)[date.dow]!) {
+    const hours = hoursOn(opt, date);
+    if (!hours) continue;
+    for (const [a, b] of parseHours(hours)[date.dow]!) {
       const start = fromLocal(date.y, date.mo, date.d, a, tz);
       const end = fromLocal(date.y, date.mo, date.d, b, tz);
       if (end > from && start < to) out.push([start, end]);

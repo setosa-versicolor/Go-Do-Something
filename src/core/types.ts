@@ -46,6 +46,14 @@ export interface Rule {
   hours: string;
 }
 
+/** What a place has said about particular days: a winter break, or short hours on Christmas Eve. */
+export interface Dated {
+  /** "YYYY-MM-DD", or "YYYY-MM-DD..YYYY-MM-DD" inclusive. */
+  on: string;
+  /** In place of the usual hours, in the same syntax. Omitted = closed. */
+  hours?: string;
+}
+
 export interface Option extends LatLng {
   id: string;
   kind: 'place' | 'event';
@@ -83,6 +91,8 @@ export interface Option extends LatLng {
 
   /** Recurring availability (places, weekly markets). */
   rules?: Rule[];
+  /** Days that differ from the rules. */
+  dates?: Dated[];
   /** One dated occurrence (events). Epoch ms. */
   when?: { start: number; end: number };
   /** Can you turn up any time it's on? False = be there at the start. */
