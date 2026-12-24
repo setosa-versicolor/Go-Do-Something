@@ -448,5 +448,18 @@
     ],
     "unsure": true,
     "note": "The team's release: first home game May 29, 2027 (4:05), last August 14. Not every day is a home game."
+  },
+  "lakeside-coffee": {
+    "checked": "2026-12-23",
+    "source": "https://www.google.com/maps/search/?api=1&query=Lakeside+St.+Coffee+House+Madison+WI",
+    "hours": "mo-fr 08:00-14:00; sa,su 08:00-13:00",
+    "note": "From the site's owner, reading its Google Maps listing. It has no site of its own that we could reach."
+  },
+  "le-tigre": {
+    "checked": "2026-12-23",
+    "source": "https://joinpearl.co/bars/madison-united-states-wisconsin/le-tigre-lounge",
+    "hours": "th 16:00-24:00; fr,sa 16:00-01:00",
+    "unsure": true,
+    "note": "The days are from the site's owner. The times are only a listing's."
   }
 }

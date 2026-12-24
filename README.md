@@ -160,7 +160,7 @@ Past versions were wrong quietly. The rules now:
 
 ### Known gaps
 
-- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10 and 23, 2026, 54 of the 98 unchecked places were settled from their own websites. Of the 44 still due (`npm run review-queue`), four have been looked at and are marked `unsure`, a few turn away automated readers (Olbrich, A Room of One's Own, Ama Kitchen), and most have no site of their own, or one without hours on it. Those need a phone call or a visit.
+- Many places were written from general knowledge of Madison, not verified on the ground. Hours, a few specifics in the nudges, and whether each business is still operating need a hand check. Checks go in `reviews.json` (see Scheduled review). On December 10 and 23, 2026, 55 of the 98 unchecked places were settled, all but one from their own websites. Of the 43 still due (`npm run review-queue`), five have been looked at and are marked `unsure`, a few turn away automated readers (Olbrich, A Room of One's Own, Ama Kitchen), and most have no site of their own, or one without hours on it. Those need a phone call or a visit.
 - Coordinates are approximate (good to a few blocks). They're only used for travel estimates; directions search by name.
 - Travel times are straight-line estimates with a detour factor, not routing.
 - The target is 200+ places. Add them slowly.
@@ -260,7 +260,7 @@ Some facts can only be settled by reading a place's own website: its real hours,
 
   `dates` is for days that differ, as the source gives them: `[{ "on": "2026-12-19..2027-01-10" }, { "on": "2026-12-24", "hours": "daily 10:00-15:00" }]`. No `hours` means closed. These are always taken as fact.
 
-  `"unsure": true` is for a source that doesn't settle the weekly hours (it gives times but no days, say). What it does give is used, still shown as "usually", and the place stays in the queue. Only the place's own page or its own announcement settles hours: directories and listings disagree with each other too often.
+  `"unsure": true` is for a source that doesn't settle the weekly hours (it gives times but no days, say). What it does give is used, still shown as "usually", and the place stays in the queue. Only the place's own page or announcement settles hours, or a person who has checked: directories and listings disagree with each other too often.
 - **Gate:** `npm test` must pass. An unknown id, a missing `https` source, a bad date or unparseable hours fails the build, so a bad review can't ship.
 - **Effect:** a reviewed place shows firm hours ("Open until 9 pm") for 180 days, then drops back to "Usually" and re-enters the queue.
 
