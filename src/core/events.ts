@@ -361,7 +361,7 @@ export function loadEvents(json: unknown, now: number): Option[] {
 /** The words the build writes in English for an event: "Film at Union South". Its name and its blurb are the calendar's. */
 const KIND_LABELS: Record<string, string> = Object.fromEntries([
   N('Market'), N('Reading'), N('Talk'), N('Game'), N('Film'), N('Folk dance'), N('Social dance'), N('Classical concert'), N('Show'),
-  N('Open mic'), N('DJ night'), N('Live music'), N('Outing'), N('Art opening'), N('Outdoor event'), N('Kids’ program'),
+  N('Open mic'), N('DJ night'), N('Live music'), N('Outing'), N('Art opening'), N('Garden show'), N('Outdoor event'), N('Kids’ program'),
 ].map((l) => [l, l]));
 
 /** "Film at Union South" in the page's language, where we wrote it; the calendar's own words stay as they are. */
