@@ -298,7 +298,7 @@ export function App() {
   const world = (options: Option[], now: number) => ({ city, options, weather: weather.current, live: liveNow.current, memory: summarize(logRef.current, options, now), fallback: nearby.current });
 
   /** Ask the matcher. Everything the person chose is passed in, so nothing here reads stale state. */
-  const ask = (q: { mood: string; text: string; duration: number; shuffles: number }) => {
+  const ask = (q: { mood: string; text: string; duration: number; shuffles: number; dealt?: string[]; exclude?: string[] }) => {
     const now = Date.now();
     const along = COMPANY.find((c) => c[0] === company);
     // What they want and who's coming are read separately: the company can shade the picks, but
@@ -321,7 +321,7 @@ export function App() {
     const latest = anytime ? endOfDay(start, tz) : undefined;
     const options = [...places, ...events.current.filter((e) => e.when!.end > now)];
     const durationMin = intent.durationMin ?? q.duration;
-    const req: Request = { now, start, durationMin, ...(latest && latest > start ? { latest } : {}), origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles };
+    const req: Request = { now, start, durationMin, ...(latest && latest > start ? { latest } : {}), origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles, ...(q.dealt ? { dealt: q.dealt } : {}), ...(q.exclude ? { exclude: q.exclude } : {}) };
     const w = world(options, now);
     const result = match(req, w);
     // "Local today" asked about tomorrow is still what's on, just not today.
@@ -330,7 +330,7 @@ export function App() {
     const hours = durationMin % 60 !== 0 ? tr('{n} minutes', { n: durationMin }) : durationMin === 60 ? tr('1 hour') : tr('{n} hours', { n: durationMin / 60 });
     setActive(null);
     setView({ req, result, options, label: [q.text ? `“${q.text}”` : [tile ?? tr('Anything'), along && along[1] ? tr(along[0]).toLowerCase() : null, vibe ? vibeLabel(vibe) : null].filter(Boolean).join(', '), req.latest && !q.text ? tr('any time') : null, hours].filter(Boolean).join(' · '), heard: q.text ? intent.heard : undefined });
-    setExcluded([]);
+    setExcluded(q.exclude ?? []);
     // What was typed, once per phrase (not again on "deal three more"): the words and what came of them, nothing else.
     if (q.text && said.current !== q.text) {
       said.current = q.text;
@@ -394,7 +394,7 @@ export function App() {
   }, [stage]);
 
   /** The beat between asking and the reveal: real work, kept short. */
-  const reveal = async (q: { mood: string; text: string; duration: number; shuffles: number }) => {
+  const reveal = async (q: { mood: string; text: string; duration: number; shuffles: number; dealt?: string[]; exclude?: string[] }) => {
     const deal = ++dealing.current;
     setStage('thinking');
     setLine(0);
@@ -461,7 +461,11 @@ export function App() {
 
   const again = () => {
     setShuffles(shuffles + 1);
-    reveal({ mood, text, duration, shuffles: shuffles + 1 });
+    // Three others: not these, not the ones dealt before them, and nothing that was turned down. Once it has all
+    // come round, the count starts again from what's on the table.
+    const here = view?.result.picks.map((p) => p.option.id) ?? [];
+    const dealt = view?.result.wentRound ? here : [...(view?.req.dealt ?? []), ...here];
+    reveal({ mood, text, duration, shuffles: shuffles + 1, dealt, exclude: excluded });
   };
 
   const swap = (id: string) => {

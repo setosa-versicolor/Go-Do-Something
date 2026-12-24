@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { summarize, type Entry } from '../src/core/history';
+import { append, MAX_LOG, summarize, type Entry } from '../src/core/history';
 import { openIntervals } from '../src/core/hours';
-import { match, statusLine } from '../src/core/match';
+import { match, statusLine, TUNING, type Result } from '../src/core/match';
 import { sunFor } from '../src/core/sun';
 import { DAY, HOUR, MIN, toLocal } from '../src/core/time';
 import { GROUP, type Option } from '../src/core/types';
@@ -293,6 +293,84 @@ describe('three different things', () => {
   });
 });
 
+describe('"Deal three more"', () => {
+  const start = at(2026, 11, 14, 18, 30);
+  const dealAll = (say: string, options: Option[], deals: number) => {
+    let dealt: string[] = [];
+    return Array.from({ length: deals }, (_, i) => {
+      const r = match(request(start, say, { durationMin: 180, seed: i, dealt }), world({ options }));
+      dealt = r.wentRound ? ids(r) : [...dealt, ...ids(r)];
+      return r;
+    });
+  };
+
+  it('deals three others every time, while there are any', () => {
+    for (const say of ['food', 'drinks', 'music show', 'odd', '']) {
+      const deals = dealAll(say, places, 5);
+      expect(new Set(deals.flatMap(ids)).size, say).toBe(15);
+      expect(deals.some((r) => r.wentRound), say).toBe(false);
+    }
+  });
+
+  it('says so when the list runs out, and starts again', () => {
+    const [one, two, three] = dealAll('', ['a', 'b', 'c', 'd'].map((id) => option({ id })), 3) as [Result, Result, Result];
+    expect(one.wentRound).toBeUndefined();
+    const left = ['a', 'b', 'c', 'd'].find((id) => !ids(one).includes(id))!;
+    expect(ids(two)[0]).toBe(left);
+    expect(two.note).toMatch(/some of these you've already seen/);
+    expect(ids(three)).toHaveLength(3);
+    const same = match(request(start, '', { dealt: ['a', 'b', 'c'] }), world({ options: ['a', 'b', 'c'].map((id) => option({ id })) }));
+    expect(same.note).toMatch(/starts again from the top/);
+  });
+
+  it('keeps out what was turned down, even when the list comes round', () => {
+    const options = ['a', 'b', 'c', 'd'].map((id) => option({ id }));
+    expect(ids(match(request(start, '', { dealt: ['a', 'b', 'c'], exclude: ['b'] }), world({ options }))).sort()).toEqual(['a', 'c', 'd']);
+  });
+
+  it('leaves the seat empty rather than bring back an old card in place of the one turned down', () => {
+    const options = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => option({ id }));
+    const r = match(request(start, '', { dealt: ['a', 'b', 'c'], keep: ['d', 'e'], exclude: ['f'] }), world({ options }));
+    expect(ids(r).sort()).toEqual(['d', 'e']);
+    expect(r.wentRound).toBeUndefined();
+  });
+
+  it("does not say cafes are closed when they've simply all been dealt", () => {
+    const options = [...['a', 'b', 'c'].map((id) => option({ id })), ...['x', 'y', 'z'].map((id) => option({ id, category: 'library', moods: { cozy: 1, think: 1 } })),
+      option({ id: 'shut', rules: [{ hours: 'daily 06:00-08:00' }] })];
+    const r = match(request(start, 'coffee', { dealt: ['a', 'b', 'c'] }), world({ options }));
+    expect(ids(r).sort()).toEqual(['x', 'y', 'z']);
+    expect(r.note).toMatch(/That's all of that kind that fits/);
+    expect(r.note).not.toMatch(/closed/);
+  });
+});
+
+describe('coming back day after day', () => {
+  it('works through the restaurants, rather than leaning on one place', () => {
+    let log: Entry[] = [];
+    const days = new Map<string, number>();
+    for (let i = 0; i < 14; i++) {
+      const t = at(2027, 1, 12, 18, 30) + i * DAY;
+      const r = match(request(t, 'food', { durationMin: 180, seed: i }), world({ memory: summarize(log, places, t) }));
+      for (const id of ids(r)) {
+        days.set(id, (days.get(id) ?? 0) + 1);
+        log = append(log, id, 'shown', t);
+      }
+    }
+    expect(days.size).toBeGreaterThan(28);
+    expect(Math.max(...days.values())).toBeLessThanOrEqual(4);
+  });
+
+  it('never lets looking around push out what was saved or been to', () => {
+    let log = append(append([], 'keeper', 'save', 1), 'loved', 'liked', 2);
+    for (let i = 0; i < MAX_LOG * 3; i++) log = append(log, `place-${i}`, 'shown', 10 + i);
+    expect(log).toHaveLength(MAX_LOG);
+    expect(log.filter((e) => e.verb !== 'shown').map((e) => e.id)).toEqual(['keeper', 'loved']);
+    // Seen twice is remembered once: only the last time matters.
+    expect(append(append([], 'a', 'shown', 1), 'a', 'shown', 5)).toEqual([{ id: 'a', verb: 'shown', t: 5 }]);
+  });
+});
+
 describe('an open mic that has already started', () => {
   // The case that prompted this: 10:07 on a Sunday night, an open mic at Mickey's from 10 to midnight.
   const now = at(2026, 11, 15, 22, 7);
@@ -440,6 +518,20 @@ describe('memory', () => {
     const skipped = summarize([{ id: cafe, verb: 'skip', t: start - DAY }], places, start).affinity.cafe!;
     expect(went).toBeGreaterThan(tapped * 2);
     expect(skipped).toBeLessThan(0);
+  });
+
+  it('carries a liking for quiet places over to other kinds of place', () => {
+    const nook = option({ id: 'nook', category: 'cafe', moods: { cozy: 1 } });
+    const still = option({ id: 'still', category: 'food', moods: { eat: 1, cozy: 1 } });
+    const loud = option({ id: 'loud', category: 'food', moods: { eat: 1, lively: 1 } });
+    const options = [nook, still, loud];
+    const log: Entry[] = [30, 40, 50].map((d) => ({ id: 'nook', verb: 'liked', t: start - d * DAY }));
+    const taste = (id: string) => match(request(start, 'food'), world({ options, memory: summarize(log, options, start) })).debug.ranked.find((p) => p.option.id === id)!.parts.taste ?? 0;
+    expect(taste('still')).toBeGreaterThan(taste('loud'));
+  });
+
+  it('never lets company outvote what was asked for', () => {
+    expect(TUNING.stretchPenalty).toBeGreaterThan(TUNING.weight.company);
   });
 });
 

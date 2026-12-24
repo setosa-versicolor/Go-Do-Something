@@ -48,6 +48,11 @@ export interface Request {
   keep?: string[];
   /** Turned down this session. */
   exclude?: string[];
+  /**
+   * Already dealt for this same question ("Deal three more"). These wait until everything else that fits has had
+   * its turn; only then do they come round again, and the note says so.
+   */
+  dealt?: string[];
 }
 
 export interface World {
@@ -101,6 +106,8 @@ export interface Result {
   note: string | null;
   /** With no picks, why: stay in, too far, nothing on, or nothing that fits. */
   empty?: 'shelter' | 'far' | 'day' | 'none';
+  /** The fresh ones ran out, so some of these have been dealt before. The next deal starts counting again from here. */
+  wentRound?: boolean;
   /** Something official about the weather or the air that shaped these picks. Always shown when set. */
   alert: string | null;
   conditions: Conditions;
@@ -116,17 +123,22 @@ export const TUNING = {
   lateGraceMin: 10, // may arrive this late to a timed event
   overrunMin: 30, // a timed event may run this far past the window
   twilightMin: 20,
-  weight: { mood: 1, vibe: 0.6, company: 0.35, kind: 0.4, moment: 1, time: 0.25, near: 0.45, gem: 0.25, kids: 0.35, cheap: 0.3, taste: 0.25, jitter: 0.06 },
-  shownPenalty: 0.3,
+  weight: { mood: 1, vibe: 0.9, company: 0.6, kind: 0.4, moment: 1, time: 0.25, near: 0.45, gem: 0.25, kids: 0.35, cheap: 0.3, taste: 0.5, jitter: 0.06 },
+  vibeMiss: 0.2, // what a place gives up when it has none of the feel that was asked for
+  shownPenalty: 0.6, // seen lately: enough to let the next few good ones have a go
+  shownHalfDays: 14, // …and it wears off slowly, so somebody who looks once a week still sees new places
+  justShownPenalty: 0.4, // more on top for the last day or two: where the list is short, this is what makes it take turns
+  justShownHalfDays: 2,
   shownQuietHours: 3, // don't reshuffle on every reload
   wentPenalty: 0.5,
   wentCooldownDays: 21,
   dislikedDays: 180,
   sameCategory: 0.6,
   sameGroup: 0.2,
+  sameNamed: 0.2, // two of the very kind they named: three restaurants is a fair answer to "food"
   sameSetting: 0.08,
   sameHood: 0.06,
-  stretchPenalty: 0.5, // what a pick gives up for not being what was asked
+  stretchPenalty: 0.8, // what a pick gives up for not being what was asked: more than company can ever add
   oneOff: 0.18, // a one-off occasion (a fair, something outdoors, something for families) that fits what was asked
   maxEvents: 2, // of the three seats, unless they asked for what's on or for a stage
   wildcardFloor: 0.55, // a left turn must still score this share of the top pick
@@ -369,7 +381,7 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   if (kindFit) parts.kind = W.kind;
   const vibe = VIBES.find((v) => v.id === intent.vibe);
   // A lean, not a gate: the right feel is worth a lot, the wrong one costs a little.
-  if (vibe) parts.vibe = W.vibe * vibeFit(vibe, opt.moods) || -0.15;
+  if (vibe) parts.vibe = W.vibe * vibeFit(vibe, opt.moods) || -TUNING.vibeMiss;
   parts.time = W.time * Math.min(1, stayMin / idealStay);
   // A fifteen-minute curiosity is thin for a whole afternoon.
   if (idealStay < (req.durationMin - 2 * travelMin) * 0.25) parts.slight = -0.1;
@@ -378,11 +390,16 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   if (intent.withKids && opt.kids === 2) parts.kids = W.kids;
   if (intent.cheap) parts.cheap = W.cheap * [1, 0.5, -0.35][opt.price]!;
 
-  const affinity = memory.affinity[opt.category];
-  if (affinity) parts.taste = W.taste * affinity;
+  // Taste is half the kind of place and half what it's like: someone who keeps liking quiet cafes should be shown
+  // the quieter restaurants too, not only more cafes.
+  const kindTaste = memory.affinity[opt.category] ?? 0;
+  const feel = Object.entries(opt.moods) as [Mood, number][];
+  const feelTaste = feel.reduce((s, [m, w]) => s + w * (memory.feel[m] ?? 0), 0) / Math.max(1, feel.reduce((s, [, w]) => s + w, 0));
+  if (kindTaste || feelTaste) parts.taste = W.taste * (kindTaste + feelTaste) / 2;
   const shown = memory.lastShown.get(id);
   if (shown !== undefined && req.now - shown > TUNING.shownQuietHours * HOUR) {
-    parts.seen = -TUNING.shownPenalty * 0.5 ** ((req.now - shown) / (3 * DAY));
+    const days = (req.now - shown) / DAY;
+    parts.seen = -TUNING.shownPenalty * 0.5 ** (days / TUNING.shownHalfDays) - TUNING.justShownPenalty * 0.5 ** (days / TUNING.justShownHalfDays);
   }
   if (went?.liked) {
     parts.been = req.now - went.t < TUNING.wentCooldownDays * DAY ? -TUNING.wentPenalty : 0.1;
@@ -418,9 +435,11 @@ function leaveFor(opt: Option, req: Request, travelMin: number, minStay: number,
 
 // ---------------------------------------------------------------- stage 3: choose
 
-function overlap(a: Option, b: Option): number {
+function overlap(a: Option, b: Option, named: Category[]): number {
   let p = 0;
-  if (a.category === b.category) p += TUNING.sameCategory;
+  // Asked for food, a second restaurant is no more of a repeat than a market is. Charging it the full price
+  // handed a seat to the one food market every single night.
+  if (a.category === b.category) p += named.includes(a.category) ? TUNING.sameNamed : TUNING.sameCategory;
   else if (GROUP[a.category] === GROUP[b.category]) p += TUNING.sameGroup;
   if (a.setting === b.setting) p += TUNING.sameSetting;
   if (a.hood === b.hood) p += TUNING.sameHood;
@@ -443,10 +462,15 @@ function choose(ranked: Candidate[], req: Request, memory: Memory): Candidate[] 
     // Dated events are the spice, not the meal: the list of places is the product. No more than two of the
     // three seats go to them, unless what's on (or a stage) is exactly what was asked for.
     const eventsFull = !allEvents && chosen.filter((x) => x.option.kind === 'event').length >= TUNING.maxEvents;
-    const open = ranked.filter((c) => !chosen.includes(c) && !(eventsFull && c.option.kind === 'event'));
+    const all = ranked.filter((c) => !chosen.includes(c) && !(eventsFull && c.option.kind === 'event'));
+    // "Deal three more" means three others, while there are any. Replacing one card never brings an old one back:
+    // the seat stays empty instead, and the page says that was the last good one.
+    const fresh = all.filter((c) => !req.dealt?.includes(c.option.id));
+    const open = fresh.length || replacing ? fresh : all;
     const pool = open.some(inFamily) ? open.filter(inFamily) : open;
     if (pool.length === 0) break;
-    const top = ranked[0]!.score;
+    // The bar is set by what's still on the table, not by what has already been dealt.
+    const top = Math.max(...pool.map((c) => c.score), ...chosen.map((c) => c.score));
 
     // The third pick is a left turn: still a real fit, but not the obvious next one. Asked for a stage, a gig in a
     // bar or a restaurant counts as a turn even beside two other gigs, and is the one leaned to: the touring act
@@ -455,7 +479,7 @@ function choose(ranked: Candidate[], req: Request, memory: Memory): Candidate[] 
       const stage = named.includes('music') || named.includes('show');
       const barRoom = (c: Candidate) => stage && c.option.atBar === true && !chosen.some((x) => x.option.atBar);
       const turns = pool.filter(
-        (c) => c.score >= top * TUNING.wildcardFloor && (chosen.every((x) => x.option.category !== c.option.category) || barRoom(c)),
+        (c) => c.score >= top * TUNING.wildcardFloor && (chosen.every((x) => x.option.category !== c.option.category) || (!stage && named.includes(c.option.category)) || barRoom(c)),
       );
       if (turns.length > 1) {
         const weights = turns.map((c) => {
@@ -475,7 +499,7 @@ function choose(ranked: Candidate[], req: Request, memory: Memory): Candidate[] 
     let best = pool[0]!;
     let bestValue = -Infinity;
     for (const c of pool) {
-      const value = c.score - chosen.reduce((s, x) => s + overlap(c.option, x.option), 0);
+      const value = c.score - chosen.reduce((s, x) => s + overlap(c.option, x.option, named), 0);
       if (value > bestValue) [best, bestValue] = [c, value];
     }
     chosen.push(best);
@@ -672,7 +696,7 @@ const KIND_WORDS: Record<Category, string> = {
  * They named the thing ("coffee", "swimming", "sledding") and none of it can be done just then, so the picks
  * are the nearest fits instead. Say so, and say why, rather than let a park pass for a sledding hill.
  */
-function missedFor(picks: Candidate[], rejected: Rejection[], req: Request, world: World, conditions: Conditions): string | null {
+function missedFor(picks: Candidate[], ranked: Candidate[], rejected: Rejection[], req: Request, world: World, conditions: Conditions): string | null {
   const { intent } = req;
   if (picks.length === 0 || intent.today) return null;
   const why = (ids: Set<string>) => {
@@ -686,6 +710,8 @@ function missedFor(picks: Candidate[], rejected: Rejection[], req: Request, worl
   const named = intent.kinds;
   const fits = (o: Option) => named.includes(o.category) || (o.kind === 'event' && named.some((k) => GROUP[k] === GROUP[o.category]));
   if (named.length === 0 || picks.some((p) => fits(p.option))) return null;
+  // There were some, and they've been dealt already: don't blame the hour.
+  if (ranked.some((c) => fits(c.option) && req.dealt?.includes(c.option.id))) return tr("That's all of that kind that fits, so here's what else does.");
   const gate = why(new Set(world.options.filter((o) => named.includes(o.category)).map((o) => o.id)));
   return gate ? tr("{kinds} {why}, so here's what else fits.", { kinds: tr(KIND_WORDS[named[0]!]), why: tr(GATE_WORDS[gate][1]) }) : null;
 }
@@ -780,8 +806,9 @@ export function match(req: Request, world: World): Result {
       let best: Candidate | undefined;
       let bestValue = -Infinity;
       for (const c of extra) {
-        if (chosen.includes(c)) continue;
-        const value = c.score - chosen.reduce((s, x) => s + overlap(c.option, x.option), 0);
+        if (chosen.includes(c) || (req.keep?.length && req.dealt?.includes(c.option.id))) continue;
+        // A map place already dealt gives way to one that hasn't been.
+        const value = c.score - chosen.reduce((s, x) => s + overlap(c.option, x.option, req.intent.kinds), 0) - (req.dealt?.includes(c.option.id) ? 10 : 0);
         if (value > bestValue) [best, bestValue] = [c, value];
       }
       if (!best) break;
@@ -800,7 +827,12 @@ export function match(req: Request, world: World): Result {
     .sort((a, b) => Number(Boolean(a.stretch)) - Number(Boolean(b.stretch)));
   const allStretch = picks.length > 0 && picks.every((p) => p.stretch);
   const strip = ({ conditions: _c, moments: _m, moodFit: _f, ...pick }: Candidate): Pick => pick;
-  const missed = missedFor(picks, rejected, req, world, conditions);
+  const missed = missedFor(picks, ranked, rejected, req, world, conditions);
+  // (A pick held in place while another is replaced hasn't come round again. It never left.)
+  const repeats = picks.filter((p) => req.dealt?.includes(p.option.id) && !req.keep?.includes(p.option.id)).length;
+  const round = !repeats ? null
+    : repeats === picks.length ? tr("You've seen everything that fits, so this starts again from the top.")
+    : tr("That's everything that fits, so some of these you've already seen.");
   const note = borrowed
     ? own === 0
       ? tr('Nothing on my own list fits from where you are, so these come from the map: open and nearby, but nobody has vouched for them.')
@@ -813,8 +845,9 @@ export function match(req: Request, world: World): Result {
       : noteFor(picks, rejected, req, world);
   return {
     picks: picks.map(strip),
-    note: [holidayLine(picks, req, world.city.tz), missed, note].filter(Boolean).join(' ') || null,
+    note: [holidayLine(picks, req, world.city.tz), round, missed, note].filter(Boolean).join(' ') || null,
     ...(picks.length ? {} : { empty: emptyFor(rejected, req, world) }),
+    ...(repeats ? { wentRound: true } : {}),
     alert: alertFor(req, world),
     conditions,
     sun,

@@ -2,7 +2,7 @@
 // device. Everything the matcher knows about them is derived from this log by
 // `summarize`, so there's nothing to migrate and nothing to drift.
 
-import type { Category, Option } from './types';
+import type { Category, Mood, Option } from './types';
 import { DAY, MIN } from './time';
 
 export type Verb =
@@ -28,6 +28,8 @@ export interface Memory {
   saved: string[];
   /** -1..1 per category, from what they did far more than what they tapped. */
   affinity: Partial<Record<Category, number>>;
+  /** The same, by what the places are like: quiet, lively, green, odd. */
+  feel: Partial<Record<Mood, number>>;
 }
 
 export const MAX_LOG = 400;
@@ -38,8 +40,9 @@ const TASTE: Partial<Record<Verb, number>> = { liked: 1, meh: -0.6, go: 0.25, sa
 
 export function summarize(log: Entry[], options: Option[], now: number): Memory {
   const byId = new Map(options.map((o) => [o.id, o]));
-  const mem: Memory = { lastShown: new Map(), skips: new Map(), went: new Map(), saved: [], affinity: {} };
+  const mem: Memory = { lastShown: new Map(), skips: new Map(), went: new Map(), saved: [], affinity: {}, feel: {} };
   const taste: Partial<Record<Category, number>> = {};
+  const feel: Partial<Record<Mood, number>> = {};
   const saved = new Set<string>();
   for (const e of [...log].sort((a, b) => a.t - b.t)) {
     if (e.verb === 'shown') mem.lastShown.set(e.id, e.t);
@@ -47,15 +50,18 @@ export function summarize(log: Entry[], options: Option[], now: number): Memory 
     if (e.verb === 'liked' || e.verb === 'meh') mem.went.set(e.id, { t: e.t, liked: e.verb === 'liked' });
     if (e.verb === 'save') saved.add(e.id);
     if (e.verb === 'unsave') saved.delete(e.id);
-    const cat = byId.get(e.id)?.category;
+    const opt = byId.get(e.id);
+    const cat = opt?.category;
     const w = TASTE[e.verb];
     if (cat && w) {
       // Taste fades: half as loud every 90 days.
       const fade = 0.5 ** ((now - e.t) / (90 * DAY));
       taste[cat] = (taste[cat] ?? 0) + w * fade;
+      for (const [m, much] of Object.entries(opt!.moods) as [Mood, number][]) feel[m] = (feel[m] ?? 0) + w * fade * much;
     }
   }
   for (const [cat, v] of Object.entries(taste) as [Category, number][]) mem.affinity[cat] = Math.tanh(v / 2.5);
+  for (const [m, v] of Object.entries(feel) as [Mood, number][]) mem.feel[m] = Math.tanh(v / 2.5);
   mem.saved = [...saved];
   return mem;
 }
@@ -73,6 +79,13 @@ export function pendingCheckIn(log: Entry[], now: number): string | null {
   return null;
 }
 
+/**
+ * Add to the log, and keep it to size. Only the last time a place was shown is ever used, so an older showing of
+ * it goes at once; and if the log is still too long, showings go before anything the person actually did. Looking
+ * around a lot must never cost someone the places they've saved or been to.
+ */
 export function append(log: Entry[], id: string, verb: Verb, t: number): Entry[] {
-  return [...log, { id, verb, t }].slice(-MAX_LOG);
+  const next = [...(verb === 'shown' ? log.filter((e) => e.verb !== 'shown' || e.id !== id) : log), { id, verb, t }];
+  let over = next.length - MAX_LOG;
+  return over <= 0 ? next : next.filter((e) => e.verb !== 'shown' || over-- <= 0).slice(-MAX_LOG);
 }

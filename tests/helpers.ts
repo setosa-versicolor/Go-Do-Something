@@ -11,7 +11,7 @@ export const TZ = 'America/Chicago';
 /** Wall time in Madison → instant. */
 export const at = (y: number, mo: number, d: number, h: number, mi = 0) => fromLocal(y, mo, d, h * 60 + mi, TZ);
 
-export const emptyMemory = (): Memory => ({ lastShown: new Map(), skips: new Map(), went: new Map(), saved: [], affinity: {} });
+export const emptyMemory = (): Memory => ({ lastShown: new Map(), skips: new Map(), went: new Map(), saved: [], affinity: {}, feel: {} });
 
 export function world(over: Partial<World> = {}): World {
   return { city, options: places, weather: null, memory: emptyMemory(), ...over };
