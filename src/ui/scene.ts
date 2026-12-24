@@ -1427,12 +1427,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       hall(...off(-0.05, 0), 0.056, 0.13, 0.046, m.turn ?? 0, '#e6d3ab', '#b9553c');
       hall(...off(-0.036, 0), 0.05, 0.05, 0.056, m.turn ?? 0, '#ecdcb8', '#b9553c');
     } else if (m.kind === 'hall') {
-      hall(m.east - 0.02, m.north, 0.05, 0.13, 0.036, 0, '#e2cfa6', '#8a7466', 0.058);
+      // Its walls start inside the hill, so that no corner hangs in the air where the slope falls away.
+      hall(m.east - 0.02, m.north, 0.05, 0.13, 0.092, 0, '#e2cfa6', '#8a7466', 0.02);
       const k = pitched.at(m.east, m.north, 0, 0.056);
       k.box(0.014, 0.003, 0, 0.034, 0.006, 0.056, '#efe7d6');
-      k.box(0.014, 0.043, 0, 0.034, 0.005, 0.056, '#f6f0e2');
-      k.gable(0.014, 0.0455, 0, 0.056, 0.013, 0.034, '#efe7d6', Math.PI / 2);
-      for (let i = 0; i < 5; i++) k.drum(0.027, 0.006, (i - 2) * 0.0118, 0.0021, 0.0023, 0.035, '#fbf6ea', 7);
+      k.box(0.014, 0.061, 0, 0.034, 0.005, 0.056, '#f6f0e2');
+      k.gable(0.014, 0.0635, 0, 0.056, 0.013, 0.034, '#efe7d6', Math.PI / 2);
+      for (let i = 0; i < 5; i++) k.drum(0.027, 0.006, (i - 2) * 0.0118, 0.0024, 0.0027, 0.053, '#fbf6ea', 7);
     }
   }
   const pitches = pitched.mesh(siteMat);
