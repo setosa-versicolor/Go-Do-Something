@@ -112,6 +112,26 @@ export const SITES: Partial<Record<Landmark['kind'], Site>> = {
       for (const [x, z] of [[-0.095, -0.058], [0, -0.13], [0.05, 0.02], [-0.05, 0.02]] as const) k.lamp(x, 0.05, z);
     },
   },
+  // A boathouse by the water: a timber shed under a green roof, a rack of canoes, and a dock with more tied up beside
+  // it, all empty. x runs along the shore and the lake is on the right.
+  boathouse: {
+    reach: 0.055, tall: 0.06,
+    draw(k) {
+      const HULLS = ['#d9483b', '#f2c230', '#3d8fe0', '#3f9a4a', '#f08a3a'];
+      const canoe = (x: number, y: number, z: number, color: string, turn: number) => k.ball(x, y, z, 0.0042, color, turn ? [0.62, 0.5, 2.6] : [2.6, 0.5, 0.62]);
+      k.patch(0, 0.004, 0.1, 0.07, '#d8c79c', 0.0085, 18);
+      k.block(-0.014, 0.012, 0.044, 0.028, 0.017, '#a9825a');
+      k.gable(-0.014, 0.0168, 0.012, 0.049, 0.0135, 0.034, '#3f6f52');
+      k.box(-0.014, 0.0075, -0.0026, 0.024, 0.0125, 0.0016, '#f3ecdc');
+      for (const x of [0.018, 0.036]) k.box(x, 0.0125, 0.012, 0.0018, 0.025, 0.016, TIMBER);
+      for (let i = 0; i < 3; i++) canoe(0.027, 0.0095 + i * 0.0078, 0.0085, HULLS[i]!, 0);
+      k.box(0.006, 0.0165, -0.056, 0.0085, 0.0026, 0.076, '#b08c62');
+      k.box(0.006, 0.0163, -0.093, 0.036, 0.0026, 0.0085, '#b08c62');
+      for (const [i, z] of [-0.05, -0.064, -0.078].entries()) for (const way of [-1, 1]) if (i !== 1 || way > 0) canoe(0.006 + way * 0.0092, 0.0152, z, HULLS[(i * 2 + way + 1) % 5]!, 1);
+      k.lamp(-0.014, 0.022, -0.006);
+      k.lamp(0.006, 0.026, -0.09);
+    },
+  },
   // An outdoor shopping street: two rows of shopfronts with awnings, a plaza with a fountain, cars at the back.
   shops: {
     reach: 0.2, tall: 0.14,
@@ -387,7 +407,7 @@ export function createKit(town: Partial<Town> = {}): { at(east: number, north: n
     const placed = (x: number, y: number, z: number, about = 0, w = 1, h = 1, d = 1) =>
       new THREE.Matrix4().compose(new THREE.Vector3(x, y, -z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), about), new THREE.Vector3(w, h, d));
     return {
-      block: (x, z, w, d, h, color, y0 = 0, plain = false, roofed = true) => town.block?.(east + x * c - z * s, north + x * s + z * c, w, d, h, turn, color, y0, plain, roofed),
+      block: (x, z, w, d, h, color, y0 = 0, plain = false, roofed = true) => town.block?.(east + x * c - z * s, north + x * s + z * c, w, d, h, turn, color, up + y0, plain, roofed),
       box: (x, y, z, w, h, d, color, about = 0) => put(unit.box, placed(x, y, z, about, w, h, d), color),
       drum: (x, y, z, r1, r0, h, color, sides = 10, about = 0) => put(new THREE.CylinderGeometry(r1, r0, h, sides), placed(x, y + h / 2, z, about), color),
       ball: (x, y, z, r, color, stretch = [1, 1, 1]) => put(unit.ball, placed(x, y, z, 0, r * stretch[0], r * stretch[1], r * stretch[2]), color),

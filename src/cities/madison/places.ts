@@ -99,7 +99,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'wingra-boats', name: 'Wingra Boats', what: 'Canoes on the quiet lake with no motors',
-    category: 'water', hood: 'Dudgeon-Monroe', lat: 43.056, lng: -89.419, price: 2, setting: 'out', minutes: [60, 100], kids: 2,
+    category: 'water', hood: 'Dudgeon-Monroe', lat: 43.0556, lng: -89.4269, price: 2, setting: 'out', minutes: [60, 100], kids: 2,
     moods: 'move nature! kids date think', hours: [{ season: '05-15..09-20', hours: 'daily 10:00-19:00' }], needs: ['warm', 'daylight'],
     why: { nature: 'No motors on this lake, and from a canoe in the middle the city more or less disappears.' },
     story: "Lake Wingra is the small, shallow lake with no motorboats and an arboretum for a shoreline. From a canoe in the middle of it, the city more or less disappears.",
@@ -254,7 +254,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'room-of-ones-own', name: "A Room of One's Own", what: 'Independent bookstore, since 1975',
-    category: 'bookstore', hood: 'Atwood', lat: 43.0937, lng: -89.3379, price: 1, setting: 'in', minutes: [25, 50], kids: 1,
+    category: 'bookstore', hood: 'Atwood', lat: 43.0937, lng: -89.3442, price: 1, setting: 'in', minutes: [25, 50], kids: 1,
     moods: 'think! learn cozy date', hours: 'daily 10:00-19:00', gem: 0.8,
     why: { think: 'Handwritten staff cards, opinionated and usually right. Let one argue you into a book.' },
     story: "A feminist bookstore that opened in 1975 and outlasted nearly every chain that tried to bury it. The staff recommendation cards are handwritten, opinionated, and usually right.",
@@ -262,7 +262,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'mystery-to-me', name: 'Mystery to Me', what: 'A neighborhood bookstore on Monroe Street',
-    category: 'bookstore', hood: 'Monroe Street', lat: 43.0645, lng: -89.418, price: 1, setting: 'in', minutes: [20, 45], kids: 1,
+    category: 'bookstore', hood: 'Monroe Street', lat: 43.0647, lng: -89.4172, price: 1, setting: 'in', minutes: [20, 45], kids: 1,
     moods: 'think learn cozy', hours: 'mo-sa 10:00-18:00; su 11:00-16:00',
     why: { think: 'A wall of whodunits, in a shop small enough that an owner may ring you up.' },
     story: "It started as a mystery shop and grew into a full bookstore without giving up the wall of whodunits. Small enough that an owner may well ring you up.",
@@ -346,7 +346,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'madison-sourdough', name: 'Madison Sourdough', what: 'A bakery café that mills its own flour',
-    category: 'food', hood: 'Willy Street', lat: 43.079, lng: -89.37, price: 2, setting: 'in', minutes: [30, 60], kids: 1,
+    category: 'food', hood: 'Willy Street', lat: 43.08, lng: -89.3694, price: 2, setting: 'in', minutes: [30, 60], kids: 1,
     moods: 'eat! cozy date', hours: 'we-su 08:00-15:00', best: ['morning'],
     why: { eat: 'They mill the flour themselves, then build breakfast and lunch on the bread.' },
     story: "A bakery that mills flour from Wisconsin grain and builds a whole breakfast-and-lunch menu on top of the bread. The pastry case empties by early afternoon for a reason.",
@@ -354,7 +354,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'lazy-janes', name: "Lazy Jane's Café", what: 'Breakfast in a creaky Willy Street house',
-    category: 'food', hood: 'Willy Street', lat: 43.0822, lng: -89.363, price: 1, setting: 'in', minutes: [40, 70], kids: 2,
+    category: 'food', hood: 'Willy Street', lat: 43.0854, lng: -89.3617, price: 1, setting: 'in', minutes: [40, 70], kids: 2,
     moods: 'eat! cozy kids', hours: 'daily 07:00-14:00', best: ['morning'],
     why: { eat: 'Warm scones in a creaky old house, and they shout your name up the stairs.' },
     story: "Two floors of an old house filled with thrift-store tables and the smell of scones. They shout your name up the stairs when your food is ready.",
@@ -370,7 +370,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'mint-mark', name: 'Mint Mark', what: 'Small plates in a tiny east-side room',
-    category: 'food', hood: 'Atwood', lat: 43.09, lng: -89.356, price: 3, setting: 'in', minutes: [70, 110], kids: 0,
+    category: 'food', hood: 'Atwood', lat: 43.0919, lng: -89.3605, price: 3, setting: 'in', minutes: [70, 110], kids: 0,
     moods: 'date! eat', hours: 'tu-sa 17:00-22:00',
     why: { date: 'A short menu made for sharing in a narrow room. Order the biscuit for the table first.' },
     story: "A narrow neighborhood restaurant where the menu is short, seasonal, and mostly meant for sharing. The biscuit has a following of its own.",
@@ -404,7 +404,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'weary-traveler', name: 'The Weary Traveler', what: 'A dim, wood-paneled Willy Street freehouse',
-    category: 'bar', hood: 'Willy Street', lat: 43.081, lng: -89.366, price: 2, setting: 'in', minutes: [45, 100], kids: 0,
+    category: 'bar', hood: 'Willy Street', lat: 43.0832, lng: -89.364, price: 2, setting: 'in', minutes: [45, 100], kids: 0,
     moods: 'date! drink eat cozy', hours: 'daily 11:30-23:00', best: ['night'], gem: 0.75,
     why: { date: 'Dark wood, mismatched lamps and a shelf of board games. Take a booth.' },
     story: "Dark wood, board games, mismatched lamps, and a kitchen that takes bar food more seriously than it has to. It feels like the pub of a town slightly more interesting than the one you're in.",
@@ -412,7 +412,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'mickeys', name: "Mickey's Tavern", what: 'A dive with velvet back rooms and a patio',
-    category: 'bar', hood: 'Willy Street', lat: 43.0843, lng: -89.3615, price: 1, setting: 'in', minutes: [40, 90], kids: 0,
+    category: 'bar', hood: 'Willy Street', lat: 43.0879, lng: -89.3587, price: 1, setting: 'in', minutes: [40, 90], kids: 0,
     moods: 'drink! lively date odd', hours: 'daily 16:00-02:00', best: ['night'], gem: 0.8,
     why: { drink: 'A corner tavern in front, velvet couches in the back rooms, and rarely a cover.' },
     story: "From the front it's a corner tavern. Keep walking and it turns into a string of back rooms with velvet couches and odd paintings, then a patio near the Yahara. Often there's a band. There's rarely a cover.",
@@ -428,7 +428,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'harmony-bar', name: 'Harmony Bar & Grill', what: 'A neighborhood bar with a real stage',
-    category: 'bar', hood: 'Atwood', lat: 43.0925, lng: -89.349, price: 1, setting: 'in', minutes: [40, 90], kids: 1,
+    category: 'bar', hood: 'Atwood', lat: 43.0931, lng: -89.3492, price: 1, setting: 'in', minutes: [40, 90], kids: 1,
     moods: 'lively drink! eat', hours: 'daily 11:00-24:00',
     why: { drink: 'A proper corner bar that books blues and roots bands in its back room.' },
     story: "A proper Wisconsin corner bar that happens to book good blues and roots bands in its back room. The walnut burger is better than it has any reason to be.",
@@ -444,7 +444,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'working-draft', name: 'Working Draft Beer Company', what: 'A calm, bright east-side taproom',
-    category: 'bar', hood: 'Willy Street', lat: 43.0805, lng: -89.365, price: 1, setting: 'in', minutes: [40, 80], kids: 1,
+    category: 'bar', hood: 'Willy Street', lat: 43.0833, lng: -89.3653, price: 1, setting: 'in', minutes: [40, 80], kids: 1,
     moods: 'drink date lively', hours: 'tu-th 15:00-22:00; fr 15:00-23:00; sa 12:00-23:00; su 12:00-20:00',
     why: { drink: 'A calm, bright taproom with art on the walls and beers that favor drinkable over extreme.' },
     story: "A brewery taproom that feels more like an art studio than a sports bar: high ceilings, local art on rotation, and beers that favor drinkable over extreme.",
@@ -527,7 +527,7 @@ export const PLACES: Option[] = [
   }),
   place({
     id: 'io-arcade', name: 'I/O Arcade Bar', what: 'Old arcade cabinets and pinball, with a bar',
-    category: 'play', hood: 'Willy Street', lat: 43.0792, lng: -89.3698, price: 1, setting: 'in', minutes: [40, 90], kids: 0,
+    category: 'play', hood: 'Willy Street', lat: 43.0802, lng: -89.3693, price: 1, setting: 'in', minutes: [40, 90], kids: 0,
     moods: 'lively! odd date drink', hours: 'tu-su 16:00-24:00', best: ['night'],
     why: { lively: 'A few dozen arcade cabinets and a pinball row, competitive in a friendly way.' },
     story: "A bar built around a few dozen arcade cabinets and pinball tables, kept in working order by people who care. Competitive in a friendly, slightly nerdy way.",

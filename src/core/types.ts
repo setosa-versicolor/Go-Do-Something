@@ -157,7 +157,7 @@ export interface Landmark {
   kind:
     | 'stadium' | 'arena' | 'terrace' | 'union' | 'tower' | 'hall' | 'glasshouse' | 'airport' | 'woods'
     // The smaller ones (src/ui/scene-landmarks.ts).
-    | 'zoo' | 'shops' | 'mall' | 'mustard' | 'brewery' | 'hatchery' | 'lab' | 'playground' | 'lodge' | 'prow' | 'ballpark' | 'ground' | 'airstrip'
+    | 'zoo' | 'shops' | 'mall' | 'mustard' | 'brewery' | 'hatchery' | 'lab' | 'playground' | 'boathouse' | 'lodge' | 'prow' | 'ballpark' | 'ground' | 'airstrip'
     // And one that is a small town of its own (src/ui/scene-campus.ts).
     | 'campus';
   east: number;
@@ -226,6 +226,15 @@ export interface CityShape {
      */
     stops?: { name: string; kind: 'theatre' | 'arts' | 'gallery' | 'library' | 'castle' | 'chapel' | 'tavern'; x: number; side: 1 | -1; w: number; back?: number; sign?: string }[];
   };
+  /**
+   * The neighbourhoods' own shopping streets. Each follows the road that passes nearest its two ends, with shops and a
+   * few houses down both sides. The `stops` are buildings people know, at their real addresses: which point of the road
+   * they stand at and on which side comes from there (or from `side`: 1 is the left going from `from` to `to`).
+   */
+  mainStreets?: {
+    name: string; from: [east: number, north: number]; to: [east: number, north: number]; colors: string[];
+    stops?: { name: string; kind: 'cinema' | 'turret' | 'diner' | 'row' | 'grocer' | 'bar' | 'dairy' | 'mural' | 'cottage' | 'arched' | 'columns' | 'tavern'; east: number; north: number; w: number; side?: 1 | -1; sign?: string; color?: string }[];
+  }[];
   /** Parts of town that are built their own way. Each is everything within `reach` miles of a line. */
   quarters?: { name: string; style: 'painted' | 'campus' | 'warehouse'; line: number[]; reach: number }[];
   /** Open ground that isn't lawn: tall grass and flowers, or reeds and standing water. */

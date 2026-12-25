@@ -355,6 +355,9 @@ describe('the buildings in the model', () => {
     'Cherokee Marsh': ['Cherokee Marsh'], 'Warner Park': ['Warner Park'], 'Hoyt Park': ['Hoyt Park'], 'Edna Taylor Conservation Park': ['Edna Taylor Conservation Park'],
     'Madison Concourse Hotel': ['Concourse Hotel'], 'The Edgewater': ['The Edgewater', 'Edgewater Hotel'], 'Hilton Monona Terrace': ['Hilton Hotel Monona Terrace'],
     'State Street Brats': ['State Street Brats'], 'Memorial Library': ['UW Memorial Library'], 'The Red Gym': ['UW Red Gym'], 'Madison Museum of Contemporary Art': ['Madison Museum of Contemporary Art'],
+    'Barrymore Theatre': ['Barrymore Theatre'], 'Harmony Bar': ['Harmony Bar'], "Mickey's Tavern": ["Mickey's Tavern"],
+    // Somewhere to eat, shop or rent a canoe on any day, without a program of events.
+    'Machinery Row': [], 'Weary Traveler': [], 'Willy Street Co-op': [], "Monty's Blue Plate Diner": [], 'Mickies Dairy Bar': [], 'Pizza Brutta': [], 'Bloom Bake Shop': [], "Trader Joe's": [], 'Monroe Street': [], 'Wingra Boats': [],
     // Its own calendar is read, and carries its place.
     'Aldo Leopold Nature Center': [],
     'Middleton Airport, Morey Field': [], Epic: [], 'Nevin State Fish Hatchery': [], 'Quarry Ridge': [], 'State Office Building': [], 'City-County Building': [], 'Anchor Bank Building': [], 'Block 100': [],
@@ -362,7 +365,7 @@ describe('the buildings in the model', () => {
     'The Hub': [], 'The James': [], 'Witte Hall': [], 'Sellery Hall': [], 'Ogg Hall': [], 'Van Hise Hall': [], 'Engineering Hall': [], 'WARF Building': [], 'UW Hospital': [], 'American Family Insurance': [], 'Pres House': [],
   };
   const street = shape.promenade!;
-  const drawn = [{ name: 'Wisconsin State Capitol', east: 0, north: 0 }, ...street.stops!.map((s) => ({ name: s.name, ...stopAt(street, s) })), ...shape.landmarks, ...shape.buildings!]
+  const drawn = [{ name: 'Wisconsin State Capitol', east: 0, north: 0 }, ...street.stops!.map((s) => ({ name: s.name, ...stopAt(street, s) })), ...shape.landmarks, ...shape.buildings!, ...shape.mainStreets!.flatMap((m) => m.stops ?? [])]
     .map(({ name, east, north }) => ({ name, east, north }));
   // Parks are wide and a listing gives one gate of them; a building has to be hit.
   const WIDE = /Park|Marsh|Preserve|Conservancy|Arboretum|Point|Springs|Zoo/;

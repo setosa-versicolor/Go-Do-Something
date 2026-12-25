@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { shape } from '../src/cities/madison';
 import { addSites } from '../src/ui/scene-landmarks';
+import { addMainStreets, planMain } from '../src/ui/scene-main';
 import { addPromenade } from '../src/ui/scene-street';
 
 // Two surfaces in exactly the same place flicker: which of them is in front is down to rounding, and changes as the
@@ -121,14 +122,34 @@ function fights(draw: (add: (o: THREE.Object3D) => void, block: (...a: [number, 
 const say = (list: ReturnType<typeof fights>['found']) => [...new Set(list.map((f) => `east ${f.at[0].toFixed(3)} north ${(-f.at[2]).toFixed(3)} up ${f.at[1].toFixed(3)}: ${f.colors.join(' on ')}`))];
 
 describe('the model has no two surfaces in one place', () => {
-  it('along State Street', () => {
+  /** Draws a street with a pretend canvas for its signs, and dice of its own. */
+  const drawn = (draw: (scene: THREE.Scene, block: Parameters<Parameters<typeof fights>[0]>[1], rand: () => number) => void) => {
     const pen = new Proxy({}, { get: (_, key) => (key === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true });
     const before = globalThis.document;
     globalThis.document = { createElement: () => ({ getContext: () => pen, width: 0, height: 0, style: {} }) } as unknown as Document;
     let n = 7;
     const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
-    const r = fights((add, block) => addPromenade({ scene: { add: (...o: THREE.Object3D[]) => o.forEach(add) } as unknown as THREE.Scene, walk: shape.promenade!, mat: new THREE.MeshBasicMaterial(), town: { block, lamp: () => undefined }, rand, lit: [], free: () => true }));
+    const r = fights((add, block) => draw({ add: (...o: THREE.Object3D[]) => o.forEach(add) } as unknown as THREE.Scene, block, rand));
     globalThis.document = before;
+    return r;
+  };
+  it('along State Street', () => {
+    const r = drawn((scene, block, rand) => addPromenade({ scene, walk: shape.promenade!, mat: new THREE.MeshBasicMaterial(), town: { block, lamp: () => undefined }, rand, lit: [], free: () => true }));
+    expect(r.faces).toBeGreaterThan(1000);
+    expect(say(r.found)).toEqual([]);
+  });
+  it.each(shape.mainStreets!.map((m) => [m.name, m] as const))('along %s', (_name, m) => {
+    let lowest = Infinity;
+    const r = drawn((scene, block, rand) => {
+      const plans = [planMain(m, shape.roads.map((x) => x.slice(1)), () => true, rand)];
+      // The road lies at 0.02: a wall that starts lower has its doors and shop windows buried.
+      const above: typeof block = (e, n, w, d, h, turn, color, y0 = 0, ...rest) => {
+        lowest = Math.min(lowest, y0);
+        block(e, n, w, d, h, turn, color, y0, ...rest);
+      };
+      addMainStreets({ scene, plans, mat: new THREE.MeshBasicMaterial(), town: { block: above, lamp: () => undefined }, rand, lit: [] });
+    });
+    expect(lowest).toBeGreaterThan(0.02);
     expect(r.faces).toBeGreaterThan(1000);
     expect(say(r.found)).toEqual([]);
   });

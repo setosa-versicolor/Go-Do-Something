@@ -56,13 +56,13 @@ const NEON = ['#ff6a5a', '#5ad0ff', '#ffd24d', '#7af0a0', '#ff8ad0'];
 const STONE = '#efe7d6';
 
 /** Lettering on a sign: where its middle is, which way it faces (along the street, and to its left), and its size. */
-interface Lettering { text: string; upright: boolean; x: number; y: number; z: number; facing: [number, number]; w: number; h: number }
+export interface Lettering { text: string; upright: boolean; x: number; y: number; z: number; facing: [number, number]; w: number; h: number; board?: string; ink?: string; edge?: string }
 
 /** What the street is drawn with. `k` is plain, `glass` lights up warm after dark, and `neon` in its own colours. */
-interface Paints { k: Kit; glass: Kit; neon: Kit; letters: Lettering[] }
+export interface Paints { k: Kit; glass: Kit; neon: Kit; letters: Lettering[] }
 
 /** The same kits, standing at one building's door: x along its front, d back from the pavement's edge (less than 0 is out over it). */
-function atDoor(p: Paints, s: Stop) {
+export function atDoor(p: Paints, s: Pick<Stop, 'x' | 'side' | 'back'>) {
   const z = (d: number) => s.side * (KERB + (s.back ?? 0) + d);
   const box = (k: Kit) => (x: number, y: number, d: number, w: number, h: number, deep: number, color: string) => k.box(s.x + x, y, z(d), w, h, deep, color);
   return {
@@ -208,11 +208,11 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
   },
 };
 
-/** A café table under its umbrella. */
-function umbrella(k: Kit, x: number, z: number, color: string, s = 1) {
-  k.box(x, 0.0235 * s, z, 0.0009, 0.016 * s, 0.0009, '#8d8a80');
-  k.drum(x, 0.0235 * s, z, 0.0032 * s, 0.0032 * s, 0.001, '#f1ede2', 8);
-  k.drum(x, 0.0315 * s, z, 0, 0.0072 * s, 0.0036 * s, color, 8);
+/** A café table under its umbrella. On State Street, where the buildings start below the pavement, its foot is at 0.0155; `down` takes it lower. */
+export function umbrella(k: Kit, x: number, z: number, color: string, s = 1, down = 0) {
+  k.box(x, 0.0235 * s - down, z, 0.0009, 0.016 * s, 0.0009, '#8d8a80');
+  k.drum(x, 0.0235 * s - down, z, 0.0032 * s, 0.0032 * s, 0.001, '#f1ede2', 8);
+  k.drum(x, 0.0315 * s - down, z, 0, 0.0072 * s, 0.0036 * s, color, 8);
 }
 
 /** The gaps left along one side once the named buildings and the cross streets have taken their room. */
@@ -229,6 +229,54 @@ export function gaps(p: Promenade, side: 1 | -1): [from: number, to: number][] {
     at = Math.max(at, b);
   }
   return open;
+}
+
+type Lit = { m: THREE.MeshLambertMaterial; k: number }[];
+
+/** What windows and tube lights are made of: plain by day, and after dark one glows warm and the other in its own colours. */
+export function afterDark(lit: Lit) {
+  const glassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#ffc97e', emissiveIntensity: 0 });
+  const neonMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0 });
+  neonMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;');
+  };
+  lit.push({ m: glassMat, k: 0.85 }, { m: neonMat, k: 1.1 });
+  return { glassMat, neonMat };
+}
+
+/** A sign with its lettering, at a spot on a street that runs `turn`. */
+export function hang(l: Lettering, [e, n]: [east: number, north: number], turn: number, lit: Lit): THREE.Mesh {
+  const [cw, ch] = l.upright ? [96, Math.round((96 * l.h) / l.w)] : [Math.round((72 * l.w) / l.h), 72];
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [cw, ch];
+  const x = c.getContext('2d')!;
+  x.fillStyle = l.board ?? '#a3322b';
+  x.fillRect(0, 0, cw, ch);
+  x.strokeStyle = l.edge ?? '#ffcf5a';
+  x.lineWidth = 5;
+  x.strokeRect(5, 5, cw - 10, ch - 10);
+  x.fillStyle = l.ink ?? '#fff6de';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  if (l.upright) {
+    const step = (ch - 26) / l.text.length;
+    x.font = `800 ${Math.min(74, Math.floor(step * 1.04))}px Arial, sans-serif`;
+    [...l.text].forEach((letter, i) => x.fillText(letter, cw / 2, 13 + step * (i + 0.54)));
+  } else {
+    x.font = '800 50px Arial, sans-serif';
+    x.fillText([...l.text].join('\u2009'), cw / 2, ch / 2 + 3, cw - 30);
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const face = new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0 });
+  lit.push({ m: face, k: 0.95 });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(l.w, l.h), face);
+  sign.position.set(e, l.y, -n);
+  // The plane's own face looks along the scene's z; turn it to look the way the sign does.
+  const [fe, fn] = [l.facing[0] * Math.cos(turn) - l.facing[1] * Math.sin(turn), l.facing[0] * Math.sin(turn) + l.facing[1] * Math.cos(turn)];
+  sign.rotation.y = Math.atan2(fe, -fn);
+  return sign;
 }
 
 export interface StreetContext {
@@ -251,48 +299,30 @@ export function addPromenade({ scene, walk: w, mat, town, rand, free, lit }: Str
   drawStreet(paints, w, length, rand, (x, z) => free(...onStreet(w, x, z)));
   for (const s of w.stops ?? []) STOPS[s.kind](paints, s);
 
-  const glassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#ffc97e', emissiveIntensity: 0 });
-  const neonMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0 });
-  neonMat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb;');
-  };
-  lit.push({ m: glassMat, k: 0.85 }, { m: neonMat, k: 1.1 });
+  const { glassMat, neonMat } = afterDark(lit);
   for (const m of [plain.mesh(mat), panes.mesh(glassMat), tubes.mesh(neonMat)]) if (m) scene.add(m);
 
-  for (const l of paints.letters) {
-    const [cw, ch] = l.upright ? [96, Math.round((96 * l.h) / l.w)] : [Math.round((72 * l.w) / l.h), 72];
-    const c = document.createElement('canvas');
-    [c.width, c.height] = [cw, ch];
-    const x = c.getContext('2d')!;
-    x.fillStyle = '#a3322b';
-    x.fillRect(0, 0, cw, ch);
-    x.strokeStyle = '#ffcf5a';
-    x.lineWidth = 5;
-    x.strokeRect(5, 5, cw - 10, ch - 10);
-    x.fillStyle = '#fff6de';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    if (l.upright) {
-      const step = (ch - 26) / l.text.length;
-      x.font = `800 ${Math.min(74, Math.floor(step * 1.04))}px Arial, sans-serif`;
-      [...l.text].forEach((letter, i) => x.fillText(letter, cw / 2, 13 + step * (i + 0.54)));
-    } else {
-      x.font = '800 50px Arial, sans-serif';
-      x.fillText([...l.text].join('\u2009'), cw / 2, ch / 2 + 3, cw - 30);
-    }
-    const map = new THREE.CanvasTexture(c);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    const face = new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0 });
-    lit.push({ m: face, k: 0.95 });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(l.w, l.h), face);
-    const [e, n] = onStreet(w, l.x, l.z);
-    sign.position.set(e, l.y, -n);
-    // The plane's own face looks along the scene's z; turn it to look the way the sign does.
-    const [fe, fn] = [l.facing[0] * Math.cos(turn) - l.facing[1] * Math.sin(turn), l.facing[0] * Math.sin(turn) + l.facing[1] * Math.cos(turn)];
-    sign.rotation.y = Math.atan2(fe, -fn);
-    scene.add(sign);
-  }
+  for (const l of paints.letters) scene.add(hang(l, onStreet(w, l.x, l.z), turn, lit));
+}
+
+/** One shop, wall to wall with the next: a lit window, a sign over it, an awning, and something along the roof. `n` is which it is, for the variety, and
+ * `level` that its floor is level with the pavement. */
+export function shopfront({ k, glass, neon }: Omit<Paints, 'letters'>, { x, side, lot, h, paint, n, level = false }: { x: number; side: 1 | -1; lot: number; h: number; paint: string; n: number; level?: boolean }) {
+  const at = (d: number) => side * (KERB + d);
+  k.block(x, at(0.0235), lot * 0.96, 0.045, h, paint);
+  glass.box(x, 0.0095, at(0.0008), lot * 0.76, 0.013, 0.0016, '#54697a');
+  k.box(x, 0.0095, at(0.0004), 0.0018, 0.013, 0.0028, '#f6f0e2');
+  k.box(x, 0.0192, at(0), lot * 0.84, 0.0042, 0.0022, SIGNS[(n * 5) % SIGNS.length]!);
+  const top = (n * 3) % 4;
+  k.box(x, h + 0.0008, at(0.001), lot * 0.98, 0.0038, 0.0045, '#f6f0e2');
+  if (top === 1) k.gable(x, h + 0.0025, at(0.0015), lot * 0.6, 0.0075, 0.0035, '#f6f0e2');
+  if (top === 2) k.box(x, h + 0.0055, at(0.0015), lot * 0.42, 0.0065, 0.003, paint);
+  const [a, b, out] = [x - lot * 0.4, x + lot * 0.4, at(-0.0085)];
+  if (n % 3) k.solid([a, 0.0178, at(-0.0005), b, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0138, out], AWNINGS[(n * 7) % AWNINGS.length]!);
+  else neon.box(x + lot * 0.3, 0.0265, at(-0.0045), 0.0014, 0.0085, 0.0075, NEON[n % NEON.length]!);
+  // Tables out on the pavement here and there, with no one at them yet.
+  if (n % 2) for (const dx of [-0.24, 0.24]) umbrella(k, x + lot * dx, at(-0.0068), AWNINGS[(n * 5 + 1) % AWNINGS.length]!, 0.88, level ? 0.0136 : 0);
+  else k.box(x - lot * 0.2, level ? 0.002 : 0.0245, at(-0.0065), 0.011, 0.004, 0.0035, '#a8705a'), k.ball(x - lot * 0.2, level ? 0.005 : 0.0275, at(-0.0065), 0.0028, ['#e8637a', '#f2c230', '#b06ac0'][n % 3]!, [1.9, 0.8, 0.8]);
 }
 
 /** The street itself, its shops, and the green at its far end. */
@@ -328,21 +358,7 @@ function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, ra
         // Lower on the left, which is the side most often looked over.
         const h = (side < 0 ? 0.036 : 0.03) + Math.floor(rand() * 3) * 0.0075;
         const paint = p.colors[(n * 5 + Math.floor(rand() * 2)) % p.colors.length]!;
-        const at = (d: number) => side * (KERB + d);
-        k.block(x, at(0.0235), lot * 0.96, 0.045, h, paint);
-        glass.box(x, 0.0095, at(0.0008), lot * 0.76, 0.013, 0.0016, '#54697a');
-        k.box(x, 0.0095, at(0.0004), 0.0018, 0.013, 0.0028, '#f6f0e2');
-        k.box(x, 0.0192, at(0), lot * 0.84, 0.0042, 0.0022, SIGNS[(n * 5) % SIGNS.length]!);
-        const top = (n * 3) % 4;
-        k.box(x, h + 0.0008, at(0.001), lot * 0.98, 0.0038, 0.0045, '#f6f0e2');
-        if (top === 1) k.gable(x, h + 0.0025, at(0.0015), lot * 0.6, 0.0075, 0.0035, '#f6f0e2');
-        if (top === 2) k.box(x, h + 0.0055, at(0.0015), lot * 0.42, 0.0065, 0.003, paint);
-        const [a, b, out] = [x - lot * 0.4, x + lot * 0.4, at(-0.0085)];
-        if (n % 3) k.solid([a, 0.0178, at(-0.0005), b, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0138, out], AWNINGS[(n * 7) % AWNINGS.length]!);
-        else neon.box(x + lot * 0.3, 0.0265, at(-0.0045), 0.0014, 0.0085, 0.0075, NEON[n % NEON.length]!);
-        // Tables out on the pavement here and there, with no one at them yet.
-        if (n % 2) for (const dx of [-0.24, 0.24]) umbrella(k, x + lot * dx, at(-0.0068), AWNINGS[(n * 5 + 1) % AWNINGS.length]!, 0.88);
-        else k.box(x - lot * 0.2, 0.0245, at(-0.0065), 0.011, 0.004, 0.0035, '#a8705a'), k.ball(x - lot * 0.2, 0.0275, at(-0.0065), 0.0028, ['#e8637a', '#f2c230', '#b06ac0'][n % 3]!, [1.9, 0.8, 0.8]);
+        shopfront({ k, glass, neon }, { x, side, lot, h, paint, n });
       }
     }
   }

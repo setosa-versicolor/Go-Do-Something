@@ -5,6 +5,7 @@ import { CATEGORIES, MOODS } from '../src/core/types';
 import { city, places, shape, venues } from '../src/cities/madison';
 import { SITES } from '../src/ui/scene-landmarks';
 import { hillAt } from '../src/ui/scene-land';
+import { back, planMain } from '../src/ui/scene-main';
 import { alongStreet, drawnAt, gaps, stopAt } from '../src/ui/scene-street';
 
 describe('the Madison list', () => {
@@ -153,6 +154,43 @@ describe('the shape of the city', () => {
     }
     // And room for shops between them, on both sides.
     for (const side of [-1, 1] as const) expect(gaps(p, side).reduce((sum, [a, b]) => sum + b - a, 0)).toBeGreaterThan(0.1);
+  });
+
+  describe.each(shape.mainStreets!.map((m) => [m.name, m] as const))('%s', (_name, m) => {
+    let n = 11;
+    const plan = planMain(m, shape.roads.map((r) => r.slice(1)), (e, k) => water(e, k) > 0.012, () => (n = (n * 16807) % 2147483647) / 2147483647);
+
+    it('follows its road, with shops down both sides and houses among them', () => {
+      expect(plan.path.length).toBeGreaterThan(50);
+      for (const side of [1, -1]) expect(plan.shops.filter((s) => s.side === side).length).toBeGreaterThan(5);
+      expect(plan.homes.length).toBeGreaterThan(3);
+    });
+
+    it('has the buildings people know at their addresses, on the right side of the road', () => {
+      expect(plan.stops.map((s) => s.name)).toEqual(m.stops!.map((s) => s.name));
+      for (const s of plan.stops) {
+        const real = m.stops!.find((x) => x.name === s.name)!;
+        expect(Math.hypot(s.middle[0] - real.east, s.middle[1] - real.north), s.name).toBeLessThan(0.06);
+        expect(water(...s.middle), s.name).toBeGreaterThan(0.012);
+      }
+    });
+
+    it('stands none of it in the lake or on top of anything else', () => {
+      const all = [
+        ...plan.stops.map((s) => ({ name: s.name, at: s.middle, turn: s.turn, w: s.w, d: 0.036 })),
+        ...plan.shops.map((s) => ({ name: `shop ${s.n}`, at: back(s, 0.0495), turn: s.turn, w: s.lot * 0.96, d: 0.045 })),
+        ...plan.homes.map((h, i) => ({ name: `house ${i}`, at: [h.east, h.north] as [number, number], turn: h.turn, w: 0.054, d: 0.042 })),
+      ];
+      // Two rectangles are apart if, seen along some side of one of them, there is daylight between them.
+      const apart = (a: (typeof all)[number], b: (typeof all)[number]) => [a.turn, a.turn + Math.PI / 2, b.turn, b.turn + Math.PI / 2].some((t) => {
+        const reach = (r: typeof a) => (Math.abs(Math.cos(t - r.turn)) * r.w + Math.abs(Math.sin(t - r.turn)) * r.d) / 2;
+        return Math.abs((b.at[0] - a.at[0]) * Math.cos(t) + (b.at[1] - a.at[1]) * Math.sin(t)) > reach(a) + reach(b) - 0.004;
+      });
+      for (const [i, a] of all.entries()) {
+        expect(water(...a.at), a.name).toBeGreaterThan(0.01);
+        for (const b of all.slice(i + 1)) expect(apart(a, b), `${a.name} and ${b.name}`).toBe(true);
+      }
+    });
   });
 
   it('puts a show at the Orpheum or the Overture at that building, though the street is drawn further out than it is', () => {

@@ -47,6 +47,42 @@ export const shape: CityShape = {
     ],
     colors: ['#e9c46a', '#d9694a', '#f1e3c6', '#6fa8a0', '#c9563f', '#5f8f8a', '#8fb0c9', '#f0b48a', '#b7c48a', '#d98a4a', '#c98aa0', '#e2a45a'],
   },
+  // Addresses from OpenStreetMap. All are drawn from photographs but the Weary Traveler and the Co-op,
+  // which are plain guesses still.
+  mainStreets: [
+    {
+      name: 'Willy Street', from: [0.424, 0.103], to: [1.36, 1.02],
+      colors: ['#c9563f', '#e9c46a', '#6f9fb5', '#8f4a3a', '#d8c494', '#7fa07a', '#a98bb5', '#d98a4a', '#efe3c8', '#5f8f8a'],
+      stops: [
+        // (A few doors along from its middle, to where there is shore enough behind it.)
+        { name: 'Machinery Row', kind: 'row', ...lightsAt(43.0764, -89.3743), w: 0.1 },
+        { name: 'Weary Traveler', kind: 'bar', ...lightsAt(43.0832, -89.364), w: 0.042, sign: 'WEARY TRAVELER', color: '#8f4a3a' },
+        { name: 'Willy Street Co-op', kind: 'grocer', ...lightsAt(43.0835, -89.3628), w: 0.062, sign: 'WILLY ST CO-OP' },
+        { name: "Mickey's Tavern", kind: 'turret', ...lightsAt(43.0879, -89.3587), w: 0.05, sign: "MICKEY'S" },
+      ],
+    },
+    {
+      name: 'Atwood Avenue', from: [1.41, 1.11], to: [2.1, 1.325],
+      colors: ['#c6a57a', '#b86b4a', '#6fa8a0', '#efe3c8', '#8f4a3a', '#e2a45a', '#8fb0c9', '#d9785a', '#d8c494'],
+      stops: [
+        { name: 'Barrymore Theatre', kind: 'cinema', ...lightsAt(43.0931, -89.3523), w: 0.09, sign: 'BARRYMORE' },
+        { name: "Monty's Blue Plate Diner", kind: 'diner', ...lightsAt(43.0924, -89.3519), w: 0.07, sign: 'Blue Plate' },
+        { name: 'Harmony Bar', kind: 'tavern', ...lightsAt(43.0931, -89.3492), w: 0.062, sign: 'HARMONY', side: -1 },
+      ],
+    },
+    {
+      name: 'Monroe Street', from: [-1.44, -0.49], to: [-2.36, -1.3],
+      colors: ['#a8623f', '#5f7180', '#c98f5a', '#8f4038', '#dcd6c8', '#4d5a58', '#c9a889', '#7d3f33', '#8fa3b3'],
+      stops: [
+        { name: 'Mickies Dairy Bar', kind: 'dairy', ...lightsAt(43.0674, -89.413), w: 0.046, sign: 'Mickies DAIRY BAR' },
+        { name: 'Pizza Brutta', kind: 'cottage', ...lightsAt(43.0651, -89.4164), w: 0.06 },
+        { name: 'Bloom Bake Shop', kind: 'mural', ...lightsAt(43.0647, -89.4169), w: 0.042 },
+        // The one with the bowed gable, a door or two past Bloom. It answers to the street's name.
+        { name: 'Monroe Street', kind: 'arched', ...lightsAt(43.0646, -89.4172), w: 0.046 },
+        { name: "Trader Joe's", kind: 'columns', ...lightsAt(43.0649, -89.4175), w: 0.07, sign: "TRADER JOE'S" },
+      ],
+    },
+  ],
   quarters: [
     { name: 'Marquette and Willy Street', style: 'painted', line: [0.62, 0.2, 1.1, 0.52, 1.42, 0.84], reach: 0.19 },
     { name: 'Tenney-Lapham', style: 'painted', line: [0.42, 0.72, 1.0, 1.32], reach: 0.16 },
@@ -147,6 +183,8 @@ export const shape: CityShape = {
     at('Olbrich Gardens', 'glasshouse', 43.0937, -89.3344),
     at('Dane County Regional Airport', 'airport', 43.1399, -89.3375, { turn: 0.6 }),
     at('Henry Vilas Zoo', 'zoo', 43.0598, -89.4105),
+    // (A few yards up the shore from its address, which the simplified lake would put in the water.)
+    at('Wingra Boats', 'boathouse', 43.0556, -89.4269, { turn: 0.2 }),
     at('First Unitarian Meeting House', 'prow', 43.0757, -89.4348, { turn: -0.9 }),
     at('Breese Stevens Field', 'ground', 43.084, -89.3739, { turn: Math.PI / 4 }),
     at('Warner Park Duck Pond', 'ballpark', 43.1297, -89.3662),

@@ -15,6 +15,7 @@ import type { CityShape, Landmark } from '../core/types';
 import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
+import { addMainStreets, besideMain, FLOOR, HEIGHT, planMain } from './scene-main';
 import { addPromenade, alongStreet, drawnAt, onStreet, SHOPS, stopAt, TALL } from './scene-street';
 import { HALL_TALL } from './scene-campus';
 import { addSites, createKit, SITES } from './scene-landmarks';
@@ -1135,6 +1136,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const roofTone = new THREE.Color();
   /** Pitched and hipped roofs, which take the snow themselves: triangles, with a colour each. */
   const pitched = createKit();
+  /** Rolls the dice for a building without putting it up, where something else now stands in its place. */
+  let ghost = false;
+  /** Which dice pick the windows: a part of town added later brings its own. */
+  let panes = rand;
   /** One box: walls with windows (or plain), and a flat roof a shade darker. */
   const box = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, y0 = 0, plain = false, roofed = true) => {
     const c = Math.cos(turn);
@@ -1143,8 +1148,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const cs = [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)];
     tmp.set(color);
     const shade = [1, 0.9, 0.82, 0.93];
-    const u0 = Math.floor(rand() * 4);
-    const v0 = Math.floor(rand() * 4);
+    const u0 = Math.floor(panes() * 4);
+    const v0 = Math.floor(panes() * 4);
+    if (ghost) return;
     for (let i = 0; i < 4; i++) {
       const [ax, az] = cs[i]!;
       const [bx, bz] = cs[(i + 1) % 4]!;
@@ -1310,6 +1316,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const { x, z, length } = alongStreet(walk, east, north);
     return x > -0.04 && x < length + (walk.mall ?? 0) + pad && Math.abs(z) < (x < length ? SHOPS : 0.05) + pad;
   };
+  // The neighbourhoods' shopping streets (scene-main.ts), and the houses that stand among their shops. Their own dice, as
+  // with everything added since: the rest of the town stays where it was.
+  const mains = (shape.mainStreets ?? []).map((m, i) => planMain(m, roads.map((r) => r.slice(1)), (east, north) =>
+    !wet(east, north, 0.012) && !onRiver(east, north, 0.052) && !quiet(east, north) && !against(east, north, 0.03) && !onRoad(east, north, 0.036), seeded(1846 + i)));
+  const onMain = besideMain(mains);
   const quarterAt = (east: number, north: number) => shape.quarters?.find((q) => {
     for (let i = 0; i + 3 < q.line.length; i += 2) {
       const [ax, ay, bx, by] = [q.line[i]!, q.line[i + 1]!, q.line[i + 2]!, q.line[i + 3]!];
@@ -1344,6 +1355,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const WAREHOUSE = ['#b5614a', '#c47a58', '#a3503d', '#d0a07c', '#bd7050'];
   /** Where each of these stands, so the houses further out don't land on them. */
   const built: [number, number][] = [];
+  /** And of those, the ones that were really put up: the rest are gaps for a house to fill. */
+  const stood: [number, number][] = [];
   const STEP = 0.082;
   const EDGE = 1.75;
   for (let u = -EDGE; u <= EDGE; u += STEP) {
@@ -1354,6 +1367,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const ring = Math.max(Math.abs(u), Math.abs(v));
       if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045) || onRiver(east, north, 0.055) || onWalk(east, north, 0.034)) continue;
       const quarter = quarterAt(east, north);
+      ghost = onMain(east, north, 0.048);
       if (quarter === 'painted' && d > 0.7) {
         if (wet(east, north, 0.085)) continue; // a strip of beach
         // Porches face the street, so they all look the same way or straight back at it.
@@ -1371,8 +1385,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       if (quarter === 'campus' && rand() < 0.72) {
         const [w, dd, hh] = [0.064 + rand() * 0.012, 0.036 + rand() * 0.008, 0.026 + rand() * 0.024];
         hall(east, north, along ? w : dd, along ? dd : w, hh, shape.gridTurn, pick(SANDSTONE), pick(TILE));
+        if (!ghost) stood.push([east, north]);
         continue;
       }
+      if (!ghost) stood.push([east, north]);
       if (quarter === 'warehouse' && rand() < 0.78) {
         // Brick, broad and low, with a row of skylights standing up along the roof.
         const hh = 0.03 + rand() * 0.016;
@@ -1384,6 +1400,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       raise(east, north, along ? long : short, along ? short : long, h, shape.gridTurn, pick(quarter === 'campus' ? BRICK : TONES), core && h > 0.1 && rand() < 0.2 ? 'stepped' : 'slab');
     }
   }
+  ghost = false;
   // The middles of the towns around, the same way: a few blocks of low storefronts.
   const districts = shape.districts ?? [];
   for (const t of districts) {
@@ -1418,6 +1435,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   const sites = addSites(shape.landmarks, siteMat, townKit);
   if (sites) scene.add(sites);
+  panes = seeded(1901);
+  addMainStreets({ scene, plans: mains, mat: siteMat, town: townKit, rand: seeded(1893), lit });
+  panes = rand;
   if (walk) addPromenade({ scene, walk, mat: siteMat, town: townKit, rand, lit, free: (east, north) => !against(east, north, 0.021) && !onRoad(east, north, 0.036) });
   for (const m of shape.landmarks) {
     // Two halls on the campus: buff stone and red tile over the lake, and the columned one at the top of its hill.
@@ -1483,11 +1503,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   lit.push({ m: houseMat, k: 0.8 });
   const roofMat = flat('#ffffff');
   const HOUSES = painted.length + (lowMemory ? 2000 : 3400);
-  const houses = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.03, 0.038), houseMat, HOUSES);
+  // The neighbourhoods near the middle are filled in besides (below), up to this many more.
+  const MORE = lowMemory ? 900 : 2400;
+  const houses = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.03, 0.038), houseMat, HOUSES + MORE);
   const roofGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.052, 3, 1);
   roofGeo.rotateZ(Math.PI / 2);
   roofGeo.scale(1, 0.55, 1);
-  const roofs = new THREE.InstancedMesh(roofGeo, roofMat, HOUSES);
+  const roofs = new THREE.InstancedMesh(roofGeo, roofMat, HOUSES + MORE);
   const roofTints: string[] = [];
   const chimneys: { x: number; z: number }[] = [];
   placed = 0;
@@ -1515,16 +1537,21 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const PAINT = ['#e8b84a', '#6f9fb5', '#d9785a', '#8fb58a', '#a98bb5', '#f0e2c0', '#5f8f8a', '#e59a8a', '#c9d3a0', '#7f8fc0', '#f4ead8'];
   const porches: THREE.Matrix4[] = [];
   /** One house. `tall` stretches it upward; the painted ones have a porch across the front. */
-  const settle = (east: number, north: number, turn: number, s: number, tall: number, color: string, roof: string, porch: boolean) => {
+  let homes = 0;
+  const settle = (east: number, north: number, turn: number, s: number, tall: number, color: string, roof: string, porch: boolean, dice = rand) => {
+    placed++;
+    const glow = dice() < 0.55 ? WINDOW[Math.floor(dice() * WINDOW.length)]! : null;
+    // Where a shopping street has since been built, the house that stood there is gone (but the dice were rolled for it).
+    if (dice === rand && onMain(east, north, 0.048)) return;
     dummy.position.set(east, 0.015 * s * tall, -north);
     dummy.scale.set(s, s * tall, s);
     dummy.rotation.set(0, turn, 0);
     dummy.updateMatrix();
-    houses.setMatrixAt(placed, dummy.matrix);
-    houses.setColorAt(placed, tmp.set(color));
+    houses.setMatrixAt(homes, dummy.matrix);
+    houses.setColorAt(homes, tmp.set(color));
     dummy.position.y = (0.03 * tall + 0.007 * tall) * s;
     dummy.updateMatrix();
-    roofs.setMatrixAt(placed, dummy.matrix);
+    roofs.setMatrixAt(homes, dummy.matrix);
     if (porch) {
       dummy.position.y = 0;
       dummy.scale.set(s, s, s);
@@ -1533,9 +1560,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
     roofTints.push(roof);
     chimneys.push({ x: east, z: -north });
-    roofs.setColorAt(placed, tmp.set(roof));
-    if (rand() < 0.55) lamps.push({ x: east, y: 0.03, z: -north, color: pick(WINDOW), size: 0.03 });
-    placed++;
+    roofs.setColorAt(homes, tmp.set(roof));
+    if (glow) lamps.push({ x: east, y: 0.03, z: -north, color: glow, size: 0.03 });
+    stood.push([east, north]);
+    homes++;
   };
   const SHINGLE = ['#94705c', '#757d85', '#a5604c', '#857b6e'];
   for (const [e, n] of [...built, ...painted.map((h) => [h.east, h.north] as [number, number])]) lots.set(`${Math.floor(e / LOT)},${Math.floor(n / LOT)}`, [e, n]);
@@ -1568,7 +1596,56 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const s = 0.9 + rand() * (old ? 0.25 : 0.5); // (a porch takes room too)
     settle(east, north, turn, s, old ? 1.3 : 1, pick(old ? PAINT : ['#e8dfd0', '#d8c7a8', '#c9d3d8', '#e3c9b0', '#b9c4a8', '#d6b8a0', '#f0ead8']), pick(SHINGLE), old);
   }
-  houses.count = roofs.count = placed;
+  {
+    // That spreads the houses over eleven miles, which leaves the old neighbourhoods near the middle, where they stand
+    // closest, looking half empty. So those are filled in: rows along the street grid, two back to back and then a
+    // street, as thick as the map says and thinning into the scatter further out.
+    const dice = seeded(1856);
+    const one = <T,>(list: T[]): T => list[Math.floor(dice() * list.length)]!;
+    const yards = new Map<string, [number, number][]>();
+    const key = (e: number, n: number) => `${Math.floor(e / 0.08)},${Math.floor(n / 0.08)}`;
+    const claim = (e: number, n: number) => { const k = key(e, n); const l = yards.get(k); if (l) l.push([e, n]); else yards.set(k, [[e, n]]); };
+    const near = (e: number, n: number) => {
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (yards.get(key(e + i * 0.08, n + j * 0.08))?.some((o) => Math.hypot(o[0] - e, o[1] - n) < 0.063)) return true;
+      return false;
+    };
+    for (const at of stood) claim(...at);
+    for (const m of mains) for (const h of m.homes) {
+      settle(h.east, h.north, h.turn, 1.02 + dice() * 0.1, 1.3, one(PAINT), one(SHINGLE), true, dice);
+      claim(h.east, h.north);
+    }
+    const FAR = lowMemory ? 3.2 : 4.4;
+    const spots: { east: number; north: number; turn: number; r: number }[] = [];
+    // Downtown's grid runs with the isthmus; a couple of miles out the streets square up to the compass.
+    for (const turn of [shape.gridTurn, 0]) {
+      const [c, sn] = [Math.cos(turn), Math.sin(turn)];
+      for (let row = -Math.ceil(FAR / 0.1025); row <= FAR / 0.1025; row++) {
+        for (let u = -FAR; u <= FAR; u += 0.076) {
+          const v = row * 0.1025 + (row % 2 ? -0.009 : 0.009);
+          const [east, north] = [u * c - v * sn + (dice() - 0.5) * 0.01, u * sn + v * c + (dice() - 0.5) * 0.01];
+          const r = Math.hypot(east, north);
+          if (r > FAR || (r < 2.6) !== (turn !== 0)) continue;
+          // Every house faces its street, and the row behind it faces the next one.
+          spots.push({ east, north, turn: turn + (row % 2 ? 0 : Math.PI), r });
+        }
+      }
+    }
+    // The map counts streets, and an old neighbourhood of long blocks is as full of houses as one of short ones.
+    const thick = (digit: number) => (digit < 0.2 ? digit : Math.min(0.94, digit ** 0.55 * 1.02));
+    // Nearest first, so that if they run out it is at the edge.
+    for (const { east, north, turn, r } of spots.sort((a, b) => a.r - b.r)) {
+      if (homes >= HOUSES + MORE) break;
+      const quarter = quarterAt(east, north);
+      const roll = dice();
+      if (r < 0.9 || quarter === 'campus' || (quarter === 'warehouse' && r < 1.5)) continue;
+      if (roll > thick(settled(east, north)) * Math.min(1, Math.max(0.12, (FAR - r) / 1.5))) continue;
+      if (near(east, north) || onMain(east, north, 0.028) || wet(east, north, 0.07) || quiet(east, north) || onRoad(east, north, 0.045) || onRiver(east, north, 0.055) || onWalk(east, north, 0.05) || inDistrict(east, north) || taken(east, north, 0.11)) continue;
+      const old = quarter === 'painted';
+      settle(east, north, turn, old ? 0.98 + dice() * 0.16 : 0.9 + dice() * 0.2, old ? 1.3 : 1.08, one(old ? PAINT : ['#e8dfd0', '#d8c7a8', '#c9d3d8', '#e3c9b0', '#b9c4a8', '#d6b8a0', '#f0ead8', '#a9bcc6', '#d9b98c']), one(SHINGLE), old, dice);
+      claim(east, north);
+    }
+  }
+  houses.count = roofs.count = placed = homes;
   scene.add(houses, roofs);
   if (porches.length) {
     // A deck, a roof over it, and three white posts between.
@@ -1680,6 +1757,27 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const a = rand() * Math.PI * 2;
       forest.push({ east: h.east + Math.cos(a) * d, north: h.north + Math.sin(a) * d, s: 0.6 + rand() * 0.5, conifer: rand() < 0.2, roll: rand() });
     }
+  }
+  {
+    // Among the houses near the middle the trees come down to a size to stand in a yard, and there are more of them.
+    const parks = shape.landmarks.filter((m) => m.kind === 'woods');
+    const yard = (east: number, north: number) => Math.hypot(east, north) < 4.4 && settled(east, north) > 0.25 && !parks.some((m) => Math.hypot(m.east - east, m.north - north) < (m.radius ?? 0.3) + 0.03);
+    for (const t of forest) if (!t.up && yard(t.east, t.north) && Math.hypot(t.east, t.north) > 1) t.s *= 0.62;
+    const dice = seeded(1872);
+    for (let i = 0; i < (lowMemory ? 500 : 1100); i++) {
+      const [r, a] = [0.9 + Math.sqrt(dice()) * 3.3, dice() * Math.PI * 2];
+      const [east, north] = [Math.cos(a) * r, Math.sin(a) * r];
+      const tree = { east, north, s: 0.24 + dice() * 0.2, conifer: dice() < 0.12, roll: dice() };
+      if (!yard(east, north) || wet(east, north, 0.05) || quiet(east, north) || onRoad(east, north, 0.045) || onRiver(east, north, 0.04) || inDistrict(east, north) || taken(east, north, 0.1) || stood.some((o) => Math.abs(o[0] - east) < 0.047 && Math.abs(o[1] - north) < 0.047 && Math.hypot(o[0] - east, o[1] - north) < 0.047)) continue;
+      forest.push(tree);
+    }
+  }
+  // None over the shopping streets, which get small ones of their own.
+  for (let i = forest.length - 1; i >= 0; i--) if (onMain(forest[i]!.east, forest[i]!.north, 0.045)) forest.splice(i, 1);
+  for (const m of mains) for (const [i, h] of m.homes.entries()) {
+    // One at the kerb by each house. (It is on the house's right, a little out from its porch.)
+    const [c, sn] = [Math.cos(h.turn), Math.sin(h.turn)];
+    forest.push({ east: h.east + 0.032 * c + 0.031 * sn, north: h.north + 0.032 * sn - 0.031 * c, s: 0.17, conifer: false, roll: (i * 0.37) % 1 });
   }
   const leafMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#1f3a24', emissiveIntensity: 0.25 });
   const pineMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#16301f', emissiveIntensity: 0.3 });
@@ -2025,6 +2123,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
   for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);
   for (const t of stops) touchable(t.name, t.east, t.north, Math.max(t.w, t.depth) * 0.56, TALL[t.kind]);
+  for (const m of mains) {
+    for (const t of m.stops) touchable(t.name, ...t.middle, Math.max(0.026, t.w * 0.5), HEIGHT[t.kind] + FLOOR);
+    // The street answers to its own name between them.
+    const mid = m.path[Math.floor(m.path.length / 2)];
+    if (mid) touchable(m.street.name, mid.east, mid.north, 0.03, 0.055);
+  }
   if (walk) touchable(walk.name, (walk.from[0] + walk.to[0]) / 2, (walk.from[1] + walk.to[1]) / 2, 0.032, 0.05);
   const seenNames = new Set<string>();
   for (const m of shape.landmarks) {
