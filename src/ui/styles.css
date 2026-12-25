@@ -465,6 +465,23 @@ footer .langs a { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
    dashes are measured in screen pixels, so on a wide screen the line is longer than any fixed dash.) */
 @keyframes intro-swash { from { clip-path: inset(-1em 102% -1em -1em); } to { clip-path: inset(-1em -1em -1em -1em); } }
 
+/* ---- the flyover ---- */
+/* The model fills the screen, as in the introduction. The header's words are only unseen, not gone: they are still read out. */
+.tour-on .sky { position: fixed; inset: 0; z-index: 30; }
+.tour-on .sky-inner, .tour-on .sky .help, .tour-on .shore, .tour-on .ribbon, .tour-on .scene-zoom, .tour-on .scene-hint, .tour-on .sky::after { opacity: 0; pointer-events: none; }
+.veil { position: fixed; inset: 0; z-index: 35; width: 100%; height: 100%; pointer-events: none; }
+.veil[hidden] { display: none; }
+.tour { position: fixed; inset: 0; z-index: 40; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.tour-dark { position: absolute; inset: 0; background: #0b1020; opacity: 0; transition: opacity 0.5s; }
+.tour.dim .tour-dark { opacity: 1; transition: opacity 0.85s ease-in; animation: fade 0.85s ease-in; }
+.tour.on .tour-dark { transition: opacity 1.6s 0.25s ease-out; }
+.tour-name { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 7rem 1.5rem calc(2.4rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 0.3rem; color: #fff; text-align: center;
+  background: linear-gradient(transparent, rgb(8 12 24 / 0.62)); text-shadow: 0 1px 14px rgb(0 0 0 / 0.55); animation: tour-name var(--hold) linear both; }
+.tour-name span { font: 600 0.74rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
+.tour-name strong { font: 600 clamp(1.7rem, 7vw, 2.6rem)/1.12 var(--serif); letter-spacing: -0.012em; text-wrap: balance; }
+.tour-name em { margin-top: 0.7rem; font: 400 0.72rem var(--sans); letter-spacing: 0.1em; opacity: 0.7; }
+@keyframes tour-name { 0%, 7% { opacity: 0; } 17%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
 /* ---- key events: three choices ---- */
 .keyshow { border: 0; padding: 0; margin: 1rem 0 0.2rem; display: flex; flex-direction: column; gap: 0.1rem; }
 .keyshow legend { padding: 0; margin-bottom: 0.3rem; font: 600 0.72rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }

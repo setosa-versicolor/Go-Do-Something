@@ -857,4 +857,7 @@ export const es: Record<string, string> = {
   do: 'hacer',
   'something.': 'algo.',
   'Tap to skip': 'Toca para saltar',
+  'Tap to come back': 'Toca para volver',
+  'Out on the ice': 'Sobre el hielo',
+  'Out on the water': 'En el agua',
 };

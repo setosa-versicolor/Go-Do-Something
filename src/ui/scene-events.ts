@@ -16,6 +16,8 @@ export interface Mark {
   north: number;
   /** How high the ground stands under it. */
   up?: number;
+  /** How far its toy hangs above that: over the treetops, in a wood. */
+  lift?: number;
   look: Look;
   /** For a game: which ball. */
   sport?: Sport;
@@ -617,6 +619,7 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
         const holder = new THREE.Group();
         holder.scale.setScalar(calm ? 1 : 0.001); // grows in
         const move = build[m.look](holder, i, m);
+        holder.position.y = m.lift ?? 0;
         g.add(ring, dot, holder);
         scene.add(g);
         return { g, toy: holder, ring, dot, move, seed: i * 1.37, look: m.look };
@@ -654,8 +657,8 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
         if (!p.g.visible) return;
         // The mark is a column from the foot of its toy to the top: the nearest point on that, on screen.
         const [from, to] = EXTENT[p.look];
-        const a = screen(low.copy(p.g.position).setY(p.g.position.y + from * p.toy.scale.y));
-        const b = screen(high.copy(p.g.position).setY(p.g.position.y + to * p.toy.scale.y));
+        const a = screen(low.copy(p.g.position).setY(p.g.position.y + p.toy.position.y + from * p.toy.scale.y));
+        const b = screen(high.copy(p.g.position).setY(p.g.position.y + p.toy.position.y + to * p.toy.scale.y));
         if (!a.front || !b.front) return;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
@@ -671,7 +674,7 @@ export function addMarks(scene: THREE.Scene, calm: boolean): Marks {
     top(index) {
       const p = placed[index];
       if (!p) return null;
-      return tmp.copy(p.g.position).setY(p.g.position.y + EXTENT[p.look][1] * p.toy.scale.y + 0.12);
+      return tmp.copy(p.g.position).setY(p.g.position.y + p.toy.position.y + EXTENT[p.look][1] * p.toy.scale.y + 0.12);
     },
     dispose() {
       clear();

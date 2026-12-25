@@ -52,6 +52,10 @@ export interface LifeFrame {
 }
 
 export interface Life {
+  /** The train's engine, if a track runs here. */
+  train?: THREE.Object3D;
+  /** Bring the train on: this far across, 0 to 1. */
+  cue(part: number): void;
   set(sky: SkyInput): void;
   tick(f: LifeFrame): void;
   /** Where the wind is blowing to (a unit vector in the scene's x and z) and how hard, eased. */
@@ -380,6 +384,8 @@ export function addLife(ctx: LifeContext): Life {
 
   return {
     wind,
+    train: train[0],
+    cue(part: number) { if (track) trainAt = (track.len * part) / TRAIN_SPEED; },
     points,
     set(next) {
       sky = next;

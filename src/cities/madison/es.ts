@@ -21,6 +21,12 @@ export const hoods: Record<string, string> = {
   'Far East Side': 'Extremo este',
   'Near West': 'Oeste cercano',
   'Town of Middleton': 'Municipio de Middleton',
+  // And the flyover's words (`flyover` in shape.ts) that aren't only names.
+  'The Capitol': 'El Capitolio',
+  'The view from Bascom Hill': 'La vista desde Bascom Hill',
+  'Across Lake Monona': 'Al otro lado del lago Monona',
+  'From the air': 'Desde el aire',
+  'On the Yahara': 'A orillas del Yahara',
 };
 
 export const words: Record<string, PlaceWords> = { ...CORE, ...CENTRAL, ...WEST, ...NORTH_EAST, ...SOUTH };

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { createDrift, createFish, type Drift } from './scene-ice';
 import { edgeDistance } from '../core/geo';
-import type { CityShape, Landmark } from '../core/types';
+import type { CityShape, FlyScene, Landmark } from '../core/types';
 import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
@@ -86,8 +86,9 @@ export interface Live {
   color: string;
   look: EventLook;
   sport?: Sport;
-  /** How high the ground stands under it; the model fills this in. */
+  /** How high the ground stands under it, and how far above that its mark hangs, to clear the trees; the model fills these in. */
   up?: number;
+  lift?: number;
 }
 
 /**
@@ -107,8 +108,13 @@ export interface View {
   miles: number;
 }
 
+/** One scene of the flyover (src/ui/tour.tsx): one of the city's own, or slowly round one of the key events (its index), under its label. */
+export type Shot = FlyScene | { live: number; seconds?: number };
+
 export type Pose = 'mood' | 'time' | 'thinking' | 'results' | 'intro';
 
+/** How long a scene of the flyover is held when it doesn't say, in seconds. */
+const SHOT = 9;
 /** How long the introduction's flyover takes, in seconds. The words over it are paced to match. */
 export const FLYOVER = 27;
 
@@ -126,6 +132,11 @@ export interface Diorama {
   visit(east: number, north: number, seconds?: number): void;
   /** Put the camera anywhere and hold it there: no lens blur, no drift, no haze, nothing flying past. Null gives it back. */
   look(view: View | null): void;
+  /**
+   * Film these, one dissolving into the next, and come back to the opening view after the last. Null comes back now.
+   * `onShot` says which it is on, and null when the opening view is back.
+   */
+  tour(shots: Shot[] | null): void;
   /** Where that camera is now, after any dragging. Null when it isn't in use. */
   view(): View | null;
   /** Step the zoom: below 1 moves in, above 1 moves out. */
@@ -139,6 +150,8 @@ interface Callbacks {
   onLive(index: number): void;
   onBalloon(): void;
   onTouch(): void;
+  /** The flyover has reached this one (`on`: the lake it is on, if it keeps with a boat or an ice shanty); null once it is over and the opening view is back. */
+  onShot?(index: number | null, on?: { lake: string; ice: boolean }): void;
   /** The first frames are on screen: shaders compiled, the town drawn. */
   onReady?(): void;
 }
@@ -2286,13 +2299,49 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // Sailboats on the lakes (ice shanties when they freeze).
   const hullMat = flat('#f4efe4');
-  const shantyMat = flat('#b5543a');
+  const shantyMat = flat('#ffffff', { vertexColors: true, side: THREE.DoubleSide });
   // A boat is a small weight on springs: it rolls, pitches and heaves when a wave gets to it, and settles again.
   interface Boat { g: THREE.Group; sail: THREE.Mesh; shanty: THREE.Mesh; hull: THREE.Mesh; hit: THREE.Mesh; lake: number; angle: number; radius: number; pace: number; speed: number; spin: number; cx: number; cz: number;
     roll: number; rollV: number; pitch: number; pitchV: number; heave: number; heaveV: number; pushX: number; pushZ: number; pushVX: number; pushVZ: number }
   /** Rings on their way out from a tap: where, when, how hard, and which boats they have already reached. */
   const rings: { x: number; z: number; born: number; strength: number; met: Set<Boat> }[] = [];
   const boats: Boat[] = [];
+  // One shape for every shanty, coloured by its corners: red boards on runners, a pitched roof, a door, a window lit
+  // from inside, and a stovepipe. Small things from across town, but the flyover goes and stands beside one.
+  const shantyGeo = (() => {
+    const pos: number[] = [];
+    const col: number[] = [];
+    const add = (g: THREE.BufferGeometry, x: number, y: number, z: number, color: string) => {
+      const flatG = g.index ? g.toNonIndexed() : g;
+      const p = flatG.translate(x, y, z).attributes.position!;
+      const c = new THREE.Color(color);
+      for (let i = 0; i < p.count; i++) {
+        pos.push(p.getX(i), p.getY(i), p.getZ(i));
+        col.push(c.r, c.g, c.b);
+      }
+    };
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => add(new THREE.BoxGeometry(w, h, d), x, y, z, color);
+    box(0.09, 0.062, 0.076, 0, -0.003, 0, '#b5452f');
+    for (const s of [-1, 1]) {
+      box(0.108, 0.007, 0.007, 0, -0.0375, s * 0.03, '#6b4a34'); // the runners
+      // Each side of the roof, a slab leaning in to the ridge.
+      add(new THREE.BoxGeometry(0.102, 0.005, 0.054).rotateX(s * 0.62), 0, 0.041, s * 0.021, '#4a4f58');
+    }
+    // The boards of the ends, up under the ridge.
+    const gable = new THREE.BufferGeometry();
+    gable.setAttribute('position', new THREE.Float32BufferAttribute([-1, 1].flatMap((e) => [e * 0.045, 0.028, -0.038 * e, e * 0.045, 0.028, 0.038 * e, e * 0.045, 0.055, 0]), 3));
+    add(gable, 0, 0, 0, '#b5452f');
+    box(0.002, 0.042, 0.022, 0.0455, -0.012, 0.014, '#f1e3c6'); // the door
+    box(0.002, 0.016, 0.018, 0.0455, 0.006, -0.018, '#ffd98a');
+    box(0.024, 0.018, 0.002, 0, 0.004, 0.0385, '#ffd98a');
+    box(0.024, 0.018, 0.002, 0, 0.004, -0.0385, '#ffd98a');
+    box(0.008, 0.034, 0.008, -0.024, 0.062, 0.016, '#2f3338');
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  })();
   const SAILS = ['#ffffff', '#ffffff', '#f6d15a', '#e2574c', '#ffffff', '#7fc4e8'];
   lakeBox.forEach((b, li) => {
     const want = Math.min(5, Math.round(((b.x1 - b.x0) * (b.y1 - b.y0)) / 4.5));
@@ -2310,7 +2359,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       tri.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.05, -0.06, 0, 0.32, -0.02, 0, 0.05, 0.1], 3));
       tri.computeVertexNormals();
       const sail = new THREE.Mesh(tri, new THREE.MeshLambertMaterial({ color: SAILS[(boats.length + li) % SAILS.length]!, side: THREE.DoubleSide }));
-      const shanty = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.09), shantyMat);
+      const shanty = new THREE.Mesh(shantyGeo, shantyMat);
       shanty.position.y = 0.05;
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 4), unseen());
       g.add(hull, sail, shanty, hit);
@@ -2363,6 +2412,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const plane = new THREE.Group();
   let roll = 0;
   let flight: THREE.CatmullRomCurve3 | null = null;
+  /** How far round its circuit the plane is, 0 to 1 and round again; and where on it the last ten seconds before touching down begin. */
+  let flightShift = 0.02;
+  const planeAt = () => (((clock / 95 + flightShift) % 1) + 1) % 1;
+  const LANDING = 0.9;
   if (airport) {
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 4), unseen());
     const name = airport.name;
@@ -2623,7 +2676,15 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const marks = addMarks(scene, calm);
   let lives: Live[] = [];
   let liveChosen: number | null = null;
-  const marksShown = () => pose === 'mood' || pose === 'time' || pose === 'intro';
+  /** The flyover, while it lasts: which shot it is on and since when (real seconds). */
+  let touring: { shots: Shot[]; i: number; since: number; over: boolean; boat?: Boat; fish: number } | null = null;
+  const lasts = () => shotNow()?.seconds ?? SHOT;
+  const shotNow = () => touring?.shots[touring.i];
+  const liveNow = () => {
+    const s = shotNow();
+    return s && 'live' in s ? s.live : null;
+  };
+  const marksShown = () => touring ? liveNow() !== null : pose === 'mood' || pose === 'time' || pose === 'intro';
 
   // ------------------------------------------------------------ camera rig
 
@@ -2655,7 +2716,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const clampZoom = (z: number) => (studio ? Math.max(0.02, Math.min(40, z)) : Math.max(0.28, Math.min(2.4, z)));
   const clampPhi = (phi: number) => (studio ? Math.max(-1.6, Math.min(1.6, phi)) : Math.max(-0.45, Math.min(0.2, phi)));
   /** How far the camera really is from what it's looking at. */
-  const reach = () => Math.max(studio ? 0.05 : 1.7, rig.r * zoomNow);
+  const reach = () => Math.max(studio || touring ? 0.05 : 1.7, rig.r * zoomNow);
 
   const fitPins = (): Rig => {
     if (beacons.length === 0) return { ...POSES.results };
@@ -2670,6 +2731,133 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // Changing picks: pull back until all three are in view, then come down on the new one.
     if (hop > 0) return { tx: cx, ty: all * 0.1, tz: cz, theta: 0.5, phi: 1.0, r: all };
     return { tx: one.pos.x, ty: 1.05, tz: one.pos.z, theta: 0.5, phi: 1.05, r: 4.4 };
+  };
+
+  // ------------------------------------------------------------ the flyover's camera
+
+  /** The boat a scene keeps with: the nearest to town that is out, or failing that a shanty on the ice. */
+  const boatFor = () => {
+    const near = (all: Boat[]) => all.sort((a, b) => Math.hypot(a.cx, a.cz) - Math.hypot(b.cx, b.cz))[0];
+    return near(boats.filter((b) => b.hull.visible)) ?? near(boats.filter((b) => iceOn[b.lake]));
+  };
+  /** Whether there is anything to film: no boats in a storm or on a lake about to freeze, no train where no track runs. */
+  const canShoot = (s: Shot) => 'live' in s ? Boolean(lives[s.live]) : !('follow' in s) ? true
+    : s.follow === 'boat' ? Boolean(boatFor()) : s.follow === 'train' ? Boolean(life.train) : s.follow === 'plane' ? Boolean(flight) : true;
+  const RAD = Math.PI / 180;
+  /** From one number to another, or by the same step in proportion each moment: how a distance or a lens has to change to look steady. */
+  const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+  const zoomed = (a: number, b: number, u: number) => a * (b / a) ** u;
+  /** How long the lens is: 1 but in the flyover. */
+  let lensLength = 1;
+  const setLens = (k: number) => {
+    lensLength = k; // `resize` sees that it has changed
+  };
+  const seen = new THREE.Vector3();
+
+  /** Where the camera is, this far through a shot. */
+  const flyTo = (s: Shot, u: number): Rig => {
+    let lens = 1;
+    let to: Rig;
+    if ('live' in s) {
+      // Round an event, looking toward the middle of town from outside it, so there is a skyline behind; and from
+      // high enough up that a wood or a row of houses doesn't stand in front of it.
+      const at = lives[s.live] ?? { east: 0, north: 0, up: 0, lift: 0 };
+      const out = Math.hypot(at.east, at.north);
+      const bearing = out > 0.08 ? Math.atan2(-at.east, -at.north) / RAD : 20;
+      to = { tx: at.east, ty: (at.up ?? 0) + (at.lift ?? 0) + 0.06, tz: -at.north, theta: -mix(bearing - 16, bearing + 16, u) * RAD, phi: (90 - mix(36, 31, u)) * RAD, r: zoomed(1.1, 0.85, u) };
+    } else if ('stand' in s) {
+      const [east, north, up] = s.stand;
+      const b = mix(s.from[0], s.to[0], u) * RAD;
+      const down = mix(s.from[1], s.to[1], u) * RAD;
+      const r = s.focus ?? 1;
+      lens = zoomed(s.from[2], s.to[2], u);
+      to = { tx: east + Math.sin(b) * Math.cos(down) * r, ty: up - Math.sin(down) * r, tz: -north - Math.cos(b) * Math.cos(down) * r, theta: -b, phi: Math.PI / 2 - down, r };
+    } else if ('follow' in s) {
+      let heading = 0;
+      let nearer = 1;
+      if (s.follow === 'boat') {
+        const b = touring?.boat ?? boats[0]!;
+        seen.copy(b.g.position).setY(0.1);
+        heading = Math.PI + b.angle; // the way it sails, less any spin
+        if (iceOn[b.lake]) nearer = 0.7; // a shanty is smaller than a boat
+      } else if (s.follow === 'plane' && flight) {
+        seen.copy(plane.position);
+        const next = flight.getPointAt((planeAt() + 0.01) % 1);
+        heading = Math.atan2(next.x - seen.x, -(next.z - seen.z));
+      } else if (s.follow === 'balloon') {
+        seen.copy(balloon.position);
+        heading = Math.atan2(-seen.x, seen.z);
+      } else if (life.train) seen.copy(life.train.position);
+      to = { tx: seen.x, ty: seen.y + mix(s.from[3] ?? 0, s.to[3] ?? 0, u), tz: seen.z, theta: -heading - mix(s.from[0], s.to[0], u) * RAD, phi: (90 - mix(s.from[1], s.to[1], u)) * RAD, r: zoomed(s.from[2], s.to[2], u) * nearer };
+    } else {
+      const k = (i: number) => mix(s.from[i] ?? 0, s.to[i] ?? 0, u);
+      to = { tx: k(0), ty: k(5), tz: -k(1), theta: -k(2) * RAD, phi: (90 - k(3)) * RAD, r: zoomed(s.from[4], s.to[4], u) };
+    }
+    setLens(lens);
+    return to;
+  };
+  // Between shots the last picture of one lies over the next and fades. It lies over the whole page, so it covers the
+  // way back to the opening screen as well.
+  const veil = document.createElement('canvas');
+  veil.className = 'veil';
+  veil.hidden = true;
+  let lifting: Animation | null = null;
+  /** Only straight after drawing: the canvas is empty again once the frame has gone to the screen. */
+  const dissolve = (ms: number) => {
+    if (!veil.isConnected) document.body.append(veil);
+    [veil.width, veil.height] = [canvas.width, canvas.height];
+    veil.getContext('2d')!.drawImage(canvas, 0, 0);
+    veil.hidden = false;
+    lifting?.cancel();
+    lifting = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+    lifting.onfinish = () => {
+      veil.hidden = true;
+      if (!touring) veil.width = veil.height = 0; // a screenful of memory, given back
+    };
+  };
+  /** On to the first scene from `i` on that can be filmed. False if none is left. */
+  const nextShot = (i: number): boolean => {
+    while (touring!.shots[i] && !canShoot(touring!.shots[i]!)) i++;
+    const shot = touring!.shots[i];
+    if (!shot) return false;
+    touring!.i = i;
+    // Nobody sees the change from one scene to the next, so what moves can be where the scene needs it.
+    const boat = 'follow' in shot && shot.follow === 'boat' ? boatFor() : undefined;
+    touring!.boat = boat;
+    touring!.fish = 0;
+    // A boat crossing right in front of the lens is only a sheet of white: those that would come that near sit this one out.
+    for (const b of boats) {
+      b.g.visible = b === boat || 'live' in shot || 'follow' in shot || [0, 0.5, 1].every((u) => {
+        const r = flyTo(shot, u);
+        const flatOut = r.r * Math.sin(r.phi);
+        return Math.hypot(r.tx + flatOut * Math.sin(r.theta) - b.cx, r.tz + flatOut * Math.cos(r.theta) - b.cz) > b.radius + 0.4;
+      });
+    }
+    if ('follow' in shot && shot.follow === 'train') life.cue(0.34);
+    if ('follow' in shot && shot.follow === 'plane') flightShift += LANDING - planeAt();
+    touring!.since = performance.now() / 1000;
+    nameLife = 0;
+    const s = liveNow();
+    marks.choose(s);
+    if (s !== null && lives[s]) {
+      say(lives[s]!.label, new THREE.Vector3(lives[s]!.east, 0.6, -lives[s]!.north));
+      nameLife = Infinity;
+    }
+    cb.onShot?.(i, boat && { lake: shape.lakes[boat.lake]!.name, ice: iceOn[boat.lake]! });
+    return true;
+  };
+  const endTour = () => {
+    touring = null;
+    for (const b of boats) b.g.visible = true;
+    nameLife = 0;
+    marks.choose(null);
+    Object.assign(rig, goal);
+    camera.near = 0.25;
+    setLens(1);
+    resize();
+    camera.updateProjectionMatrix();
+    balloon.visible = pose === 'mood' || pose === 'time' || pose === 'intro';
+    cb.onShot?.(null);
   };
 
   // ------------------------------------------------------------ pointer
@@ -2991,22 +3179,32 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // Keyed on the ratio too: setPixelRatio resizes the canvas itself, which would otherwise look like no change.
   let sizedFor = '';
+  let canvasFor = '';
   const resize = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
-    if (sizedFor !== `${w}x${h}@${renderer.getPixelRatio()}`) {
-      sizedFor = `${w}x${h}@${renderer.getPixelRatio()}`;
-      renderer.setSize(w, h, false);
-      const pr = renderer.getPixelRatio();
-      target.setSize(Math.round(w * pr), Math.round(h * pr));
+    const size = `${w}x${h}@${renderer.getPixelRatio()}`;
+    // Lamps are drawn with a halo sized for the view from across town. From down in the street that is a fog of light.
+    const halo = touring ? 0.5 : 1;
+    const key = `${size}x${lensLength}x${halo}`;
+    if (sizedFor !== key) {
+      // A longer lens is only a change to the camera: sizing the canvas again would empty it.
+      if (canvasFor !== size) {
+        canvasFor = size;
+        renderer.setSize(w, h, false);
+        const pr = renderer.getPixelRatio();
+        target.setSize(Math.round(w * pr), Math.round(h * pr));
+      }
+      sizedFor = key;
       lens.px.value.set(6 / w, 6 / h);
       camera.aspect = w / h;
       // Keep the town in frame on a tall phone and a wide desktop alike.
       camera.fov = w / h < 1 ? 52 : w / h < 1.8 ? 42 : 32;
+      camera.fov = (2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) / lensLength) * 180) / Math.PI;
       camera.updateProjectionMatrix();
       const px = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
-      for (const p of [stars, cityLights, traffic, fireflies, ...life.points]) p.uniforms.scale.value = p.attenuate ? px : renderer.getPixelRatio();
+      for (const p of [stars, cityLights, traffic, fireflies, ...life.points]) p.uniforms.scale.value = (p.attenuate ? px : renderer.getPixelRatio()) * (p === cityLights || p === traffic ? halo : 1);
     }
   };
 
@@ -3261,7 +3459,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (airport) {
       roll = Math.max(0, roll - dt * 0.8);
       if (flight) {
-        const t = (clock / 95 + 0.02) % 1;
+        const t = planeAt();
         const here2 = flight.getPointAt(t);
         const next = flight.getPointAt((t + 0.004) % 1);
         const after = flight.getPointAt((t + 0.02) % 1);
@@ -3344,7 +3542,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       b.g.rotation.z = Math.sin(clock * 1.7 + b.angle) * 0.07 + b.spin * 0.35 + Math.min(0.32, life.wind.mph * 0.013) * Math.sin(b.angle + Math.atan2(life.wind.z, life.wind.x)) + Math.max(-0.7, Math.min(0.7, b.roll));
       // What the hull does to the water: it lifts it at the bow and lets it fall at the stern, in proportion to its
       // way through the water (the wake), and its two ends sweep round when it spins (the rings).
-      if (water && b.hull.visible && dt > 0 && clock > 0.5) {
+      if (water && b.hull.visible && b.g.visible && dt > 0 && clock > 0.5) {
         const way = Math.min(0.6, Math.hypot(b.g.position.x - was.x, b.g.position.z - was.z) / dt);
         const sweep = Math.min(9, Math.abs(b.g.rotation.y - was.turn) / dt);
         const fx = Math.sin(b.g.rotation.y);
@@ -3440,9 +3638,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     youTag.sprite.scale.set(youSize * 5.33, youSize, 1);
 
     // The key events: notes rise, wheels turn, balloons bob. They keep their size on screen as the camera moves.
-    marks.tick({ dt, clock, glow: look.glow, camera, size: Math.max(0.9, Math.min(3.6, reach() / 3.6)), shown: marksShown() });
-    if (liveChosen !== null) {
-      const top = marks.top(liveChosen);
+    marks.tick({ dt, clock, glow: look.glow, camera, size: Math.max(touring ? 0.4 : 0.9, Math.min(3.6, reach() / 3.6)), shown: marksShown() });
+    const named = touring ? liveNow() : liveChosen;
+    if (named !== null) {
+      const top = marks.top(named);
       if (top) nameTag.sprite.position.copy(top);
     }
 
@@ -3501,13 +3700,28 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       fling.phi = Math.abs(fling.phi) < 0.01 ? 0 : fling.phi * rub;
     }
     if (studio) Object.assign(rig, { tx: studio.east, ty: studio.up ?? 0, tz: -studio.north, theta: (-studio.bearing * Math.PI) / 180, phi: ((90 - studio.tilt) * Math.PI) / 180, r: studio.miles });
-    const drift = calm || studio ? 0 : Math.sin(clock * 0.12) * 0.07;
+    if (touring) {
+      const u = Math.min(1, Math.max(0, now / 1000 - touring.since) / lasts());
+      Object.assign(rig, flyTo(shotNow()!, u));
+      resize(); // for the lens, if it has changed
+      const b = touring.boat;
+      if (b && iceOn[b.lake] && touring.fish < 2 && u > [0.14, 0.5][touring.fish]!) {
+        // Out on the ice, something ought to happen.
+        touring.fish++;
+        b.rollV += 2.4;
+        b.heaveV += 0.1;
+        fish.launch(b.g.position.x, b.g.position.z);
+      }
+    }
+    /** The camera goes where it is told, near or far. */
+    const free = Boolean(studio || touring);
+    const drift = calm || free ? 0 : Math.sin(clock * 0.12) * 0.07;
     const th = rig.theta + user.theta + drift;
-    const ph = studio ? Math.max(0.001, Math.min(1.57, rig.phi + user.phi)) : Math.max(0.35, Math.min(1.5, rig.phi + user.phi));
+    const ph = free ? Math.max(0.001, Math.min(touring ? 2 : 1.57, rig.phi + user.phi)) : Math.max(0.35, Math.min(1.5, rig.phi + user.phi));
     zoomNow += (user.zoom - zoomNow) * (calm ? 1 : 1 - Math.exp(-dt * 9));
     const far = reach();
     // Closer in, look lower: the target drops toward the ground so the town doesn't slide off the bottom.
-    const ty = studio ? rig.ty : rig.ty * Math.min(1, far / rig.r);
+    const ty = free ? rig.ty : rig.ty * Math.min(1, far / rig.r);
     if (studio) {
       // Near enough to look at one bridge pier, or far enough for the whole county, with no haze in the way unless there's fog.
       camera.near = Math.min(0.25, far * 0.05);
@@ -3516,6 +3730,17 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       if (fogNow < 0.05) haze.near = far * 3;
       if (fogNow < 0.05) haze.far = far * 3 + 60;
       for (const g of [balloon, plane, flock, ...clouds]) g.visible = false;
+    }
+    if (touring) {
+      camera.near = Math.min(0.25, far * 0.05);
+      camera.updateProjectionMatrix();
+      const s = shotNow()!;
+      balloon.visible = 'follow' in s && s.follow === 'balloon';
+      if ('follow' in s) {
+        // Where a following camera will go isn't known beforehand, so a boat that it comes up against leaves then.
+        probe.set(rig.tx + far * Math.sin(ph) * Math.sin(th), 0, rig.tz + far * Math.sin(ph) * Math.cos(th));
+        for (const b of boats) if (b !== touring.boat && Math.hypot(b.g.position.x - probe.x, b.g.position.z - probe.z) < 0.5) b.g.visible = false;
+      }
     }
     camera.position.set(rig.tx + far * Math.sin(ph) * Math.sin(th), ty + far * Math.cos(ph), rig.tz + far * Math.sin(ph) * Math.cos(th));
     camera.lookAt(rig.tx, ty, rig.tz);
@@ -3528,12 +3753,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // The light, and the square of ground its shadow map covers: centred a little beyond what the camera
     // is looking at, sized to the view, and moved only in whole texels so the shadows' edges don't crawl.
     {
-      const want = Math.min(16, Math.max(studio ? 0.5 : 3.2, far * 1.25));
+      const want = Math.min(16, Math.max(studio ? 0.5 : touring ? 1.6 : 3.2, far * 1.25));
       // Resize in steps, not continuously: every change of size re-cuts every edge.
       if (shadowSpan === 0 || want > shadowSpan * 1.02 || want < shadowSpan * 0.7) shadowSpan = want * 1.18;
       lightRight.crossVectors(lightUp.set(0, 1, 0), lightDir).normalize();
       lightUp.crossVectors(lightDir, lightRight);
-      const ahead = shadowSpan * 0.16 * (studio ? Math.sin(ph) : 1);
+      const ahead = shadowSpan * 0.16 * (free ? Math.sin(ph) : 1);
       lightAt.set(rig.tx - Math.sin(th) * ahead, 0, rig.tz - Math.cos(th) * ahead);
       const texel = shadowSpan / SHADOW_MAP;
       const rx = lightAt.dot(lightRight);
@@ -3555,7 +3780,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (useLens) {
       lens.focus.value = probe.set(rig.tx, 0.15, rig.tz).project(camera).y * 0.5 + 0.5;
       // The wider the view, the gentler the blur: a whole county shouldn't go soft.
-      lens.strength.value = studio ? 0 : Math.min(1, Math.max(0.3, 8 / reach()));
+      lens.strength.value = studio ? 0 : touring ? 0.4 : Math.min(1, Math.max(0.3, 8 / reach()));
       camera.layers.set(0);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
@@ -3581,6 +3806,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     } else {
       camera.layers.enableAll();
       renderer.render(scene, camera);
+    }
+    if (touring) {
+      // This picture is the last of its shot: keep it, to fade over the next.
+      const done = now / 1000 - touring.since >= lasts();
+      if (touring.over || done) dissolve(touring.over ? 550 : 1600);
+      if (touring.over || (done && !nextShot(touring.i + 1))) endTour();
     }
     // A few frames in, the expensive first draw (shader compiles, uploads) is behind us.
     if (++drawn === 4) cb.onReady?.();
@@ -3683,7 +3914,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       layRoutes();
     },
     setLive(spots) {
-      lives = spots.map((s) => ({ ...s, ...stand(s.east, s.north) }));
+      const inWood = (east: number, north: number) => shape.landmarks.some((m) => m.kind === 'woods' && Math.hypot(east - m.east, north - m.north) < (m.radius ?? 0) + 0.05);
+      lives = spots.map((s) => ({ ...s, ...stand(s.east, s.north), lift: inWood(s.east, s.north) ? 0.14 : 0 }));
       marks.set(lives);
       if (liveChosen !== null) {
         liveChosen = null;
@@ -3720,6 +3952,17 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       for (const g of [plane, flock, ...clouds]) g.visible = true;
       balloon.visible = pose === 'mood' || pose === 'time' || pose === 'intro';
     },
+    tour(shots) {
+      if (!shots?.length) {
+        if (touring) touring.over = true; // it goes at the end of the next frame, when there is a picture to fade from
+        return;
+      }
+      user.theta = user.phi = fling.theta = fling.phi = 0;
+      user.zoom = zoomNow = 1;
+      visit = null;
+      touring = { shots, i: 0, since: 0, over: false, fish: 0 };
+      if (!nextShot(0)) endTour();
+    },
     view() {
       if (!studio) return null;
       const deg = 180 / Math.PI;
@@ -3742,6 +3985,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     dispose() {
       cancelAnimationFrame(raf);
       marks.dispose();
+      lifting?.cancel();
+      veil.remove();
       watcher?.disconnect();
       document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('pointerdown', onDown);

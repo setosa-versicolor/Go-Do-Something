@@ -125,6 +125,31 @@ export const shape: CityShape = {
   // Holiday Fantasy in Lights, the drive-through display at Olin Park.
   holidayLights: [{ name: 'Holiday Fantasy in Lights', ...lightsAt(43.053, -89.378), radius: 0.2 }],
   urbanRadius: 5.2,
+  flyover: [
+    [
+      { name: 'The Capitol', area: 'Across Lake Monona', seconds: 10, stand: [0.3, -1.3, 0.05], from: [346, -3, 1.1], to: [347, -3, 2.1], focus: 1.35 },
+      { name: 'State Street', area: 'Downtown', from: [-0.46, 0.015, 92, 9, 0.22, 0.05], to: [-0.27, 0.008, 92, 6, 0.22, 0.06] },
+      { name: '', area: '', follow: 'boat', from: [70, 12, 0.75, 0.05], to: [25, 14, 0.6, 0.05] },
+      { name: 'Memorial Union Terrace', area: 'Campus', from: [-0.76, 0.215, 190, 10, 0.2, 0.03], to: [-0.71, 0.215, 170, 10, 0.2, 0.03] },
+      { name: 'The view from Bascom Hill', area: 'Campus', stand: [-1.02, 0.05, 0.13], from: [92, 6, 1], to: [92, 3, 2.4] },
+      { name: 'Camp Randall', area: 'Campus', from: [-1.33, -0.33, 20, 62, 0.85], to: [-1.33, -0.33, 80, 24, 0.75] },
+      { name: 'Monroe Street', area: 'Near West', from: [-1.7, -0.738, 62, 9, 0.16, 0.035], to: [-1.56, -0.61, 62, 9, 0.16, 0.035] },
+      { name: 'Henry Vilas Zoo', area: 'Vilas', from: [-1.33, -1.0, 330, 14, 0.3, 0.03], to: [-1.33, -1.0, 380, 18, 0.3, 0.03] },
+      { name: 'Lake Mendota', area: 'From the air', follow: 'balloon', from: [-22, 6, 1.7, -0.2], to: [14, 9, 2.4, -0.3] },
+    ],
+    [
+      { name: 'The Capitol', area: 'Downtown', seconds: 10, from: [0, 0, 20, 16, 1.0, 0.12], to: [0, 0, 70, 13, 0.8, 0.16] },
+      { name: 'John Nolen Drive', area: 'Lake Monona', follow: 'train', from: [300, 8, 0.36, 0.04], to: [345, 11, 0.6, 0.04] },
+      { name: 'Monona Terrace', area: 'Downtown', from: [0.1, -0.3, 335, 4, 0.5, 0.04], to: [0.1, -0.27, 335, 30, 0.75, 0.05] },
+      { name: 'Willy Street', area: 'East Side', from: [0.667, 0.27, 47, 12, 0.24, 0.03], to: [0.927, 0.52, 47, 12, 0.24, 0.03] },
+      { name: "Mickey's Tavern", area: 'On the Yahara', from: [1.3, 0.91, 300, 9, 0.35, 0.04], to: [1.25, 0.94, 300, 12, 0.22, 0.04] },
+      { name: 'Atwood Avenue', area: 'East Side', from: [1.615, 1.262, 40, 6, 0.17, 0.06], to: [1.63, 1.25, 72, 34, 0.42, 0.03] },
+      { name: 'Olbrich Gardens', area: 'East Side', from: [2.5, 1.31, 20, 15, 0.45, 0.03], to: [2.5, 1.31, 62, 13, 0.4, 0.03] },
+      { name: 'Dane County Regional Airport', area: 'North Side', seconds: 10, follow: 'plane', from: [25, 14, 0.85], to: [-20, 10, 0.7] },
+      { name: 'National Mustard Museum', area: 'Middleton', from: [-6.5, 1.44, 300, 14, 0.9, 0.04], to: [-6.5, 1.44, 304, 14, 0.3, 0.06] },
+      { name: 'Epic', area: 'Verona', from: [-9.0, -5.25, 350, 14, 0.25, 0.05], to: [-9.1, -5.2, 340, 27, 1.1] },
+    ],
+  ],
   // The skyline, as seen from across Lake Monona: broad slabs of nearly even
   // height in cream, brick and grey stone, none taller than the dome's base.
   // Positions are from each building's street address; sizes and colors are by

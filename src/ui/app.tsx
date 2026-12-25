@@ -20,11 +20,12 @@ import { DAY, HOUR, MIN, daySaid, daysFrom, endOfDay, fmtDay, fmtTime, parseLoca
 import { cap, getLang, LANGS, N, root, t as tr } from '../core/i18n';
 import { GROUP, type Category, type Option } from '../core/types';
 import { conditionsFor, fetchWeather, hourAt, skyLook, type Weather } from '../core/weather';
-import type { Diorama, Live, Pin, Pose, SkyInput, View as FreeCamera } from './scene';
+import type { Diorama, Live, Pin, Pose, Shot, SkyInput, View as FreeCamera } from './scene';
 import { partOfDay, skyAt } from './sky';
 import { GUIDE, GUIDE_ES, SKY } from '../site/pages';
 import { Intro } from './intro';
 import { logSay, sayLogOn } from './say-log';
+import { DIM, IDLE, onLake, plan, Tour, useIdle, type Phase, type Stop } from './tour';
 import { VibeIcon, vibeLabel, VibeSheet } from './vibe';
 import { forgetEverything, loadForecast, loadLangChoice, loadLog, loadKeyShow, loadMode, loadStart, loadTheme, markIntroSeen, saveForecast, saveLangChoice, saveLog, saveKeyShow, saveMode, saveStart, saveTheme, seenIntro, type KeyShow, type Theme } from './store';
 
@@ -117,6 +118,8 @@ const STUDIO: FreeCamera | null = (() => {
   const at = (i: number, other: number) => (Number.isFinite(n[i]) ? n[i]! : other);
   return { east: at(0, 0), north: at(1, 0), bearing: at(2, 0), tilt: at(3, 45), miles: at(4, 12), up: at(5, 0) };
 })();
+/** How far out the flyover goes for an event, in miles: past this there is little on the model but fields. */
+const IN_TOWN = 7;
 const PIN_COLOR: Record<string, string> = { outdoors: '#2fa58a', consume: '#e08a3c', mind: '#8a6fd0', lively: '#e0567a' };
 /** The key events of the day: the ring on the map and the icon in the row share a colour. */
 const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', game: '#3f9a45', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
@@ -211,6 +214,13 @@ export function App() {
     const t = setTimeout(reveal, sceneReady || sceneFailed ? 1200 : 4000);
     return () => clearTimeout(t);
   }, [shown, sceneReady, sceneFailed, weatherIn]);
+  /** The flyover: where it is up to, what it is showing, and which reel is next (a different one to start with, visit to visit). */
+  const [phase, setPhase] = useState<Phase>('off');
+  const [tour, setTour] = useState<{ stops: Stop[]; shots: Shot[]; live: Live[] } | null>(null);
+  const [at, setAt] = useState(0);
+  const [lake, setLake] = useState<{ over: string; name: string } | null>(null);
+  const leg = useRef(Math.floor(Math.random() * 2));
+  const skyHeight = useRef(0);
   const endIntro = () => { setIntro(false); markIntroSeen(); };
   const [vibe, setVibe] = useState('');
   const [moodLabel, setMoodLabel] = useState<string | null>(null);
@@ -240,6 +250,8 @@ export function App() {
   const logRef = useRef(log);
   const said = useRef('');
   const deck = useRef<HTMLOListElement>(null);
+  /** `?tour` starts the flyover after three seconds instead of thirty, to look at it. */
+  const tourSoon = useMemo(() => new URLSearchParams(location.search).has('tour'), []);
   const debug = useMemo(() => new URLSearchParams(location.search).has('debug'), []);
   const preview = useMemo(() => new URLSearchParams(location.search).get('weather'), []);
   const atShift = useMemo(() => {
@@ -644,10 +656,39 @@ export function App() {
   const onMap = keyShow === 'details' ? key : chosenKey ? [chosenKey] : [];
   const chosenAt = chosenKey ? onMap.indexOf(chosenKey) : -1;
   const choose = (id: string) => setOnToday(id === onToday ? null : id);
-  const live: Live[] = onMap.map((k) => {
+  const asLive = (k: KeyEvent): Live => {
     const label = `${whenShort(k, skyTime, tz)} · ${k.option.name}`;
     return { ...offsetMiles(city.center, k.option), color: LOOK_COLOR[k.look], look: k.look, sport: k.sport, label: label.length > 34 ? `${label.slice(0, 33)}…` : label };
+  };
+  const live = onMap.map(asLive);
+  // The flyover (tour.tsx): the opening screen, left alone with nothing on it open, and motion welcome.
+  const calm = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const alone = stage === 'mood' && shown && sceneReady && !calm && !intro && !STUDIO && !sheet && !settingsOpen && !vibeOpen && !nowOpen && !aheadOpen && !onToday && !sharedId;
+  useIdle(alone && phase === 'off', tourSoon ? 3 : IDLE, () => {
+    // The two that matter most of what's on in town today, each with its own mark and label.
+    const near = [...places, ...events.current].filter((o) => miles(city.center, o) < IN_TOWN);
+    const on = keyShow === 'off' ? [] : keyEvents(near, skyTime, tz, 2);
+    const stops = plan(shape.flyover ?? [], leg.current++, on.map((k) => ({ over: tr('On today'), name: k.option.venue ?? tr(k.option.hood) })));
+    if (!stops.length) return;
+    skyHeight.current = document.querySelector<HTMLElement>('.sky')?.offsetHeight ?? 0;
+    setTour({ stops, shots: stops.map((s) => s.shot), live: on.map(asLive) });
+    setAt(0);
+    setPhase('dim');
   });
+  useEffect(() => {
+    if (phase === 'dim') {
+      const t = setTimeout(() => setPhase('on'), DIM);
+      return () => clearTimeout(t);
+    }
+    if (phase === 'leaving') {
+      // The model says when it is back, a frame from now. If it isn't drawing, don't wait for it.
+      const t = setTimeout(() => setPhase('off'), 600);
+      return () => clearTimeout(t);
+    }
+  }, [phase]);
+  const endTour = () => setPhase((p) => (p === 'on' ? 'leaving' : p === 'dim' ? 'off' : p));
+  useEffect(() => { if (!alone) endTour(); }, [alone]);
+  const away = phase === 'on' || phase === 'leaving';
   const now = Date.now();
   const checkIn = pendingCheckIn(log, now);
   const checkInPlace = checkIn ? byId(checkIn) ?? places.find((p) => p.id === checkIn) : undefined;
@@ -668,9 +709,9 @@ export function App() {
   const momentShort = momentParts.join(' · ');
 
   return (
-    <div class={`page stage-${stage}${intro ? ' intro-on' : ''}${shown ? ' shown' : ''}${STUDIO ? ' studio' : ''}`}>
+    <div class={`page stage-${stage}${intro ? ' intro-on' : ''}${away ? ' tour-on' : ''}${shown ? ' shown' : ''}${STUDIO ? ' studio' : ''}`} style={away ? { paddingTop: `${skyHeight.current}px` } : undefined}>
       <header class={`sky ${sky.phase}${conditions.known && conditions.sky !== 'dry' ? ' grey' : ''}${results ? ' small' : ''}`}>
-        <Scene onReady={() => setSceneReady(true)} onFail={() => setSceneFailed(true)} pose={intro ? (shown && sceneReady ? 'intro' : 'mood') : stage} sky={skyInput} pins={pins} home={home} live={live} chosen={chosenAt >= 0 ? chosenAt : null} active={active} onPin={onPin} onBalloon={onBalloon}
+        <Scene onReady={() => setSceneReady(true)} onFail={() => setSceneFailed(true)} pose={intro ? (shown && sceneReady ? 'intro' : 'mood') : stage} sky={skyInput} pins={pins} home={home} live={away && tour ? tour.live : live} tour={phase === 'on' && tour ? tour.shots : null} onShot={(i, on) => { if (i === null) return setPhase('off'); setAt(i); setLake(on ? onLake(on) : null); }} chosen={chosenAt >= 0 ? chosenAt : null} active={active} onPin={onPin} onBalloon={onBalloon}
           liveHint={keyShow === 'ribbon' && key.length > 0 ? tr('Tap a colour along the shore to see what’s on today.') : null}
           onLive={(i) => onMap[i] && choose(onMap[i]!.option.id)} />
         <div class="orb" aria-hidden="true" style={{ left: `${10 + 80 * sky.progress}%`, top: `${62 - Math.sin(Math.PI * sky.progress) * 44}%` }} />
@@ -955,6 +996,7 @@ export function App() {
       )}
 
       {vibeOpen && <VibeSheet value={vibe} onPick={(id) => { setVibe(id); setVibeOpen(false); }} onClose={() => setVibeOpen(false)} />}
+      <Tour phase={phase} stop={tour?.stops[at] && { ...tour.stops[at]!, ...lake }} first={at === 0} onEnd={endTour} />
       {toast && <div class="toast" role="status">{toast}</div>}
     </div>
   );
@@ -967,7 +1009,7 @@ const THEME_SAID: Record<Theme, string> = { auto: N('auto'), dark: N('dark'), li
  * The 3D model behind the header. Loaded on demand; if it can't start (no
  * WebGL, an old phone), nothing is rendered and the painted sky stays.
  */
-function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; sky: SkyInput; pins: Pin[]; home: { east: number; north: number } | null; live: Live[]; chosen: number | null; liveHint?: string | null; active: number | null; onPin: (i: number) => void; onLive: (i: number) => void; onBalloon: () => void }) {
+function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; sky: SkyInput; pins: Pin[]; home: { east: number; north: number } | null; live: Live[]; tour: Shot[] | null; onShot: NonNullable<Parameters<typeof import('./scene').createDiorama>[2]['onShot']>; chosen: number | null; liveHint?: string | null; active: number | null; onPin: (i: number) => void; onLive: (i: number) => void; onBalloon: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const model = useRef<Diorama | null>(null);
   const latest = useRef(props);
@@ -988,6 +1030,7 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
           onLive: (i) => latest.current.onLive(i),
           onBalloon: () => latest.current.onBalloon(),
           onTouch: () => setHint(false),
+          onShot: (i, on) => latest.current.onShot(i, on),
           onReady: () => { setReady(true); latest.current.onReady?.(); },
         }, calm);
         setOn(true);
@@ -1014,6 +1057,8 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
   const liveKey = props.live.map((l) => `${l.look}:${l.label}`).join('|');
   useEffect(() => model.current?.setLive(props.live), [on, liveKey]);
   useEffect(() => model.current?.chooseLive(props.chosen), [on, liveKey, props.chosen]);
+  // After the events: it goes to look at some of them.
+  useEffect(() => model.current?.tour(props.tour), [on, props.tour]);
   useEffect(() => model.current?.focus(props.active), [on, props.active]);
 
   return (

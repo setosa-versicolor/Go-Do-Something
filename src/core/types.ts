@@ -184,6 +184,28 @@ export interface Landmark {
  * The lay of the land, for the 3D model. Everything is in miles east and
  * north of the city center, as flat [east, north, east, north, …] lists.
  */
+/** Where the camera looks (miles east and north), the bearing it faces, degrees it looks down, how many miles off it stands, and how high up it looks (0 if left out). */
+export type FlyView = [east: number, north: number, bearing: number, tilt: number, miles: number, up?: number];
+
+/**
+ * One scene of the flyover (src/ui/tour.tsx): a place, the part of town it's in, how long it is held (seconds), and how
+ * it is filmed. Whatever changes does so at one steady pace from `from` to `to`.
+ * - `from`, `to`: the camera itself moves, from one view to another: a glide down a street, a push in, a rise, a turn round something.
+ * - `stand`: the camera stays put at a spot (miles east and north, and how high) and turns its head or its lens: the bearing, the
+ *   tilt, and how long the lens is (1 is the usual one, 3 brings things three times nearer). `focus` is how far off the subject is.
+ * - `follow`: it keeps with something that moves: the way it faces, tilt, miles off, how far above. The way it faces is
+ *   counted from the way the boat or the plane is heading and, for the balloon, from the way to the middle of town;
+ *   for the train it is a compass bearing.
+ *   With no name of its own, a boat's scene takes its lake's; on a frozen lake it is an ice shanty; with neither, it's left out.
+ */
+export type FlyScene = { name: string; area: string; seconds?: number } & (
+  | { from: FlyView; to: FlyView }
+  | { stand: [east: number, north: number, up: number]; from: FlyLook; to: FlyLook; focus?: number }
+  | { follow: 'boat' | 'train' | 'plane' | 'balloon'; from: FlyChase; to: FlyChase }
+);
+export type FlyLook = [bearing: number, tilt: number, lens: number];
+export type FlyChase = [bearing: number, tilt: number, miles: number, up?: number];
+
 export interface CityShape {
   /** What the building at the center is called when tapped. */
   centerLabel: string;
@@ -246,6 +268,8 @@ export interface CityShape {
   secrets?: { kind: 'flamingos' | 'cranes' | 'liberty' | 'serpent'; name: string; east: number; north: number; turn?: number }[];
   /** The place (by id) whose opening hours say when the market is set up on the central square. */
   marketPlace?: string;
+  /** What the camera goes to see when the opening screen is left alone: a few reels of scenes, one reel each time. */
+  flyover?: FlyScene[][];
   /** The street grid's angle downtown, radians. */
   gridTurn: number;
   /** Roughly how far out the houses go. */
