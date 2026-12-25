@@ -25,9 +25,6 @@ export interface MainPlan {
   homes: Spot[];
 }
 
-/** The city less what is only being tried out: the main streets, and the landmarks that came with them. */
-export const withoutTrials = ({ mainStreets: _, ...shape }: CityShape): CityShape => ({ ...shape, landmarks: shape.landmarks.filter((m) => !m.trial) });
-
 /** How far the buildings reach back from the middle of the road. */
 export const BACK = 0.074;
 const STEP = 0.01;

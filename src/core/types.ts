@@ -164,8 +164,6 @@ export interface Landmark {
   north: number;
   /** Radians, counter-clockwise from east, for things with a front. */
   turn?: number;
-  /** Only on the model being tried out (`mainStreets`). */
-  trial?: true;
   /** Miles, for woods and anything else with an extent. */
   radius?: number;
   /** For woods that are mostly marsh or prairie: how much of a full stand of trees there is, 0 to 1. */
@@ -232,9 +230,7 @@ export interface CityShape {
    * The neighbourhoods' own shopping streets. Each follows the road that passes nearest its two ends, with shops and a
    * few houses down both sides. The `stops` are buildings people know, at their real addresses: which point of the road
    * they stand at and on which side comes from there (or from `side`: 1 is the left going from `from` to `to`).
-   *
-   * Being tried out, behind `?streets`: a city that comes without them (`withoutTrials`) is also drawn without the fuller
-   * neighbourhoods round them.
+   * A city that has them also gets its near neighbourhoods filled in with more houses.
    */
   mainStreets?: {
     name: string; from: [east: number, north: number]; to: [east: number, north: number]; colors: string[];

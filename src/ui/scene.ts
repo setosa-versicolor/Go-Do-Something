@@ -384,8 +384,6 @@ const GROUND: Record<number, string> = { 1: '#8f8b70', 2: '#8f8b70', 3: '#8e9063
 
 // ---------------------------------------------------------------- build
 
-export { withoutTrials } from './scene-main';
-
 export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: Callbacks, calm: boolean): Diorama {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' });
   // Resolution follows what the device can keep up with. It starts at the screen's own (up to 2x) and, if frames
