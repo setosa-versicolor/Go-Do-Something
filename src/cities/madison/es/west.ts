@@ -404,4 +404,16 @@ export const WEST: Record<string, PlaceWords> = {
     story: "El arcade y bar deportivo de cadena en West Towne. No es local ni finge serlo, pero es de los pocos lugares de la ciudad con juegos a las once de la noche un lunes.",
     nudge: "Ve tarde entre semana, cuando está más tranquilo y la segunda happy hour empieza a las diez. Elige dos juegos que se jueguen uno contra otro y lleva la cuenta.",
   },
+  'elver-park': {
+    what: "El parque más grande: disc golf, canchas y chorros de agua",
+    why: { move: "Disc golf, tres canchas de tenis, baloncesto y cien hectáreas para cansarte.", kids: "Juegos accesibles para todos y chorros de agua gratis desde el fin de semana de Memorial Day hasta Labor Day." },
+    story: "Con cien hectáreas, es el parque comunitario más grande de la ciudad. Todos conocen la colina de trineos; el resto del año hay disc golf, canchas de tenis y baloncesto, senderos, juegos accesibles y chorros de agua gratis de diez a ocho en verano.",
+    nudge: "Sube la colina de trineos ahora que tiene hierba. El disc golf pide un permiso diario desde los dieciséis años, así que cómpralo antes en línea. Para los chorros, busca el pie azul en el poste plateado y aprieta el botón.",
+  },
+  'governor-nelson': {
+    what: "Senderos de pradera, playa y un montículo de pantera",
+    why: { nature: "Pradera restaurada y sabana de robles, con flores silvestres, en la otra orilla del lago Mendota.", move: "Más de trece kilómetros de senderos, desde un tramo corto en el bosque hasta la gran vuelta por la pradera." },
+    story: "Un parque estatal al otro lado del lago Mendota, a la vista del Capitolio, solo para pasar el día. Más de trece kilómetros de senderos cruzan pradera y sabana de robles, hay una playa de arena, y cerca del Woodland Trail hay varios montículos cónicos y una efigie de pantera de 109 metros.",
+    nudge: "Toma el Woodland Trail, de una milla, para ver la pantera, y camina alrededor, nunca encima. Luego sigue el Oak Savanna Trail hasta el mirador. Tu coche necesita el permiso de los parques estatales.",
+  },
 };

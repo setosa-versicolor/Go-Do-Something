@@ -266,4 +266,38 @@ export const PLACES_CENTRAL: Option[] = [
     story: "Two research institutes share this building, and its ground floor belongs to everyone: an atrium with trees and plants growing in it, a corner called the Mesozoic Garden, and a cafe. In January it's the greenest free room on campus.",
     nudge: "Find the Mesozoic Garden, sit down near it with something from Aldo's Cafe, and stay as long as you like. Saturday hours can shift for football and private events.",
   }),
+
+  // ------------------------------------------- Landmarks in the model worth going to on any day (December 2026)
+  place({
+    id: 'state-street', name: "State Street", what: "The walk from the Capitol to campus, with hardly a car",
+    category: 'view', hood: 'State Street', lat: 43.0748, lng: -89.3915, price: 0, setting: 'out', minutes: [30, 75], kids: 1,
+    moods: 'lively! showoff! move eat', hours: "daily 08:00-24:00", url: 'https://madisondowntownbid.org/', gem: 0.85,
+    why: { lively: "Shops, bars and food the whole way, and room on the sidewalk for everyone.", showoff: "The Capitol at one end and the university at the other, and everything between them on foot." },
+    story: "The street that joins the Capitol to the university, about three-quarters of a mile, closed to ordinary traffic since the 1970s. The sidewalks are extra wide, there are shops, bars and restaurants all along it, and in good weather there are street musicians too.",
+    nudge: "Start at the Capitol and walk down to Library Mall, so that you finish near the lake. Then turn round: the dome is in front of you the whole way back.",
+  }),
+  place({
+    id: 'bascom-hill', name: "Bascom Hill", what: "A climb to Lincoln, with the Capitol behind you",
+    category: 'view', hood: 'Campus', lat: 43.0753, lng: -89.4038, price: 0, setting: 'out', minutes: [20, 45], kids: 1,
+    moods: 'showoff! think! learn move', hours: "daily 00:00-24:00", trust: 'solid', checked: '2026-12-25', url: 'https://publicart.wisc.edu/adolph-weinman-abraham-lincoln/', gem: 0.75, best: ["sunset"], needs: ["daylight"],
+    why: { showoff: "Turn round at Lincoln's feet and the Capitol is straight ahead, at the far end of State Street.", think: "A bench wraps around Lincoln at the top, and there's no better place on campus to sit still." },
+    story: "The old heart of the university, a steep green hill facing the Capitol. At the top sits a bronze Lincoln from 1909, a second cast of the statue near his birthplace in Kentucky, and on Bascom Hall behind him is the plaque about \"sifting and winnowing\", the university's promise to let people look for the truth.",
+    nudge: "Climb it from the bottom, not from the back. Read the plaque by the doors of Bascom Hall, then sit on the bench around Lincoln and look down State Street to the dome.",
+  }),
+  place({
+    id: 'edgewater-pier', name: "The Edgewater Plaza & Pier", what: "A hotel plaza that steps down to a pier on Lake Mendota",
+    category: 'view', hood: 'Mansion Hill', lat: 43.0793, lng: -89.39, price: 0, setting: 'out', minutes: [20, 50], kids: 1,
+    moods: 'date! showoff think drink', hours: "daily 08:00-22:00", url: 'https://www.theedgewater.com/', gem: 0.7, best: ["sunset"], needs: ["daylight"],
+    why: { date: "Lake Mendota from a pier downtown, with a drink close by if it goes well." },
+    story: "The Edgewater has been on this shore since 1948. Its plaza runs from the end of Wisconsin Avenue toward the lake, with a pier below, bands in summer, and firepits and an ice rink when the winter is cold enough.",
+    nudge: "Walk down through the plaza to the pier before you think about a drink. In winter, look at the Icehouse website first: the rink opens and shuts with the weather.",
+  }),
+  place({
+    id: 'overture-galleries', name: "Overture Galleries", what: "Four free galleries inside the Overture Center",
+    category: 'museum', hood: 'State Street', lat: 43.0741, lng: -89.3883, price: 0, setting: 'in', minutes: [25, 50], kids: 1,
+    moods: 'learn! think date', hours: "mo-sa 11:00-18:00; su 12:00-18:00", url: 'https://www.overture.org/galleries', gem: 0.65,
+    why: { learn: "Local artists on several floors, free, in a building most people only see with a ticket in hand." },
+    story: "Overture isn't only for shows. Three galleries open off the rotunda, one above another, with a fourth downstairs by the Playhouse, all free and given over to local artists. You don't need a ticket for anything to go in and look.",
+    nudge: "Start at the bottom of the rotunda and climb, one gallery to a floor. If you have a ticket for tonight, come early and do this instead of standing in the lobby.",
+  }),
 ];

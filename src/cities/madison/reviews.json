@@ -682,5 +682,29 @@
         "on": "2027-01-03"
       }
     ]
+  },
+  "overture-galleries": {
+    "checked": "2026-12-25",
+    "source": "https://www.overture.org/media/cyqpfrww/2526_ov_factsheet_r4.pdf",
+    "unsure": true,
+    "note": "The building's hours, from its 2025-26 fact sheet; nothing found for this season. The galleries keep the building's hours."
+  },
+  "edgewater-pier": {
+    "checked": "2026-12-25",
+    "source": "https://www.theedgewater.com/",
+    "unsure": true,
+    "note": "No hours given for the plaza or the pier. On December 25, 2026 the ice rink was closed, waiting for colder weather."
+  },
+  "winnequah-park": {
+    "checked": "2026-12-25",
+    "source": "https://www.mymonona.com/Facilities/Facility/Details/Winnequah-Park-1",
+    "unsure": true,
+    "note": "The city's page gives no hours for the park."
+  },
+  "state-street": {
+    "checked": "2026-12-25",
+    "source": "https://madisondowntownbid.org/",
+    "unsure": true,
+    "note": "A street doesn't close. These are the hours when there's something on it to go for; each shop keeps its own."
   }
 }

@@ -225,4 +225,28 @@ export const CENTRAL: Record<string, PlaceWords> = {
     story: "Dos institutos de investigación comparten este edificio, y la planta baja es de todos: un atrio con árboles y plantas, un rincón llamado Mesozoic Garden y un café. En enero es la sala gratis más verde del campus.",
     nudge: "Busca el Mesozoic Garden, siéntate cerca con algo de Aldo’s Café y quédate lo que quieras. El horario del sábado puede cambiar por el fútbol americano o eventos privados.",
   },
+  'state-street': {
+    what: "El paseo del Capitolio al campus, casi sin coches",
+    why: { lively: "Tiendas, bares y comida todo el camino, y aceras con lugar para todos.", showoff: "El Capitolio en una punta y la universidad en la otra, y todo lo de en medio a pie." },
+    story: "La calle que une el Capitolio con la universidad, poco más de un kilómetro, cerrada al tráfico normal desde los años setenta. Las aceras son muy anchas, hay tiendas, bares y restaurantes a todo lo largo, y con buen tiempo también músicos callejeros.",
+    nudge: "Empieza en el Capitolio y baja hasta Library Mall, para terminar cerca del lago. Luego da la vuelta: tendrás la cúpula enfrente todo el regreso.",
+  },
+  'bascom-hill': {
+    what: "Una subida hasta Lincoln, con el Capitolio a tu espalda",
+    why: { showoff: "Date la vuelta a los pies de Lincoln y tienes el Capitolio enfrente, al otro extremo de State Street.", think: "Un banco rodea a Lincoln en la cima, y no hay mejor lugar en el campus para quedarse quieto." },
+    story: "El viejo corazón de la universidad, una colina verde y empinada frente al Capitolio. En la cima hay un Lincoln de bronce de 1909, segunda copia de la estatua que está cerca de donde nació, en Kentucky, y detrás, en Bascom Hall, la placa sobre «sifting and winnowing» (cribar y aventar), la promesa de la universidad de dejar que se busque la verdad.",
+    nudge: "Súbela desde abajo, no por detrás. Lee la placa junto a las puertas de Bascom Hall, y luego siéntate en el banco que rodea a Lincoln y mira State Street hasta la cúpula.",
+  },
+  'edgewater-pier': {
+    what: "La plaza de un hotel que baja hasta un muelle en el lago Mendota",
+    why: { date: "El lago Mendota desde un muelle del centro, con una copa cerca si la cosa va bien." },
+    story: "El Edgewater está en esta orilla desde 1948. Su plaza va del final de Wisconsin Avenue hacia el lago, con un muelle abajo, bandas en verano, y fogatas y una pista de hielo cuando el invierno es bastante frío.",
+    nudge: "Baja por la plaza hasta el muelle antes de pensar en una copa. En invierno mira primero la página del Icehouse: la pista abre y cierra según el tiempo.",
+  },
+  'overture-galleries': {
+    what: "Cuatro galerías gratis dentro del Overture Center",
+    why: { learn: "Artistas locales en varios pisos, gratis, en un edificio que casi todos ven solo con boleto en mano." },
+    story: "El Overture no es solo para espectáculos. Tres galerías se abren a la rotonda, una sobre otra, con una cuarta abajo junto al Playhouse, todas gratis y dedicadas a artistas locales. No necesitas boleto para entrar a mirar.",
+    nudge: "Empieza en la parte baja de la rotonda y sube, una galería por piso. Si tienes boleto para esta noche, ven temprano y haz esto en vez de esperar en el vestíbulo.",
+  },
 };

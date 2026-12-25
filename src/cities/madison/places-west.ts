@@ -455,4 +455,22 @@ export const PLACES_WEST: Option[] = [
     story: "The chain arcade and sports bar at West Towne. It isn't local and doesn't pretend to be, but it's one of the few places in town with games to play at eleven on a Monday night.",
     nudge: "Go late on a weeknight, when it's calmest and the late happy hour starts at ten. Pick two games that you play against each other and keep score.",
   }),
+
+  // ------------------------------------------- Landmarks in the model worth going to on any day (December 2026)
+  place({
+    id: 'elver-park', name: "Elver Park", what: "The city's biggest park: disc golf, courts and a splash park",
+    category: 'park', hood: 'Far West', lat: 43.0373, lng: -89.5069, price: 0, setting: 'out', minutes: [40, 100], kids: 2,
+    moods: 'move! kids! lively', hours: [{ season: '04-01..11-23', hours: 'daily 04:00-22:00' }], trust: 'solid', checked: '2026-12-25', url: 'https://www.cityofmadison.com/parks/find-a-park/elver', gem: 0.55, needs: ["daylight", "mild"],
+    why: { move: "Disc golf, three tennis courts, basketball and 250 acres to wear yourself out in.", kids: "A playground anyone can use, and a free splash park from Memorial Day weekend to Labor Day." },
+    story: "At 250 acres, the largest community park the city runs. Everyone knows the sledding hill; the rest of the year it's disc golf, tennis and basketball courts, trails, an accessible playground, and a free splash park that runs ten to eight in summer.",
+    nudge: "Walk up the sledding hill while the grass is on it. Disc golf needs a day permit if you're sixteen or over, so buy one online first. For the splash park, look for the blue foot on the silver pole and press the button.",
+  }),
+  place({
+    id: 'governor-nelson', name: "Governor Nelson State Park", what: "Prairie trails, a beach and a 358-foot panther mound",
+    category: 'trail', hood: 'Waunakee', lat: 43.132, lng: -89.4385, price: 1, setting: 'out', minutes: [60, 120], kids: 1,
+    moods: 'nature! move! learn think kids', hours: "daily 06:00-23:00", trust: 'solid', checked: '2026-12-25', url: 'https://dnr.wisconsin.gov/topic/parks/govnelson', gem: 0.8, needs: ["daylight"],
+    why: { nature: "Restored prairie and oak savanna, with wildflowers, on the far shore of Lake Mendota.", move: "Over eight miles of trails, from a flat mile in the woods to the long prairie loop." },
+    story: "A state park across Lake Mendota from downtown, within sight of the Capitol, for the day only. More than eight miles of trail cross prairie and oak savanna, there's a sand beach, and near the Woodland Trail lie several conical mounds and a panther effigy 358 feet long.",
+    nudge: "Take the one-mile Woodland Trail for the panther mound, and walk around it, never on it. Then do the Oak Savanna Trail to the overlook. Your car needs a state park sticker.",
+  }),
 ];

@@ -213,4 +213,38 @@ export const PLACES_SOUTH: Option[] = [
     story: "The city library next to Fitchburg's city hall, open until eight Monday to Thursday and on Sunday afternoons from September to May. For the south side of town it's the easiest free place to spend an hour indoors.",
     nudge: "Try a Sunday afternoon in winter, one to five. Pick up the newsletter to see what's on that month, and let the children loose in their own section.",
   }),
+
+  // ------------------------------------------- Landmarks in the model worth going to on any day (December 2026)
+  place({
+    id: 'vilas-park', name: "Vilas Park", what: "Beach, lagoon and a giant shoe, on Lake Wingra",
+    category: 'park', hood: 'Vilas', lat: 43.0596, lng: -89.4147, price: 0, setting: 'out', minutes: [30, 90], kids: 2,
+    moods: 'kids! nature! move', hours: "daily 04:00-22:00", trust: 'solid', checked: '2026-12-25', url: 'https://www.cityofmadison.com/parks/find-a-park/vilas', gem: 0.7, needs: ["daylight"],
+    why: { kids: "A slide inside the Old Woman's shoe, a sandy beach, and the zoo next door.", nature: "The north shore of Lake Wingra, with a lagoon behind it and the Arboretum beside it." },
+    story: "One of the city's oldest parks, curving along Lake Wingra beside the zoo. There's a sandy beach for summer, a lagoon and rinks for skating when the ice is ready, and the Shoe, a slide that union lathers and plasterers built for the city's children in 1962.",
+    nudge: "Find the Shoe first, whoever you're with. In summer finish at the beach; in winter look up the lagoon on the city's ice page before you bring skates, and stay off it if it's listed as closed.",
+  }),
+  place({
+    id: 'mckee-splash-pad', name: "McKee Farms Splash Pad", what: "A free splash pad with dumping buckets, all summer",
+    category: 'play', hood: 'Fitchburg', lat: 43.0105, lng: -89.4334, price: 0, setting: 'out', minutes: [40, 90], kids: 2,
+    moods: 'kids! lively move', hours: [{ season: '05-29..09-06', hours: 'daily 10:00-20:00' }], trust: 'solid', checked: '2026-12-25', url: 'https://fitchburgwi.gov/Facilities/Facility/Details/Splash-Pad-68', gem: 0.65, needs: ["warm", "daylight"],
+    why: { kids: "Gentle mist for the little ones, water tunnels and dumping buckets for everyone else." },
+    story: "Fitchburg's splash pad at McKee Farms Park, open ten to eight from Memorial Day weekend to Labor Day. It's laid out in three zones, soft mist for toddlers, team games for older children, and buckets and tunnels for the whole family, and all of it is accessible.",
+    nudge: "Bring towels and a picnic; there are tables and restrooms on site. On a hot weekend go right at ten, and claim a spot under one of the shade structures.",
+  }),
+  place({
+    id: 'winnequah-park', name: "Winnequah Park & Dream Park", what: "A castle playground with a dragon, beside a lagoon",
+    category: 'park', hood: 'Monona', lat: 43.0637, lng: -89.3423, price: 0, setting: 'out', minutes: [40, 90], kids: 2,
+    moods: 'kids! nature move', hours: "daily 07:00-21:00", url: 'https://www.mymonona.com/Facilities/Facility/Details/Winnequah-Park-1', gem: 0.65, needs: ["daylight"],
+    why: { kids: "A playground built like a castle, with turrets, a dragon and a wizard at the door." },
+    story: "Forty-five acres of green in the middle of Monona, around a winding lagoon. The reason to bring children is the Dream Park, a playground the town built together: a castle with turrets and bridges, a tire swing, tunnels and a fire pole, all inside a wooden fence.",
+    nudge: "Say hello to the wizard at the entrance, then let them loose; the fence means you can sit down. Afterward walk the edge of the lagoon and see who's fishing.",
+  }),
+  place({
+    id: 'turville-point', name: "Turville Point", what: "Oak woods and a small prairie, minutes from downtown",
+    category: 'trail', hood: 'South Side', lat: 43.0503, lng: -89.3731, price: 0, setting: 'out', minutes: [30, 70], kids: 1,
+    moods: 'nature! think! move', hours: "daily 04:00-22:00", trust: 'solid', checked: '2026-12-25', url: 'https://www.cityofmadison.com/parks/find-a-park/turville-point', gem: 0.8, needs: ["daylight"],
+    why: { nature: "Big oaks, spring wildflowers and a seven-acre prairie, with Lake Monona at the edge of it.", think: "Two miles of quiet path in the woods, and downtown just across the bay." },
+    story: "Sixty-four acres of woods on the shore of Lake Monona, next door to Olin Park. Large red, bur and white oaks stand over spring wildflowers, a seven-acre prairie opens in the middle, and 2.3 miles of trail wind through it all.",
+    nudge: "Park at Olin Park, which has the restrooms, and walk in from there. Go in spring for the wildflowers, or after snow with skis; the two miles of ski trail are free.",
+  }),
 ];

@@ -194,4 +194,28 @@ export const SOUTH: Record<string, PlaceWords> = {
     story: "La biblioteca junto al ayuntamiento de Fitchburg, abierta hasta las ocho de lunes a jueves y los domingos por la tarde de septiembre a mayo. Para el sur de la ciudad es el lugar gratis más fácil para pasar una hora bajo techo.",
     nudge: "Prueba un domingo de invierno por la tarde, de una a cinco. Toma el boletín para ver qué hay ese mes y suelta a los niños en su sección.",
   },
+  'vilas-park': {
+    what: "Playa, laguna y un zapato gigante, en el lago Wingra",
+    why: { kids: "Un tobogán dentro del zapato de la viejecita, una playa de arena y el zoológico al lado.", nature: "La orilla norte del lago Wingra, con una laguna detrás y el Arboretum al lado." },
+    story: "Uno de los parques más antiguos de la ciudad, que bordea el lago Wingra junto al zoológico. Hay playa de arena en verano, una laguna y pistas para patinar cuando el hielo está listo, y el Zapato, un tobogán que los albañiles del sindicato construyeron para los niños de la ciudad en 1962.",
+    nudge: "Busca primero el Zapato, vayas con quien vayas. En verano termina en la playa; en invierno consulta la laguna en la página de hielo de la ciudad antes de llevar patines, y no la pises si aparece cerrada.",
+  },
+  'mckee-splash-pad': {
+    what: "Chorros de agua gratis con cubos que se vuelcan, todo el verano",
+    why: { kids: "Rocío suave para los más pequeños, túneles de agua y cubos que se vuelcan para los demás." },
+    story: "Los chorros de agua de Fitchburg en McKee Farms Park, abiertos de diez a ocho desde el fin de semana de Memorial Day hasta Labor Day. Hay tres zonas, rocío para los más pequeños, juegos en equipo para los mayores, y cubos y túneles para toda la familia, y todo es accesible.",
+    nudge: "Lleva toallas y algo de comer; hay mesas y baños. En un fin de semana caluroso ve justo a las diez y aparta un lugar bajo alguno de los toldos.",
+  },
+  'winnequah-park': {
+    what: "Juegos en forma de castillo con dragón, junto a una laguna",
+    why: { kids: "Un parque de juegos hecho como un castillo, con torres, un dragón y un mago en la puerta." },
+    story: "Dieciocho hectáreas verdes en medio de Monona, alrededor de una laguna sinuosa. La razón para llevar niños es el Dream Park, un parque de juegos que el pueblo construyó en común: un castillo con torres y puentes, columpio de llanta, túneles y un tubo de bomberos, todo dentro de una cerca de madera.",
+    nudge: "Saluda al mago de la entrada y suéltalos; con la cerca, tú puedes sentarte. Después camina por la orilla de la laguna y mira quién está pescando.",
+  },
+  'turville-point': {
+    what: "Robledales y una pequeña pradera, a minutos del centro",
+    why: { nature: "Robles grandes, flores silvestres en primavera y una pradera de casi tres hectáreas, con el lago Monona al borde.", think: "Más de tres kilómetros de sendero tranquilo en el bosque, y el centro justo al otro lado de la bahía." },
+    story: "Veintiséis hectáreas de bosque a orillas del lago Monona, junto a Olin Park. Grandes robles rojos, blancos y de bellota grande dan sombra a las flores de primavera, en medio se abre una pradera de casi tres hectáreas, y casi cuatro kilómetros de senderos lo recorren todo.",
+    nudge: "Estaciona en Olin Park, donde están los baños, y entra a pie desde ahí. Ve en primavera por las flores, o con esquís después de nevar; los tres kilómetros de pista de esquí son gratis.",
+  },
 };
