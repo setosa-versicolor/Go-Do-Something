@@ -520,8 +520,114 @@ const drawMill: Look = (k, panes, w, d, h) => {
   }
 };
 
-/** An open-air street of white shopfronts with black awnings, planters and strings of lights. The street runs along x; the big block is on its left. */
+/** The same kit, with its middle somewhere else. */
+const shift = (k: Kit, dx: number, dz: number): Kit => ({
+  block: (x, z, ...rest) => k.block(x + dx, z + dz, ...rest),
+  box: (x, y, z, ...rest) => k.box(x + dx, y, z + dz, ...rest),
+  drum: (x, y, z, ...rest) => k.drum(x + dx, y, z + dz, ...rest),
+  ball: (x, y, z, ...rest) => k.ball(x + dx, y, z + dz, ...rest),
+  patch: (x, z, ...rest) => k.patch(x + dx, z + dz, ...rest),
+  gable: (x, y, z, ...rest) => k.gable(x + dx, y, z + dz, ...rest),
+  solid: (t, color) => k.solid(t.map((v, i) => v + [dx, 0, dz][i % 3]!), color),
+  lamp: (x, y, z, ...rest) => k.lamp(x + dx, y, z + dz, ...rest),
+});
+
+/** Where the shopping street's sign stands, by the pond at the corner of the lot: out along x, and to the right. */
+export const MALL_SIGN = { x: 0.0085, z: 0.0085, y: 0.0165, w: 0.036, h: 0.015 };
+
+/**
+ * All of Hilldale: the street of shops at one end; at the other a car park with the sign at its corner and a big red
+ * bullseye behind it; and past those the hotel and the apartment towers, which are what you see from afar. x is north.
+ */
 const drawOpenMall: Look = (k, panes, w, d, h) => {
+  const [r, b] = [w / 2, d / 2];
+  const TAR = '#8b8f93';
+  const [long, deep] = [w * 0.66, d * 0.7];
+  drawShops(shift(k, -r + long / 2, -b + deep / 2), shift(panes, -r + long / 2, -b + deep / 2), long, deep, h);
+  /** Tarmac with rows of parked cars, and a tree at the end of each. */
+  const lot = (x0: number, x1: number, z0: number, z1: number, rows: number) => {
+    k.patch((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, TAR, 0.0088, 4);
+    const CARS = ['#f4f4f0', '#3b4650', '#b8bec2', '#a83232', '#4f7396', '#d9d2c4', '#22262a'];
+    for (let i = 0; i < rows; i++) {
+      const x = x0 + ((x1 - x0) * (i + 0.5)) / rows;
+      const n = Math.floor((z1 - z0 - 0.014) / 0.0066);
+      for (let j = 0; j < n; j++) {
+        if ((i * 7 + j * 5) % 6 === 0) continue;
+        const z = z0 + 0.0105 + j * 0.0066;
+        const color = CARS[(i * 3 + j * 4) % 7]!;
+        k.box(x, 0.0115, z, 0.0092, 0.0032, 0.0042, color);
+        k.box(x - 0.0006, 0.0139, z, 0.005, 0.0022, 0.0036, '#6d7d8a');
+      }
+      for (const z of [z0 + 0.0038, z1 - 0.0038]) { k.drum(x, 0.0125, z, 0.0006, 0.0008, 0.0075, '#6b5138', 5); k.ball(x, 0.0195, z, 0.0047, i % 2 ? '#4f8f49' : '#5fa153'); }
+    }
+  };
+  /** A tower with windows all round, `n` along x and `m` along z. */
+  const tower = (x: number, z: number, tw: number, td: number, y0: number, y1: number, n: number, m: number, floors: number, color: string, warm?: string) => {
+    k.box(x, (y0 + y1) / 2, z, tw, y1 - y0, td, color);
+    k.box(x, y1 + 0.0004, z, tw + 0.001, 0.0016, td + 0.001, '#d8dadb');
+    const [fx, fz, fy] = [tw / n, td / m, (y1 - y0 - 0.003) / floors];
+    for (const s of [-1, 1]) {
+      if (warm) {
+        for (let i = 0; i < n; i++) k.box(x + (i - (n - 1) / 2) * fx + fx * 0.32, (y0 + y1) / 2, z + s * (td / 2 + 0.0001), fx * 0.16, y1 - y0 - 0.004, 0.0009, warm);
+        for (let i = 0; i < m; i++) k.box(x + s * (tw / 2 + 0.0001), (y0 + y1) / 2, z + (i - (m - 1) / 2) * fz + fz * 0.32, 0.0009, y1 - y0 - 0.004, fz * 0.16, warm);
+      }
+      for (let f = 0; f < floors; f++) {
+        const y = y0 + 0.0008 + fy * (f + 0.5);
+        for (let i = 0; i < n; i++) panes.box(x + (i - (n - 1) / 2) * fx - (warm ? fx * 0.08 : 0), y, z + s * (td / 2 + 0.0002), fx * 0.56, fy * 0.56, 0.001, PANE);
+        for (let i = 0; i < m; i++) panes.box(x + s * (tw / 2 + 0.0002), y, z + (i - (m - 1) / 2) * fz - (warm ? fz * 0.08 : 0), 0.001, fy * 0.56, fz * 0.56, PANE);
+      }
+    }
+  };
+  // The car park at the corner, its low pale wall, the pond in front, and the sign (its lettering is hung in scene.ts).
+  const [px, pz] = [-r + long + 0.014, -b + 0.083];
+  lot(px, r - 0.026, -b + 0.004, pz, 4);
+  k.patch(r - 0.0095, -b + 0.045, 0.017, 0.058, '#7fb7cf', 0.0092, 18);
+  k.box(r - 0.0215, 0.011, -b + 0.047, 0.0024, 0.009, 0.066, '#c7d1d8');
+  const [sx, sz] = [r - MALL_SIGN.x, -b + MALL_SIGN.z];
+  k.box(sx - 0.0014, MALL_SIGN.y - 0.004, sz + 0.0014, MALL_SIGN.w * 0.94, MALL_SIGN.y * 1.2, 0.0022, '#c7d1d8', Math.PI / 4);
+  for (let i = 0; i < 5; i++) { const t = (i - 2) * 0.006; k.ball(sx + 0.0042 + t, 0.0095, sz - 0.0042 + t, 0.0028, i % 2 ? '#8fb65a' : '#6fa153', [1, 0.8, 1]); }
+  // The big store, brick below and tan above, with its bullseye toward the cars.
+  const [tz0, tz1, tx0, tx1] = [pz + 0.012, pz + 0.112, px + 0.006, r - 0.012];
+  const [tx, tz, tw, td] = [(tx0 + tx1) / 2, (tz0 + tz1) / 2, tx1 - tx0, tz1 - tz0];
+  k.box(tx, h * 0.52, tz, tw, h * 1.04, td, '#dcc39c');
+  k.box(tx, h * 0.24, tz, tw + 0.0014, h * 0.48, td + 0.0014, '#9a4f3f');
+  k.box(tx, h * 1.045, tz, tw + 0.0012, 0.0016, td + 0.0012, '#f1ede2');
+  for (const [x, z] of [[-0.2, -0.2], [-0.2, 0.2], [0.2, -0.2], [0.2, 0.2]] as const) k.box(tx + tw * x, h * 1.05 + 0.001, tz + td * z, tw * 0.28, 0.0018, td * 0.26, '#5c7a94');
+  k.box(tx - tw * 0.18, h * 0.3, tz0 - 0.001, tw * 0.3, h * 0.6, 0.0036, '#dcc39c');
+  panes.box(tx - tw * 0.18, h * 0.17, tz0 - 0.0031, tw * 0.24, h * 0.3, 0.0009, PANE);
+  const disc = (rad: number, out: number, color: string) => k.solid(Array.from({ length: 18 }, (_, i) => {
+    const at = (j: number): P3 => { const a = (j / 18) * Math.PI * 2; return [tx - tw * 0.18 + Math.cos(a) * rad, h * 0.79 + Math.sin(a) * rad, tz0 - 0.0006 - out]; };
+    return [tx - tw * 0.18, h * 0.79, tz0 - 0.0006 - out, ...at(i), ...at(i + 1)];
+  }).flat(), color);
+  disc(0.0066, 0, '#cc1f2f');
+  disc(0.0044, 0.0003, '#ffffff');
+  disc(0.0022, 0.0006, '#cc1f2f');
+  // Past the store, apartments: brick up to the third floor, glass and grey above, and a glazed top set back under a flat roof.
+  const flats = (x: number, z: number, fw: number, fd: number, top: number, n: number, m: number) => {
+    tower(x, z, fw, fd, 0, top * 0.36, n, m, 3, '#c0764c');
+    tower(x, z, fw - 0.0035, fd - 0.0035, top * 0.36 + 0.0012, top * 0.88, n, m, 5, '#a9b6bf');
+    for (const s of [-1, 1]) for (const e of [-1, 1]) k.box(x + s * (fw / 2 - 0.003), top * 0.62, z + e * (fd / 2 - 0.003), 0.0058, top * 0.52, 0.0058, '#8d9aa4');
+    panes.box(x, top * 0.88 + 0.0058, z, fw - 0.013, 0.0092, fd - 0.013, PANE);
+    k.box(x, top * 0.88 + 0.0112, z, fw - 0.004, 0.0018, fd - 0.004, '#e4e8ea');
+  };
+  const west = tz1 + 0.012;
+  flats(tx + 0.006, west + 0.021, tw - 0.022, 0.04, 0.094, 7, 4);
+  // The hotel: a tall pale slab, the biggest thing for a mile, side on to the street behind the store.
+  const hx = tx0 - 0.03;
+  const [hz0, hz1] = [-b + deep + 0.018, b - 0.004];
+  tower(hx, (hz0 + hz1) / 2, 0.027, hz1 - hz0, 0, 0.112, 3, 9, 11, '#c2c9d2', '#dcc88e');
+  k.box(hx, 0.115, (hz0 + hz1) / 2 + 0.008, 0.015, 0.005, 0.022, '#a9b2bc');
+  k.box(hx, 0.066, hz0 - 0.0004, 0.003, 0.086, 0.0022, '#4a545e');
+  k.box(hx - 0.017, 0.0125, (hz0 + hz1) / 2, 0.012, 0.0018, 0.02, '#4a545e');
+  // And another tower of flats, a low row round a green, and the rest of the parking behind the shops.
+  flats(hx - 0.052, b - 0.022, 0.04, 0.036, 0.08, 5, 4);
+  tower(hx - 0.05, hz0 + 0.014, 0.046, 0.02, 0, 0.036, 6, 3, 3, '#b5674a');
+  for (const [x, z] of [[-0.03, 0.036], [-0.045, 0.041], [-0.06, 0.036]] as const) { k.drum(hx + x, 0.004, hz0 + z, 0.0009, 0.0012, 0.008, '#6b5138', 5); k.ball(hx + x, 0.0165, hz0 + z, 0.0066, '#4f8f49'); }
+  lot(-r + 0.006, hx - 0.082, hz0 - 0.006, b - 0.012, 4);
+};
+
+/** An open-air street of white shopfronts with black awnings, planters and strings of lights. The street runs along x; the big block is on its left. */
+const drawShops: Look = (k, panes, w, d, h) => {
   const [r, b] = [w / 2, d / 2];
   const [near, far] = [b * 0.12, -b * 0.2]; // where its two rows of fronts stand
   const FRONTS = ['#fbf9f3', '#f1ede2', '#e4e6e6', '#fbf9f3', '#d9a874', '#f5f1e8', '#cfd4d6', '#a8553f'];

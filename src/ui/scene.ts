@@ -16,7 +16,7 @@ import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
 import { addMainStreets, besideMain, FLOOR, HEIGHT, planMain } from './scene-main';
-import { drawArena, drawBascom, drawColiseumGlass, drawExhibitionGlass, drawMeetingGlass, drawTerminal, drawWing, EXHIBITION, HILL, KOHL, LOOKS, riseAt, TERMINAL } from './scene-civic';
+import { drawArena, drawBascom, drawColiseumGlass, drawExhibitionGlass, drawMeetingGlass, drawTerminal, drawWing, EXHIBITION, HILL, KOHL, LOOKS, MALL_SIGN, riseAt, TERMINAL } from './scene-civic';
 import { addPromenade, alongStreet, drawnAt, hang, onStreet, SHOPS, STANDS, stopAt, TALL } from './scene-street';
 import { HALL_TALL } from './scene-campus';
 import { addSites, createKit, SITES, type Kit } from './scene-landmarks';
@@ -2182,6 +2182,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const g = new THREE.Group();
     g.position.set(b.east, 0, -b.north);
     detailed(g, b.turn, (k, panes) => LOOKS[b.look](k, panes, b.w, b.d, b.h));
+    if (b.look === 'openmall') {
+      const [x, z] = [b.w / 2 - MALL_SIGN.x, MALL_SIGN.z - b.d / 2];
+      const [c, sn] = [Math.cos(b.turn), Math.sin(b.turn)];
+      scene.add(hang({ text: 'HILLDALE', upright: false, x: 0, y: MALL_SIGN.y, z: 0, facing: [Math.SQRT1_2, -Math.SQRT1_2], w: MALL_SIGN.w, h: MALL_SIGN.h, board: '#17384a', edge: '#e0b84a', ink: '#ffffff' }, [b.east + x * c - z * sn, b.north + x * sn + z * c], b.turn, lit));
+    }
   }
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
   for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);

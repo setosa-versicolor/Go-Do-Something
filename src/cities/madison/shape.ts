@@ -193,8 +193,8 @@ export const shape: CityShape = {
     // (Across the rail trail from Olbrich's gardens, and moved back with them.)
     { name: 'Garver Feed Mill', east: 2.47, north: 1.545, turn: -0.35, w: 0.1, d: 0.05, h: 0.045, color: '#cf9a68', look: 'mill' },
     { name: 'American Family Insurance', east: 4.595, north: 5.769, w: 0.3, d: 0.12, h: 0.055, color: '#d8cbb2', style: 'stepped' },
-    // (Its street of shops runs north and south.)
-    { name: 'Hilldale', east: -3.566, north: -0.212, turn: Math.PI / 2, w: 0.27, d: 0.19, h: 0.035, color: '#d9cbb0', look: 'openmall' },
+    // (Its street of shops runs north and south, with the hotel and the towers to the west of it.)
+    { name: 'Hilldale', east: -3.6, north: -0.195, turn: Math.PI / 2, w: 0.335, d: 0.275, h: 0.035, color: '#d9cbb0', look: 'openmall' },
   ],
   districts: [
     { name: 'Downtown Middleton', ...lightsAt(43.0958, -89.509), radius: 0.3, h: [0.02, 0.046], colors: ['#b86b4a', '#d9cbb0', '#c9a889', '#8f4a3a', '#cfc6b8', '#e3ddd0'] },
