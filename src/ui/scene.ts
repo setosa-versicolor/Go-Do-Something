@@ -16,7 +16,7 @@ import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
 import { addMainStreets, besideMain, FLOOR, HEIGHT, planMain } from './scene-main';
-import { addPromenade, alongStreet, drawnAt, onStreet, SHOPS, stopAt, TALL } from './scene-street';
+import { addPromenade, alongStreet, drawnAt, onStreet, SHOPS, STANDS, stopAt, TALL } from './scene-street';
 import { HALL_TALL } from './scene-campus';
 import { addSites, createKit, SITES } from './scene-landmarks';
 import { addLife } from './scene-life';
@@ -2122,7 +2122,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
   for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);
-  for (const t of stops) touchable(t.name, t.east, t.north, Math.max(t.w, t.depth) * 0.56, TALL[t.kind]);
+  for (const t of stops) touchable(t.name, t.east, t.north, Math.max(t.w, t.depth) * 0.56, TALL[t.kind] + STANDS[t.kind]);
   for (const m of mains) {
     for (const t of m.stops) touchable(t.name, ...t.middle, Math.max(0.026, t.w * 0.5), HEIGHT[t.kind] + FLOOR);
     // The street answers to its own name between them.

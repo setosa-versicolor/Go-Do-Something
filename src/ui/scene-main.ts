@@ -270,7 +270,7 @@ const BUILD: Record<Stop['kind'], (p: Paints, s: Stop & OnSide) => void> = {
     p.k.drum(u(-0.085), 0.0428, f.z(face - 0.0016), 0.0004, 0.0021, 0.0024, chrome, 8);
     f.neon(u(-0.085), 0.0332, face - 0.0042, 0.0013, 0.0175, 0.0007, '#5aa8ff');
     // The terrace, behind boxes of flowers.
-    for (const [i, t] of [-0.43, -0.29, -0.15].entries()) umbrella(p.k, u(t), f.z(i % 2 ? 0.0086 : 0.0062), '#2463ad', 0.92, 0.0143);
+    for (const [i, t] of [-0.43, -0.29, -0.15].entries()) umbrella(p.k, u(t), f.z(i % 2 ? 0.0086 : 0.0062), '#2463ad', 0.92);
     for (const t of [-0.41, -0.26]) {
       f.box(u(t), 0.0022, -0.0012, w * 0.13, 0.0044, 0.0022, white);
       for (const [i, c] of ['#e0609a', '#f7f3ee', '#d8437f'].entries()) p.k.ball(u(t + (i - 1) * 0.042), 0.005, f.z(-0.0012), 0.0015, c, [1.3, 0.8, 0.8]);
@@ -522,7 +522,7 @@ export function addMainStreets({ scene, plans, mat, town, rand, lit }: MainConte
         p.k.drum(x, 0, z, 0.0007, 0.0012, 0.017, '#2f4f3f', 6);
         p.glass.ball(x, 0.019, z, 0.0024, '#f6f4ec', [1, 1.2, 1]);
       }
-      shopfront(p, { x: 0, side: s.side, lot: s.lot, h, paint, n: s.n + 1, level: true });
+      shopfront(p, { x: 0, side: s.side, lot: s.lot, h, paint, n: s.n + 1 });
     }
     for (const s of stops) {
       const p = on(s);

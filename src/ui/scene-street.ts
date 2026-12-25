@@ -13,6 +13,10 @@ type Stop = NonNullable<Promenade['stops']>[number];
 /** Half the paved width, and how far back the shops reach from the middle of the street. */
 export const KERB = 0.026;
 export const SHOPS = 0.074;
+/** The top of the pavement. Floors are level with it, or the street would hide the doors and the shop windows. */
+const FLOOR = 0.0225;
+/** The same for each building: the library's steps come down to the green, and two stand back on the grass. */
+export const STANDS: Record<Stop['kind'], number> = { theatre: FLOOR, arts: FLOOR, gallery: FLOOR, tavern: FLOOR, library: 0.0125, castle: 0, chapel: 0 };
 
 /** Where the street is: how far along it (0 at the start) and how far to its left a spot lies, and how long it is. */
 export function alongStreet(p: Pick<Promenade, 'from' | 'to'>, east: number, north: number) {
@@ -208,8 +212,9 @@ const STOPS: Record<Stop['kind'], (p: Paints, s: Stop) => void> = {
   },
 };
 
-/** A café table under its umbrella. On State Street, where the buildings start below the pavement, its foot is at 0.0155; `down` takes it lower. */
-export function umbrella(k: Kit, x: number, z: number, color: string, s = 1, down = 0) {
+/** A café table under its umbrella, standing at y = 0. */
+export function umbrella(k: Kit, x: number, z: number, color: string, s = 1) {
+  const down = 0.0155 * s;
   k.box(x, 0.0235 * s - down, z, 0.0009, 0.016 * s, 0.0009, '#8d8a80');
   k.drum(x, 0.0235 * s - down, z, 0.0032 * s, 0.0032 * s, 0.001, '#f1ede2', 8);
   k.drum(x, 0.0315 * s - down, z, 0, 0.0072 * s, 0.0036 * s, color, 8);
@@ -296,8 +301,16 @@ export function addPromenade({ scene, walk: w, mat, town, rand, free, lit }: Str
   const { turn, length } = alongStreet(w, ...w.to);
   const [plain, panes, tubes] = [createKit(town), createKit(town), createKit(town)];
   const paints: Paints = { k: plain.at(...w.from, turn), glass: panes.at(...w.from, turn), neon: tubes.at(...w.from, turn), letters: [] };
-  drawStreet(paints, w, length, rand, (x, z) => free(...onStreet(w, x, z)));
-  for (const s of w.stops ?? []) STOPS[s.kind](paints, s);
+  /** The same, standing `up` off the ground. */
+  const raised = (up: number): Paints => ({ k: plain.at(...w.from, turn, up), glass: panes.at(...w.from, turn, up), neon: tubes.at(...w.from, turn, up), letters: [] });
+  drawStreet(paints, raised(FLOOR), w, length, rand, (x, z) => free(...onStreet(w, x, z)));
+  for (const s of w.stops ?? []) {
+    const up = STANDS[s.kind];
+    const p = raised(up);
+    STOPS[s.kind](p, s);
+    if (up) footing(paints, s, up);
+    paints.letters.push(...p.letters.map((l) => ({ ...l, y: l.y + up })));
+  }
 
   const { glassMat, neonMat } = afterDark(lit);
   for (const m of [plain.mesh(mat), panes.mesh(glassMat), tubes.mesh(neonMat)]) if (m) scene.add(m);
@@ -305,9 +318,8 @@ export function addPromenade({ scene, walk: w, mat, town, rand, free, lit }: Str
   for (const l of paints.letters) scene.add(hang(l, onStreet(w, l.x, l.z), turn, lit));
 }
 
-/** One shop, wall to wall with the next: a lit window, a sign over it, an awning, and something along the roof. `n` is which it is, for the variety, and
- * `level` that its floor is level with the pavement. */
-export function shopfront({ k, glass, neon }: Omit<Paints, 'letters'>, { x, side, lot, h, paint, n, level = false }: { x: number; side: 1 | -1; lot: number; h: number; paint: string; n: number; level?: boolean }) {
+/** One shop, wall to wall with the next: a lit window, a sign over it, an awning, and something along the roof. `n` is which it is, for the variety. */
+export function shopfront({ k, glass, neon }: Omit<Paints, 'letters'>, { x, side, lot, h, paint, n }: { x: number; side: 1 | -1; lot: number; h: number; paint: string; n: number }) {
   const at = (d: number) => side * (KERB + d);
   k.block(x, at(0.0235), lot * 0.96, 0.045, h, paint);
   glass.box(x, 0.0095, at(0.0008), lot * 0.76, 0.013, 0.0016, '#54697a');
@@ -321,12 +333,25 @@ export function shopfront({ k, glass, neon }: Omit<Paints, 'letters'>, { x, side
   if (n % 3) k.solid([a, 0.0178, at(-0.0005), b, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0178, at(-0.0005), b, 0.0138, out, a, 0.0138, out], AWNINGS[(n * 7) % AWNINGS.length]!);
   else neon.box(x + lot * 0.3, 0.0265, at(-0.0045), 0.0014, 0.0085, 0.0075, NEON[n % NEON.length]!);
   // Tables out on the pavement here and there, with no one at them yet.
-  if (n % 2) for (const dx of [-0.24, 0.24]) umbrella(k, x + lot * dx, at(-0.0068), AWNINGS[(n * 5 + 1) % AWNINGS.length]!, 0.88, level ? 0.0136 : 0);
-  else k.box(x - lot * 0.2, level ? 0.002 : 0.0245, at(-0.0065), 0.011, 0.004, 0.0035, '#a8705a'), k.ball(x - lot * 0.2, level ? 0.005 : 0.0275, at(-0.0065), 0.0028, ['#e8637a', '#f2c230', '#b06ac0'][n % 3]!, [1.9, 0.8, 0.8]);
+  if (n % 2) for (const dx of [-0.24, 0.24]) umbrella(k, x + lot * dx, at(-0.0068), AWNINGS[(n * 5 + 1) % AWNINGS.length]!, 0.88);
+  else k.box(x - lot * 0.2, 0.002, at(-0.0065), 0.011, 0.004, 0.0035, '#a8705a'), k.ball(x - lot * 0.2, 0.005, at(-0.0065), 0.0028, ['#e8637a', '#f2c230', '#b06ac0'][n % 3]!, [1.9, 0.8, 0.8]);
 }
 
-/** The street itself, its shops, and the green at its far end. */
-function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, rand: () => number, free: (x: number, z: number) => boolean) {
+/** What a building stands on: its walls, carried down behind the street to where the ground is. */
+function footing(p: Paints, s: Stop, up: number) {
+  const f = atDoor(p, s);
+  const [y, h] = [up / 2 - 0.0001, up - 0.0002];
+  const deep = DEPTH[s.kind];
+  if (s.kind === 'gallery') return f.prism(p.k, [[-s.w / 2, 0.0015], [s.w / 2 + 0.001, 0.0015], [-s.w / 2, 0.0505]], 0, up - 0.0002, '#cfc6b2');
+  if (s.kind === 'tavern') {
+    f.box(-s.w * 0.16, y, deep / 2, s.w * 0.66, h, deep - 0.0005, '#a8493a');
+    return f.box(s.w * 0.335, y, deep / 2, s.w * 0.33, h, deep - 0.0005, '#c2b59c');
+  }
+  f.box(0, y, deep / 2, s.w * 0.968, h, deep - 0.0005, s.kind === 'theatre' ? '#b98a6c' : '#d9d0bc');
+}
+
+/** The street itself, its shops (drawn with `up`, which stands on the pavement), and the green at its far end. */
+function drawStreet({ k }: Paints, up: Paints, p: Promenade, length: number, rand: () => number, free: (x: number, z: number) => boolean) {
   const mall = p.mall ?? 0;
   const ROAD = 0.026;
   k.patch(length / 2, 0, length, KERB * 2, '#d9ceb8', 0.0225, 4);
@@ -356,9 +381,10 @@ function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, ra
         n++;
         if (!free(x, side * (KERB + 0.024))) continue;
         // Lower on the left, which is the side most often looked over.
-        const h = (side < 0 ? 0.036 : 0.03) + Math.floor(rand() * 3) * 0.0075;
+        const h = (side < 0 ? 0.031 : 0.0265) + Math.floor(rand() * 3) * 0.0075;
         const paint = p.colors[(n * 5 + Math.floor(rand() * 2)) % p.colors.length]!;
-        shopfront({ k, glass, neon }, { x, side, lot, h, paint, n });
+        shopfront(up, { x, side, lot, h, paint, n });
+        k.box(x, FLOOR / 2 - 0.0001, side * (KERB + 0.0235), lot * 0.958, FLOOR - 0.0002, 0.0448, paint);
       }
     }
   }
@@ -374,7 +400,7 @@ function drawStreet({ k, glass, neon }: Paints, p: Promenade, length: number, ra
   for (let x = 0.015; x < length; x += 0.0085) {
     const t = ((x / SWING) % 2 + 2) % 2;
     const across = t < 1 ? t : 2 - t;
-    k.lamp(x, 0.05 - Math.sin(across * Math.PI) * 0.007, (across * 2 - 1) * KERB, '#ffdf9e', 0.013);
+    k.lamp(x, 0.059 - Math.sin(across * Math.PI) * 0.007, (across * 2 - 1) * KERB, '#ffdf9e', 0.013);
   }
 
   if (!mall) return;

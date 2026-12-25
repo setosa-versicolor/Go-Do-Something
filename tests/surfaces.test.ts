@@ -134,7 +134,17 @@ describe('the model has no two surfaces in one place', () => {
     return r;
   };
   it('along State Street', () => {
-    const r = drawn((scene, block, rand) => addPromenade({ scene, walk: shape.promenade!, mat: new THREE.MeshBasicMaterial(), town: { block, lamp: () => undefined }, rand, lit: [], free: () => true }));
+    // The street lies at 0.0225. A wall that starts lower has its doors and shop windows buried behind it (all but the
+    // library, which is on the green, and the Red Gym and the chapel, on the grass).
+    const low = new Set<string>();
+    const r = drawn((scene, into, rand) => {
+      const block: typeof into = (e, n, w, d, h, turn, color, y0 = 0, ...rest) => {
+        if (y0 < 0.0224) low.add(color);
+        into(e, n, w, d, h, turn, color, y0, ...rest);
+      };
+      addPromenade({ scene, walk: shape.promenade!, mat: new THREE.MeshBasicMaterial(), town: { block, lamp: () => undefined }, rand, lit: [], free: () => true });
+    });
+    expect([...low].sort()).toEqual(['#b04a3c', '#d9d0bc', '#dccba8']);
     expect(r.faces).toBeGreaterThan(1000);
     expect(say(r.found)).toEqual([]);
   });
