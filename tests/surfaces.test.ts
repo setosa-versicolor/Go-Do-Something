@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { shape } from '../src/cities/madison';
 import { addSites } from '../src/ui/scene-landmarks';
-import { addMainStreets, planMain } from '../src/ui/scene-main';
+import { addMainStreets, planMain, withoutTrials } from '../src/ui/scene-main';
 import { addPromenade } from '../src/ui/scene-street';
 
 // Two surfaces in exactly the same place flicker: which of them is in front is down to rounding, and changes as the
@@ -157,5 +157,14 @@ describe('the model has no two surfaces in one place', () => {
     const r = fights((add, block) => { const m = addSites(shape.landmarks, new THREE.MeshBasicMaterial(), { block, lamp: () => undefined }); if (m) add(m); });
     expect(r.faces).toBeGreaterThan(5000);
     expect(say(r.found)).toEqual([]);
+  });
+});
+
+describe('what is only being tried out', () => {
+  it('is left out of the model unless it is asked for', () => {
+    const plain = withoutTrials(shape);
+    expect(plain.mainStreets).toBeUndefined();
+    expect(shape.landmarks.filter((m) => !plain.landmarks.includes(m)).map((m) => m.name)).toEqual(['Wingra Boats']);
+    expect(shape.mainStreets).toHaveLength(3); // (the city itself is untouched)
   });
 });

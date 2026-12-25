@@ -184,7 +184,7 @@ export const shape: CityShape = {
     at('Dane County Regional Airport', 'airport', 43.1399, -89.3375, { turn: 0.6 }),
     at('Henry Vilas Zoo', 'zoo', 43.0598, -89.4105),
     // (A few yards up the shore from its address, which the simplified lake would put in the water.)
-    at('Wingra Boats', 'boathouse', 43.0556, -89.4269, { turn: 0.2 }),
+    at('Wingra Boats', 'boathouse', 43.0556, -89.4269, { turn: 0.2, trial: true }),
     at('First Unitarian Meeting House', 'prow', 43.0757, -89.4348, { turn: -0.9 }),
     at('Breese Stevens Field', 'ground', 43.084, -89.3739, { turn: Math.PI / 4 }),
     at('Warner Park Duck Pond', 'ballpark', 43.1297, -89.3662),

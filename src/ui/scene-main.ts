@@ -25,6 +25,9 @@ export interface MainPlan {
   homes: Spot[];
 }
 
+/** The city less what is only being tried out: the main streets, and the landmarks that came with them. */
+export const withoutTrials = ({ mainStreets: _, ...shape }: CityShape): CityShape => ({ ...shape, landmarks: shape.landmarks.filter((m) => !m.trial) });
+
 /** How far the buildings reach back from the middle of the road. */
 export const BACK = 0.074;
 const STEP = 0.01;
@@ -153,8 +156,18 @@ export function planMain(street: MainStreet, roads: number[][], free: (east: num
 }
 
 /** Whether a spot is within `pad` of what stands on one of these streets. */
-export const besideMain = (plans: MainPlan[]) => (east: number, north: number, pad: number) =>
-  plans.some((p) => p.path.some((q) => Math.hypot(q.east - east, q.north - north) < BACK + pad));
+export const besideMain = (plans: MainPlan[]) => {
+  // Asked of every house and tree in the city, nearly all of them nowhere near: a street's outer limits settle those.
+  const streets = plans.filter((p) => p.path.length).map(({ path }) => {
+    const [e, n] = [path.map((q) => q.east), path.map((q) => q.north)];
+    return { path, west: Math.min(...e), east: Math.max(...e), south: Math.min(...n), north: Math.max(...n) };
+  });
+  return (east: number, north: number, pad: number) => {
+    const reach = BACK + pad;
+    return streets.some((s) => east > s.west - reach && east < s.east + reach && north > s.south - reach && north < s.north + reach
+      && s.path.some((q) => (q.east - east) ** 2 + (q.north - north) ** 2 < reach * reach));
+  };
+};
 
 const TRIM = '#f6f0e2';
 const PANE = '#54697a';

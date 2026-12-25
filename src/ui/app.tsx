@@ -117,6 +117,8 @@ const STUDIO: FreeCamera | null = (() => {
   const at = (i: number, other: number) => (Number.isFinite(n[i]) ? n[i]! : other);
   return { east: at(0, 0), north: at(1, 0), bearing: at(2, 0), tilt: at(3, 45), miles: at(4, 12), up: at(5, 0) };
 })();
+/** `?streets`: the model with the neighbourhoods' main streets and more of their houses, to try before everyone gets it. */
+const TRIAL = new URLSearchParams(location.search).has('streets');
 const PIN_COLOR: Record<string, string> = { outdoors: '#2fa58a', consume: '#e08a3c', mind: '#8a6fd0', lively: '#e0567a' };
 /** The key events of the day: the ring on the map and the icon in the row share a colour. */
 const LOOK_COLOR: Record<Look, string> = { fair: '#e8743b', market: '#d9483b', game: '#3f9a45', music: '#e0567a', show: '#c9a227', kids: '#3d8fe0', talk: '#8a6fd0', outdoors: '#2fa58a', other: '#e08a3c' };
@@ -983,7 +985,7 @@ function Scene(props: { onReady?: () => void; onFail?: () => void; pose: Pose; s
     import('./scene')
       .then((m) => {
         if (gone || !canvas.current) return;
-        model.current = m.createDiorama(canvas.current, shape, {
+        model.current = m.createDiorama(canvas.current, TRIAL ? shape : m.withoutTrials(shape), {
           onPin: (i) => latest.current.onPin(i),
           onLive: (i) => latest.current.onLive(i),
           onBalloon: () => latest.current.onBalloon(),

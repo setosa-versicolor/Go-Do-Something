@@ -9,7 +9,8 @@
 //
 // bearing is the way the camera faces (0 north, 90 east), tilt how far it looks down (90 is a map), miles how far off
 // it stands. Also: --date 2027-01-24T12:00 (season and light), --weather clear|snow|ice|rain|storm|fog,
-// --scene holiday,market…, --size 1400x900, --out <folder>. To find a view by hand, open /?studio in a browser: drag to
+// --scene holiday,market…, --size 1400x900, --out <folder>,
+// --streets (the model being tried out, as with ?streets). To find a view by hand, open /?studio in a browser: drag to
 // turn, shift-drag to move, scroll to zoom, and copy the numbers from the corner.
 //
 // Needs Playwright, which isn't one of this project's own dependencies (npm i -g playwright).
@@ -62,6 +63,7 @@ const scene = flag('scene', '');
 const out = resolve(flag('out', 'studio'));
 const around = Math.max(1, Number(flag('around', '1')));
 const [width, height] = flag('size', '1200x800').split('x').map(Number) as [number, number];
+const trial = args.includes('--streets') && Boolean(args.splice(args.indexOf('--streets'), 1));
 const map = args.includes('--map') && Boolean(args.splice(args.indexOf('--map'), 1));
 
 const shots = (args.length ? args : ['city']).flatMap((arg) => {
@@ -105,7 +107,7 @@ try {
       globalThis.Date = D;
     }`);
   }
-  await page.goto(`${server.resolvedUrls!.local[0]}?studio&weather=${weather}${scene ? `&scene=${scene}` : ''}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${server.resolvedUrls!.local[0]}?studio${trial ? '&streets' : ''}&weather=${weather}${scene ? `&scene=${scene}` : ''}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.studio-view', { timeout: 90_000 });
   await page.addStyleTag({ content: '.studio-view { display: none }' });
   await page.waitForTimeout(1500); // the forecast, or its absence

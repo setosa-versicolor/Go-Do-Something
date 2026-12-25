@@ -384,6 +384,8 @@ const GROUND: Record<number, string> = { 1: '#8f8b70', 2: '#8f8b70', 3: '#8e9063
 
 // ---------------------------------------------------------------- build
 
+export { withoutTrials } from './scene-main';
+
 export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: Callbacks, calm: boolean): Diorama {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' });
   // Resolution follows what the device can keep up with. It starts at the screen's own (up to 2x) and, if frames
@@ -1504,7 +1506,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const roofMat = flat('#ffffff');
   const HOUSES = painted.length + (lowMemory ? 2000 : 3400);
   // The neighbourhoods near the middle are filled in besides (below), up to this many more.
-  const MORE = lowMemory ? 900 : 2400;
+  const MORE = !mains.length ? 0 : lowMemory ? 900 : 2400;
   const houses = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.03, 0.038), houseMat, HOUSES + MORE);
   const roofGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.052, 3, 1);
   roofGeo.rotateZ(Math.PI / 2);
@@ -1596,7 +1598,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const s = 0.9 + rand() * (old ? 0.25 : 0.5); // (a porch takes room too)
     settle(east, north, turn, s, old ? 1.3 : 1, pick(old ? PAINT : ['#e8dfd0', '#d8c7a8', '#c9d3d8', '#e3c9b0', '#b9c4a8', '#d6b8a0', '#f0ead8']), pick(SHINGLE), old);
   }
-  {
+  if (mains.length) {
     // That spreads the houses over eleven miles, which leaves the old neighbourhoods near the middle, where they stand
     // closest, looking half empty. So those are filled in: rows along the street grid, two back to back and then a
     // street, as thick as the map says and thinning into the scatter further out.
@@ -1758,7 +1760,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       forest.push({ east: h.east + Math.cos(a) * d, north: h.north + Math.sin(a) * d, s: 0.6 + rand() * 0.5, conifer: rand() < 0.2, roll: rand() });
     }
   }
-  {
+  if (mains.length) {
     // Among the houses near the middle the trees come down to a size to stand in a yard, and there are more of them.
     const parks = shape.landmarks.filter((m) => m.kind === 'woods');
     const yard = (east: number, north: number) => Math.hypot(east, north) < 4.4 && settled(east, north) > 0.25 && !parks.some((m) => Math.hypot(m.east - east, m.north - north) < (m.radius ?? 0.3) + 0.03);
