@@ -2779,7 +2779,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         const b = touring?.boat ?? boats[0]!;
         seen.copy(b.g.position).setY(0.1);
         heading = Math.PI + b.angle; // the way it sails, less any spin
-        if (iceOn[b.lake]) nearer = 0.7; // a shanty is smaller than a boat
+        if (iceOn[b.lake]) {
+          // A shanty isn't going anywhere: with town behind it, then. And it is smaller than a boat.
+          heading = Math.atan2(-b.cx, b.cz) - ((s.from[0] + s.to[0]) / 2) * RAD;
+          nearer = 0.7;
+        }
       } else if (s.follow === 'plane' && flight) {
         seen.copy(plane.position);
         const next = flight.getPointAt((planeAt() + 0.01) % 1);
@@ -2832,6 +2836,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         const flatOut = r.r * Math.sin(r.phi);
         return Math.hypot(r.tx + flatOut * Math.sin(r.theta) - b.cx, r.tz + flatOut * Math.cos(r.theta) - b.cz) > b.radius + 0.4;
       });
+    }
+    if (boat && 'follow' in shot && !iceOn[boat.lake]) {
+      // It sails in a circle, so it starts where the middle of the scene will have town behind it. (Anywhere else, the
+      // camera could be over the Square, with the flag across its lens.)
+      const halfway = (boat.speed * (shot.seconds ?? SHOT)) / 2;
+      boat.angle = Math.atan2(-boat.cx, boat.cz) - Math.PI - ((shot.from[0] + shot.to[0]) / 2) * RAD - halfway;
+      boat.g.position.set(boat.cx + Math.cos(boat.angle) * boat.radius, 0.012, boat.cz + Math.sin(boat.angle) * boat.radius * 0.7);
     }
     if ('follow' in shot && shot.follow === 'train') life.cue(0.34);
     if ('follow' in shot && shot.follow === 'plane') flightShift += LANDING - planeAt();
