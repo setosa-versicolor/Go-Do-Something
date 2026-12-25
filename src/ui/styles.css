@@ -444,7 +444,8 @@ footer .langs a { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .intro { animation: fade 1.2s both; }
-  /* In, hold, out: each line breathes for exactly as long as it is on screen. */
+  /* In, hold, out: each line breathes for exactly as long as it is on screen.
+     (Only fading and moving, no blur: a phone draws a blur afresh every frame, over a town it is already busy drawing.) */
   .intro-line { animation: intro-line var(--hold) cubic-bezier(0.3, 0.1, 0.2, 1) both; }
   /* The close, as one continuous gesture: the thought settles, the turn slips in under it, the
      name lands a word at a time, and a line is drawn beneath it. Each beat starts before the last has finished. */
@@ -456,11 +457,11 @@ footer .langs a { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
   .intro-go .w2 { animation-delay: 2.32s; }
   .swash { animation: intro-swash 1.1s 3s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
 }
-@keyframes intro-line { 0% { opacity: 0; transform: translateY(0.5em); filter: blur(6px); } 22% { opacity: 1; transform: none; filter: none; } 80% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: translateY(-0.35em); filter: blur(4px); } }
-@keyframes intro-stay { from { opacity: 0; transform: translateY(0.5em); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes intro-line { 0% { opacity: 0; transform: translateY(0.5em); } 22% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-0.35em); } }
+@keyframes intro-stay { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 1; transform: none; } }
 @keyframes intro-yield { to { opacity: 0.78; transform: translateY(-0.08em) scale(0.94); } }
-@keyframes intro-turn { from { opacity: 0; transform: translateY(0.5em); filter: blur(5px); } to { opacity: 0.92; transform: none; filter: none; } }
-@keyframes intro-land { from { opacity: 0; transform: translateY(0.55em) scale(0.9); filter: blur(10px); } 60% { opacity: 1; filter: none; } to { opacity: 1; transform: none; filter: none; } }
+@keyframes intro-turn { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 0.92; transform: none; } }
+@keyframes intro-land { from { opacity: 0; transform: translateY(0.55em) scale(0.9); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
 /* The line is drawn by uncovering it from the left. (Not by a dash offset: with a stroke that keeps its width,
    dashes are measured in screen pixels, so on a wide screen the line is longer than any fixed dash.) */
 @keyframes intro-swash { from { clip-path: inset(-1em 102% -1em -1em); } to { clip-path: inset(-1em -1em -1em -1em); } }
