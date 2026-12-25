@@ -22,6 +22,9 @@ export const shape: CityShape = {
   centerLabel: 'Wisconsin State Capitol',
   lakes: data.lakes,
   rivers: data.rivers,
+  // Starkweather Creek, traced from the aerial photograph: up from Lake Monona, under Atwood Avenue and through Olbrich's
+  // gardens (where it is drawn a little to the east, to leave them room), then north as far as the highway.
+  creeks: [[2.57, 0.96, 2.6, 1.06, 2.635, 1.15, 2.655, 1.25, 2.663, 1.34, 2.655, 1.43, 2.64, 1.51, 2.6, 1.57, 2.594, 1.63, 2.641, 1.7, 2.681, 1.774, 2.741, 1.867, 2.781, 1.96, 2.794, 2.027, 2.874, 2.107, 2.967, 2.187]],
   roads: data.roads,
   airfield: data.airfield,
   town: data.town,
@@ -71,10 +74,11 @@ export const shape: CityShape = {
       ],
     },
     {
-      name: 'Monroe Street', from: [-1.44, -0.49], to: [-2.36, -1.3],
+      name: 'Monroe Street', from: [-1.5, -0.59], to: [-2.36, -1.3],
       colors: ['#a8623f', '#5f7180', '#c98f5a', '#8f4038', '#dcd6c8', '#4d5a58', '#c9a889', '#7d3f33', '#8fa3b3'],
       stops: [
-        { name: 'Mickies Dairy Bar', kind: 'dairy', ...lightsAt(43.0674, -89.413), w: 0.046, sign: 'Mickies DAIRY BAR' },
+        // (Across from the stadium, which is drawn larger than life: a few doors down from where it is.)
+        { name: 'Mickies Dairy Bar', kind: 'dairy', ...lightsAt(43.0661, -89.4144), side: 1, w: 0.046, sign: 'Mickies DAIRY BAR' },
         { name: 'Pizza Brutta', kind: 'cottage', ...lightsAt(43.0651, -89.4164), w: 0.06 },
         { name: 'Bloom Bake Shop', kind: 'mural', ...lightsAt(43.0647, -89.4169), w: 0.042 },
         // The one with the bowed gable, a door or two past Bloom. It answers to the street's name.
@@ -132,7 +136,7 @@ export const shape: CityShape = {
       { name: '', area: '', follow: 'boat', from: [70, 12, 0.75, 0.05], to: [25, 14, 0.6, 0.05] },
       { name: 'Memorial Union Terrace', area: 'Campus', from: [-0.76, 0.215, 190, 10, 0.2, 0.03], to: [-0.71, 0.215, 170, 10, 0.2, 0.03] },
       { name: 'The view from Bascom Hill', area: 'Campus', stand: [-1.02, 0.05, 0.13], from: [92, 6, 1], to: [92, 3, 2.4] },
-      { name: 'Camp Randall', area: 'Campus', from: [-1.33, -0.33, 20, 62, 0.85], to: [-1.33, -0.33, 80, 24, 0.75] },
+      { name: 'Camp Randall', area: 'Campus', from: [-1.45, -0.35, 15, 60, 0.85], to: [-1.42, -0.33, 74, 27, 0.7] },
       { name: 'Monroe Street', area: 'Near West', from: [-1.7, -0.738, 62, 9, 0.16, 0.035], to: [-1.56, -0.61, 62, 9, 0.16, 0.035] },
       { name: 'Henry Vilas Zoo', area: 'Vilas', from: [-1.33, -1.0, 330, 14, 0.3, 0.03], to: [-1.33, -1.0, 380, 18, 0.3, 0.03] },
       { name: 'Lake Mendota', area: 'From the air', follow: 'balloon', from: [-22, 6, 1.7, -0.2], to: [14, 9, 2.4, -0.3] },
@@ -140,13 +144,13 @@ export const shape: CityShape = {
     [
       { name: 'The Capitol', area: 'Downtown', seconds: 10, from: [0, 0, 20, 16, 1.0, 0.12], to: [0, 0, 70, 13, 0.8, 0.16] },
       { name: 'John Nolen Drive', area: 'Lake Monona', follow: 'train', from: [300, 8, 0.36, 0.04], to: [345, 11, 0.6, 0.04] },
-      { name: 'Monona Terrace', area: 'Downtown', from: [0.1, -0.3, 335, 4, 0.5, 0.04], to: [0.1, -0.27, 335, 30, 0.75, 0.05] },
+      { name: 'Monona Terrace', area: 'Downtown', from: [0.26, -0.27, 322, 5, 0.36, 0.05], to: [0.21, -0.22, 318, 27, 0.66, 0.06] },
       { name: 'Willy Street', area: 'East Side', from: [0.667, 0.27, 47, 12, 0.24, 0.03], to: [0.927, 0.52, 47, 12, 0.24, 0.03] },
       { name: "Mickey's Tavern", area: 'On the Yahara', from: [1.3, 0.91, 300, 9, 0.35, 0.04], to: [1.25, 0.94, 300, 12, 0.22, 0.04] },
       { name: 'Atwood Avenue', area: 'East Side', from: [1.615, 1.262, 40, 6, 0.17, 0.06], to: [1.63, 1.25, 72, 34, 0.42, 0.03] },
-      { name: 'Olbrich Gardens', area: 'East Side', from: [2.5, 1.31, 20, 15, 0.45, 0.03], to: [2.5, 1.31, 62, 13, 0.4, 0.03] },
+      { name: 'Olbrich Gardens', area: 'East Side', seconds: 10, from: [2.69, 1.375, 34, 10, 0.17, 0.035], to: [2.56, 1.33, 46, 27, 0.5, 0.01] },
       { name: 'Dane County Regional Airport', area: 'North Side', seconds: 10, follow: 'plane', from: [25, 14, 0.85], to: [-20, 10, 0.7] },
-      { name: 'National Mustard Museum', area: 'Middleton', from: [-6.5, 1.44, 300, 14, 0.9, 0.04], to: [-6.5, 1.44, 304, 14, 0.3, 0.06] },
+      { name: 'National Mustard Museum', area: 'Middleton', from: [-6.42, 1.42, 312, 14, 0.8, 0.04], to: [-6.42, 1.41, 340, 9, 0.21, 0.045] },
       { name: 'Epic', area: 'Verona', from: [-9.0, -5.25, 350, 14, 0.25, 0.05], to: [-9.1, -5.2, 340, 27, 1.1] },
     ],
   ],
@@ -181,10 +185,13 @@ export const shape: CityShape = {
     // A slab end-on to the lake, with a low wing to the west.
     { name: 'Van Hise Hall', east: -1.155, north: 0.055, w: 0.045, d: 0.08, h: 0.185, color: '#b9ab98' },
     { name: 'Van Hise Hall', east: -1.2, north: 0.06, w: 0.045, d: 0.035, h: 0.04, color: '#b9ab98' },
+    // (It stands under the stadium's south end; here a little west of that, as Monroe Street starts there.)
+    { name: 'UW Field House', east: -1.605, north: -0.445, turn: 0, w: 0.06, d: 0.07, h: 0.05, color: '#b0664c', style: 'tiled' },
     { name: 'Engineering Hall', east: -1.323, north: -0.203, w: 0.14, d: 0.08, h: 0.07, color: '#a8553f' },
     { name: 'WARF Building', east: -2.121, north: 0.111, w: 0.07, d: 0.07, h: 0.15, color: '#c2bdb1' },
     { name: 'UW Hospital', east: -2.421, north: 0.116, w: 0.26, d: 0.2, h: 0.09, color: '#e3ddd0', style: 'stepped' },
-    { name: 'Garver Feed Mill', east: 2.491, north: 1.382, turn: -0.35, w: 0.1, d: 0.05, h: 0.045, color: '#a8553f' },
+    // (Across the rail trail from Olbrich's gardens, and moved back with them.)
+    { name: 'Garver Feed Mill', east: 2.47, north: 1.545, turn: -0.35, w: 0.1, d: 0.05, h: 0.045, color: '#a8553f' },
     { name: 'American Family Insurance', east: 4.595, north: 5.769, w: 0.3, d: 0.12, h: 0.055, color: '#d8cbb2', style: 'stepped' },
     { name: 'Hilldale', east: -3.566, north: -0.212, w: 0.3, d: 0.16, h: 0.035, color: '#d9cbb0' },
   ],
@@ -204,8 +211,8 @@ export const shape: CityShape = {
     at('Monona Terrace', 'terrace', 43.0714, -89.3797, { turn: -Math.PI / 4 }),
     at('Memorial Union Terrace', 'union', 43.0764, -89.3998, { turn: Math.PI / 2 }),
     at('Bascom Hill', 'hall', 43.0753, -89.4041),
-    // (A little back from where it is, or its glass would stand over Atwood Avenue.)
-    at('Olbrich Gardens', 'glasshouse', 43.0937, -89.3344),
+    // (The middle of the gardens, a little back from where it is, or its glass would stand over Atwood Avenue.)
+    at('Olbrich Gardens', 'glasshouse', 43.094, -89.334),
     at('Dane County Regional Airport', 'airport', 43.1399, -89.3375, { turn: 0.6 }),
     at('Henry Vilas Zoo', 'zoo', 43.0598, -89.4105),
     // (A few yards up the shore from its address, which the simplified lake would put in the water.)

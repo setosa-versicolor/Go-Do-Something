@@ -191,7 +191,7 @@ export const VENUES: Venue[] = [
   { match: 'uw irving & dorothy levy hall', lat: 43.0718, lng: -89.4016, hood: 'Campus', usual: 'talk' },
   { match: 'uw mechanical engineering', lat: 43.0736, lng: -89.4125, hood: 'Campus', usual: 'talk' },
   { match: 'upper house', lat: 43.0729, lng: -89.399, hood: 'Campus', usual: 'talk' },
-  { match: 'uw field house', lat: 43.0691, lng: -89.4108, hood: 'Campus', usual: 'show' },
+  { match: 'uw field house', lat: 43.0685, lng: -89.4127, hood: 'Campus', usual: 'show' },
   { match: 'lake city books', lat: 43.0725, lng: -89.3837, hood: 'Downtown', usual: 'talk' },
   { match: 'common wealth gallery', lat: 43.0867, lng: -89.3656, hood: 'Willy Street' },
   { match: 'elver park', lat: 43.0373, lng: -89.5069, hood: 'West Side', outdoor: true, placeId: 'elver-park' },

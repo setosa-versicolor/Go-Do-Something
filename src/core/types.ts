@@ -211,6 +211,8 @@ export interface CityShape {
   centerLabel: string;
   lakes: { name: string; outline: number[] }[];
   rivers: number[][];
+  /** Smaller streams, drawn narrower. */
+  creeks?: number[][];
   /** Each road is [weight, east, north, east, north, …]; weight 2 is a highway. */
   roads: number[][];
   landmarks: Landmark[];
@@ -218,7 +220,7 @@ export interface CityShape {
    * Buildings worth recognising, placed by hand. Sizes are in model units
    * (miles across, and a stylised height), not surveyed.
    */
-  buildings?: { name: string; east: number; north: number; turn?: number; w: number; d: number; h: number; color: string; style?: 'slab' | 'stepped' | 'glass' | 'stacks' | 'dome' }[];
+  buildings?: { name: string; east: number; north: number; turn?: number; w: number; d: number; h: number; color: string; style?: 'slab' | 'stepped' | 'glass' | 'stacks' | 'dome' | 'tiled' }[];
   /** The middles of the towns and villages around the city: a few blocks of low buildings each. `h` is how low and how high; `lot` how far apart they stand (0.074). */
   districts?: { name: string; east: number; north: number; radius: number; turn?: number; h: [number, number]; lot?: number; colors?: string[] }[];
   /**

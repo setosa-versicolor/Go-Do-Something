@@ -16,9 +16,10 @@ import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
 import { addMainStreets, besideMain, FLOOR, HEIGHT, planMain } from './scene-main';
-import { addPromenade, alongStreet, drawnAt, onStreet, SHOPS, STANDS, stopAt, TALL } from './scene-street';
+import { addPromenade, alongStreet, drawnAt, hang, onStreet, SHOPS, STANDS, stopAt, TALL } from './scene-street';
 import { HALL_TALL } from './scene-campus';
-import { addSites, createKit, SITES } from './scene-landmarks';
+import { addSites, createKit, SITES, type Kit } from './scene-landmarks';
+import { airliner, drawFlowers, drawGlass, drawGold, drawMoored, drawStadium, drawTerrace, drawUnion, sloop } from './scene-marquee';
 import { addLife } from './scene-life';
 import { addMarks } from './scene-events';
 import type { Look as EventLook, Sport } from '../core/key';
@@ -257,6 +258,20 @@ const unseen = () => new THREE.MeshBasicMaterial({ visible: false });
  * Each line is one piece: its sides turn the corner together at every bend, so a
  * curve reads as a curve and not as a row of overlapping planks.
  */
+/** The same line with its corners cut, three times over, until it bends instead of turning. */
+function rounded(pts: number[]): number[] {
+  for (let pass = 0; pass < 3 && pts.length >= 6; pass++) {
+    const out = [pts[0]!, pts[1]!];
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const [ax, ay, bx, by] = [pts[i]!, pts[i + 1]!, pts[i + 2]!, pts[i + 3]!];
+      out.push(ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25, ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75);
+    }
+    out.push(pts[pts.length - 2]!, pts[pts.length - 1]!);
+    pts = out;
+  }
+  return pts;
+}
+
 function ribbons(lines: { points: number[]; width: number }[], y: number): THREE.BufferGeometry {
   const pos: number[] = [];
   for (const { points, width } of lines) {
@@ -756,7 +771,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     scene.add(m);
     return m;
   });
-  scene.add(new THREE.Mesh(ribbons(shape.rivers.map((points) => ({ points, width: 0.045 })), 0.011), waterMat));
+  scene.add(new THREE.Mesh(ribbons([...shape.rivers.map((points) => ({ points, width: 0.045 })), ...(shape.creeks ?? []).map((points) => ({ points: rounded(points), width: 0.028 }))], 0.011), waterMat));
   // The ripple simulation covers the middle twelve miles: a finer grid on a big screen, a coarser one on a phone,
   // where the lakes are small on screen anyway. With reduced motion it is off, and the water is as it was.
   let water: ReturnType<typeof createRipples> = null;
@@ -872,18 +887,23 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
   }
   const roads = ways.filter((w) => !w.gone).map((w) => {
-    const r = [w.kind, ...w.pts];
-    let pts = w.pts;
-    for (let pass = 0; pass < 3 && pts.length >= 6; pass++) {
-      const out = [pts[0]!, pts[1]!];
-      for (let i = 0; i + 3 < pts.length; i += 2) {
-        const [ax, ay, bx, by] = [pts[i]!, pts[i + 1]!, pts[i + 2]!, pts[i + 3]!];
-        out.push(ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25, ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75);
+    // The stadium is drawn larger than life, so a street that passes it would run in at one gate and out at another.
+    // It goes round.
+    const pts: number[] = [];
+    for (let i = 0; i < w.pts.length; i += 2) {
+      const [ax, ay, bx, by] = [w.pts[i]!, w.pts[i + 1]!, w.pts[i + 2] ?? w.pts[i]!, w.pts[i + 3] ?? w.pts[i + 1]!];
+      const near = shape.landmarks.find((m) => m.kind === 'stadium' && Math.hypot(ax - m.east, ay - m.north) + Math.hypot(bx - m.east, by - m.north) < Math.hypot(bx - ax, by - ay) + 0.5);
+      const n = near ? Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.03)) : 1;
+      for (let s = 0; s < n; s++) {
+        let [e, y] = [ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n];
+        if (near) {
+          const k = Math.hypot((e - near.east) / (FOOT.stadium![0] + 0.036), (y - near.north) / (FOOT.stadium![1] + 0.036));
+          if (k < 1 && k > 0) [e, y] = [near.east + (e - near.east) / k, near.north + (y - near.north) / k];
+        }
+        pts.push(e, y);
       }
-      out.push(pts[pts.length - 2]!, pts[pts.length - 1]!);
-      pts = out;
     }
-    return [r[0]!, ...pts];
+    return [w.kind, ...rounded(pts)];
   });
   if (shape.square) {
     // Round the square, starting partway down a side so the ends don't meet where another road comes in.
@@ -1019,7 +1039,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   const onRoad = beside(roads.map((r) => r.slice(1)));
   /** The rivers are drawn apart from the lakes, so keeping out of the lakes doesn't keep a house out of them. */
-  const onRiver = beside(shape.rivers);
+  const onRiver = beside([...shape.rivers, ...(shape.creeks ?? [])]);
 
   // The building at the center: for Madison, the Capitol. Four wings to the
   // compass points, a drum, a ribbed dome, a lantern, and the gilt lady on top.
@@ -1207,6 +1227,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       }
     }
   };
+  /** Those with a pitched roof of red tile, which goes on once there is something to draw it with. */
+  const tiled: [east: number, north: number, w: number, d: number, h: number, turn: number, color: string][] = [];
   /** A building: the main slab, usually with something on the roof. */
   const raise = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, style: string = 'slab') => {
     if (style === 'stepped') {
@@ -1215,6 +1237,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       return;
     }
     box(east, north, w, d, h, turn, color);
+    if (style === 'tiled') tiled.push([east, north, w, d, h, turn, color]);
     if (style === 'stacks') {
       for (let i = 0; i < 4; i++) {
         const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.16, 8), flat('#e3ddd0'));
@@ -1268,7 +1291,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // The stadium and the arenas are drawn larger than life too, so a real
     // neighbour can land inside one. Step it straight away until it stands clear.
     for (const m of shape.landmarks) {
-      const reach = SITES[m.kind]?.reach;
+      const reach = SITES[m.kind]?.solid ?? SITES[m.kind]?.reach;
       const foot = FOOT[m.kind] ?? (reach ? ([reach, reach] as const) : undefined);
       if (!foot) continue;
       const far = Math.hypot(east - m.east, north - m.north) || 1;
@@ -1343,8 +1366,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     return false;
   })?.style;
   /** A long building under a hipped roof of red tile, as the older half of the campus has. */
-  const hall = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, tile: string, y0 = 0) => {
-    box(east, north, w, d, h, turn, color, y0, false, false);
+  const hall = (east: number, north: number, w: number, d: number, h: number, turn: number, color: string, tile: string, y0 = 0, plain = false) => {
+    box(east, north, w, d, h, turn, color, y0, plain, false);
     const [a, b, up, ridge] = [w / 2 + 0.003, d / 2 + 0.003, Math.min(w, d) * 0.36, Math.max(0, (w - d) / 2)];
     const k = pitched.at(east, north, turn, y0 + h);
     const [A, B, C, D, P, Q] = [[-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b], [-ridge, up, 0], [ridge, up, 0]];
@@ -1352,6 +1375,10 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (!deep) [P![0], P![2], Q![0], Q![2]] = [0, -(d - w) / 2, 0, (d - w) / 2];
     k.solid((deep ? [A, B, Q, A, Q, P, C, D, P, C, P, Q, B, C, Q, D, A, P] : [A, B, P, B, C, Q, B, Q, P, C, D, Q, D, A, P, D, P, Q]).flatMap((p) => p!), tile);
   };
+  for (const [east, north, w, d, h, turn] of tiled) {
+    const k = pitched.at(east, north, turn, h);
+    k.gable(0, 0, 0, Math.max(w, d) + 0.006, Math.min(w, d) * 0.3, Math.min(w, d) + 0.008, '#b9553c', d > w ? Math.PI / 2 : 0);
+  }
   /** Houses that belong to a neighbourhood with a look of its own: taller, painted, with a porch. */
   const painted: { east: number; north: number; turn: number }[] = [];
 
@@ -1457,8 +1484,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     if (m.kind === 'union') {
       const [c, sn] = [Math.cos(m.turn ?? 0), Math.sin(m.turn ?? 0)];
       const off = (x: number, z: number): [number, number] => [m.east + x * c + z * sn, m.north + x * sn - z * c];
-      hall(...off(-0.05, 0), 0.056, 0.13, 0.046, m.turn ?? 0, '#e6d3ab', '#b9553c');
-      hall(...off(-0.036, 0), 0.05, 0.05, 0.056, m.turn ?? 0, '#ecdcb8', '#b9553c');
+      hall(...off(-0.05, 0), 0.056, 0.13, 0.046, m.turn ?? 0, '#e6d3ab', '#b9553c', 0, true); // (their windows are its own: scene-marquee.ts)
+      hall(...off(-0.036, 0), 0.05, 0.05, 0.056, m.turn ?? 0, '#ecdcb8', '#b9553c', 0, true);
     } else if (m.kind === 'hall') {
       // Its walls start inside the hill, so that no corner hangs in the air where the slope falls away.
       hall(m.east - 0.02, m.north, 0.05, 0.13, 0.092, 0, '#e2cfa6', '#8a7466', 0.02);
@@ -1792,6 +1819,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const [c, sn] = [Math.cos(h.turn), Math.sin(h.turn)];
     forest.push({ east: h.east + 0.032 * c + 0.031 * sn, north: h.north + 0.032 * sn - 0.031 * c, s: 0.17, conifer: false, roll: (i * 0.37) % 1 });
   }
+  for (const m of shape.landmarks) for (const [i, [x, z, s, evergreen]] of (SITES[m.kind]?.trees ?? []).entries()) forest.push({ east: m.east + x, north: m.north + z, s, conifer: Boolean(evergreen), roll: (i * 0.37) % 1 });
   const leafMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#1f3a24', emissiveIntensity: 0.25 });
   const pineMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, emissive: '#16301f', emissiveIntensity: 0.3 });
   // Trees lean with the real wind, and gusts cross the woods as bands, the way they cross a field of wheat.
@@ -1906,33 +1934,31 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const pitchMat = flat('#4f9a4a');
   const infieldMat = flat('#7fa466', { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#58f08a', fog: false }));
+  // Painted all over, and lit up at night: whatever flies.
+  const aircraftMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#ffe7b8', emissiveIntensity: 0 });
+  lit.push({ m: aircraftMat, k: 0.22 });
+  const airlinerGeo = airliner();
   const aircraft = (scale: number) => {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.012, 0.24, 8), pale);
-    body.rotation.x = Math.PI / 2;
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.006, 0.05), pale);
-    wing.position.z = -0.02;
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.006, 0.03), pale);
-    tail.position.z = 0.11;
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.05, 0.035), flat('#c5050c'));
-    fin.position.set(0, 0.025, 0.11);
-    g.add(body, wing, tail, fin);
+    const g = new THREE.Mesh(airlinerGeo, aircraftMat);
     g.scale.setScalar(scale);
     return g;
   };
+  /** Glass that lights up from inside at night, for the landmarks that draw their own windows. */
+  const paneMat = new THREE.MeshLambertMaterial({ color: '#3d6f96', side: THREE.DoubleSide, emissive: '#ffd08a', emissiveIntensity: 0 });
+  lit.push({ m: paneMat, k: 0.9 });
+  /** Draws a landmark where its builder put it, as one mesh of painted solids and one of windows. */
+  const detailed = (g: THREE.Group, turn: number, draw: (k: Kit, panes: Kit) => void) => {
+    const [solids, panes] = [createKit(townKit), createKit()];
+    draw(solids.at(g.position.x, -g.position.z, turn), panes.at(g.position.x, -g.position.z, turn));
+    for (const m of [solids.mesh(siteMat), panes.mesh(paneMat)]) if (m) scene.add(m);
+  };
   let airport: Landmark | undefined;
   const terraceChairs = new THREE.Group();
+  /** What is out only from April to October, and never under snow. */
+  const inSeason: THREE.Mesh[] = [];
   const build: Partial<Record<Landmark['kind'], (g: THREE.Group, m: Landmark) => number>> = {
-    stadium(g) {
-      const bowl = new THREE.CylinderGeometry(0.17, 0.12, 0.075, 22, 1, true);
-      const out = new THREE.Mesh(bowl, concrete);
-      const seats = new THREE.Mesh(bowl, new THREE.MeshLambertMaterial({ color: '#c5050c', side: THREE.BackSide, flatShading: true }));
-      const pitch = new THREE.Mesh(new THREE.CircleGeometry(0.12, 22), pitchMat);
-      pitch.rotation.x = -Math.PI / 2;
-      pitch.position.y = 0.006;
-      out.position.y = seats.position.y = 0.0375;
-      g.add(out, seats, pitch);
-      g.scale.set(FOOT.stadium![0] / 0.17, 1, FOOT.stadium![1] / 0.17);
+    stadium(g, m) {
+      detailed(g, m.turn ?? 0, (k, panes) => drawStadium(k, panes, FOOT.stadium![0], FOOT.stadium![1]));
       return 0.25;
     },
     arena(g) {
@@ -1945,33 +1971,24 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       return 0.2;
     },
     terrace(g, m) {
-      // A low white crescent stepping out over the water, with a band of dark arched glass facing the lake.
       // It belongs on the shore, so slide it along its bearing from the center until it meets the water.
       const far = Math.hypot(m.east, m.north) || 1;
       let r = SQUARE + 0.08;
       while (r < 0.9 && !wet((m.east / far) * r, (m.north / far) * r, 0.0)) r += 0.02;
       g.position.set((m.east / far) * (r - 0.03), 0, -(m.north / far) * (r - 0.03));
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.035, 20, 1, false, 0, Math.PI), pale);
-      deck.position.y = 0.03;
-      const glassBand = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.016, 20, 1, true, 0.5, Math.PI - 1), flat('#2f5f7a', { emissive: '#ffd9a0', emissiveIntensity: 0 }));
-      lit.push({ m: glassBand.material as THREE.MeshLambertMaterial, k: 0.8 });
-      glassBand.position.y = 0.032;
-      const garden = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.008, 20, 1, false, 0, Math.PI), pitchMat);
-      garden.position.y = 0.05;
-      for (const z of [-0.07, 0.07]) {
-        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.06, 10), pale);
-        drum.position.set(-0.005, 0.035, z);
-        g.add(drum);
-      }
-      g.add(deck, glassBand, garden);
+      detailed(g, m.turn ?? 0, drawTerrace);
       return 0.15;
     },
-    union(g) {
+    union(g, m) {
       const patio = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.008, 0.19), concrete);
       patio.position.set(0.04, 0.018, 0);
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.008, 0.012), flat('#8a6a48'));
-      pier.position.set(0.15, 0.028, 0.05);
-      g.add(patio, pier); // (the hall itself is drawn with the town's buildings, for its windows)
+      g.add(patio); // (the hall's walls and roof are drawn with the town's buildings)
+      detailed(g, m.turn ?? 0, drawUnion);
+      const moored = createKit();
+      drawMoored(moored.at(m.east, m.north, m.turn));
+      const boats = moored.mesh(siteMat)!;
+      scene.add(boats);
+      inSeason.push(boats);
       // The sunburst chairs: green, yellow, orange. A round back on a small seat, in loose rings
       // around tables, all turned more or less toward the water. They go indoors for the winter.
       const seat = new THREE.BoxGeometry(0.0075, 0.003, 0.0075);
@@ -2016,21 +2033,23 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       g.add(t);
       return 0.16;
     },
-    glasshouse(g) {
-      // A glass pyramid full of palms, and a gilded pavilion beside it.
-      const pyramid = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.1, 4), glass);
-      pyramid.rotation.y = Math.PI / 4;
-      pyramid.position.y = 0.05;
-      const pav = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.045), pale);
-      pav.position.set(0.14, 0.015, -0.04);
-      for (let i = 0; i < 2; i++) {
-        const tier = new THREE.Mesh(new THREE.ConeGeometry(0.05 - i * 0.018, 0.035, 4), gold);
-        tier.rotation.y = Math.PI / 4;
-        tier.position.set(0.14, 0.047 + i * 0.028, -0.04);
-        g.add(tier);
-      }
-      g.add(pyramid, pav);
-      return 0.22;
+    glasshouse(_g, m) {
+      // (The grounds are drawn with the other small landmarks.) The glass is thin enough to see the palms through.
+      const pane = new THREE.MeshLambertMaterial({ color: '#b4dfe8', flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: 0.38, depthWrite: false, emissive: '#e9f0b0', emissiveIntensity: 0 });
+      lit.push({ m: pane, k: 0.7 });
+      const [panes, gilt, flowers] = [createKit(), createKit(), createKit()];
+      drawGlass(panes.at(m.east, m.north, m.turn));
+      drawGold(gilt.at(m.east, m.north, m.turn));
+      drawFlowers(flowers.at(m.east, m.north, m.turn));
+      const gilding = gold.clone();
+      gilding.side = THREE.DoubleSide;
+      const roof = panes.mesh(pane)!;
+      roof.userData.clear = true; // the sun comes through it
+      scene.add(roof, gilt.mesh(gilding)!);
+      const beds = flowers.mesh(siteMat)!;
+      scene.add(beds);
+      inSeason.push(beds);
+      return 0;
     },
     airport(g, m) {
       airport = m;
@@ -2152,6 +2171,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       all.scale.y = 0.01;
       for (const h of m.halls) touchable(`${h.name} at ${m.name}`, m.east + h.x, m.north + h.z, h.w * 0.55, HALL_TALL[h.kind]);
     } else if (site) touchable(m.name, m.east, m.north, site.reach, site.tall);
+    if (m.kind === 'mustard') scene.add(hang({ text: 'MUSTARD MUSEUM', upright: false, x: 0, y: 0.0405, z: 0, facing: [0, -1], w: 0.07, h: 0.0105, board: '#f2c230', ink: '#5b2a1c' }, [m.east, m.north - 0.0262], 0, lit));
     const builder = build[m.kind];
     if (!builder) continue;
     const g = new THREE.Group();
@@ -2161,7 +2181,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // A builder may move itself (the terrace finds the shore); name it where it ended up.
     const spot = { east: g.position.x, north: -g.position.z };
     scene.add(g);
-    if (m.kind === 'woods' && (seenNames.has(m.name) || reach < 0.2)) continue;
+    if (!reach || (m.kind === 'woods' && (seenNames.has(m.name) || reach < 0.2))) continue;
     seenNames.add(m.name);
     touchable(m.name, m.kind === 'terrace' ? spot.east : m.east, m.kind === 'terrace' ? spot.north : m.north, reach, m.kind === 'woods' ? 0.2 : m.kind === 'tower' ? 0.34 : 0.14);
   }
@@ -2298,7 +2318,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const brushAt = (p: THREE.Vector3) => Math.max(0.02, Math.min(0.1, camera.position.distanceTo(p) * 0.011));
 
   // Sailboats on the lakes (ice shanties when they freeze).
-  const hullMat = flat('#f4efe4');
+  const hullMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const rig0 = sloop();
   const shantyMat = flat('#ffffff', { vertexColors: true, side: THREE.DoubleSide });
   // A boat is a small weight on springs: it rolls, pitches and heaves when a wave gets to it, and settles again.
   interface Boat { g: THREE.Group; sail: THREE.Mesh; shanty: THREE.Mesh; hull: THREE.Mesh; hit: THREE.Mesh; lake: number; angle: number; radius: number; pace: number; speed: number; spin: number; cx: number; cz: number;
@@ -2351,14 +2372,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       if (edgeDistance(b.l.outline, east, north) > -0.42 || Math.hypot(east, north) > 6 || shape.secrets?.some((s) => Math.hypot(east - s.east, north - s.north) < 0.65)) continue;
       i++;
       const g = new THREE.Group();
-      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 4), hullMat);
-      hull.rotation.set(Math.PI / 2, 0, 0);
-      hull.scale.set(1, 1, 0.5);
-      hull.position.y = 0.035;
-      const tri = new THREE.BufferGeometry();
-      tri.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.05, -0.06, 0, 0.32, -0.02, 0, 0.05, 0.1], 3));
-      tri.computeVertexNormals();
-      const sail = new THREE.Mesh(tri, new THREE.MeshLambertMaterial({ color: SAILS[(boats.length + li) % SAILS.length]!, side: THREE.DoubleSide }));
+      const hull = new THREE.Mesh(rig0.hull, hullMat);
+      const sail = new THREE.Mesh(rig0.sails, new THREE.MeshLambertMaterial({ color: SAILS[(boats.length + li) % SAILS.length]!, side: THREE.DoubleSide }));
+      sail.userData.thin = true;
       const shanty = new THREE.Mesh(shantyGeo, shantyMat);
       shanty.position.y = 0.05;
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 4), unseen());
@@ -3134,6 +3150,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     shoreMat.color.set('#d8c9a2').lerp(tmp.set('#f4f7f9'), ground);
     dress(month, Math.round(inches * 2) / 2);
     terraceChairs.visible = green && inches < 1;
+    for (const m of inSeason) m.visible = green && inches < 0.5;
     ploughMat.opacity = Math.min(1, Math.max(0, (inches - 3) / 4)) * 0.9;
     ploughed.visible = ploughMat.opacity > 0.02;
     const piled = Math.min(1, Math.max(0, (inches - 1.5) / 12));
@@ -3164,9 +3181,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       if (!m.isMesh) return;
       const mat = m.material as THREE.Material;
       if (Array.isArray(mat) || !(mat as THREE.MeshLambertMaterial).isMeshLambertMaterial || mat === cloudMat || !mat.visible) return;
-      m.receiveShadow = true;
+      m.receiveShadow = !m.userData.thin; // (a sail would lie half in its own)
       bounds.setFromObject(m).getSize(size);
-      m.castShadow = size.y > 0.012 && mat.blending === THREE.NormalBlending;
+      m.castShadow = !m.userData.clear && size.y > 0.012 && mat.blending === THREE.NormalBlending;
     });
     drifts.receiveShadow = true;
     drifts.castShadow = false;
@@ -3789,7 +3806,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
 
     if (useLens) {
-      lens.focus.value = probe.set(rig.tx, 0.15, rig.tz).project(camera).y * 0.5 + 0.5;
+      lens.focus.value = probe.set(rig.tx, touring ? Math.max(0.03, rig.ty) : 0.15, rig.tz).project(camera).y * 0.5 + 0.5;
       // The wider the view, the gentler the blur: a whole county shouldn't go soft.
       lens.strength.value = studio ? 0 : touring ? 0.4 : Math.min(1, Math.max(0.3, 8 / reach()));
       camera.layers.set(0);

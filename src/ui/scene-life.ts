@@ -10,6 +10,7 @@
 // each frame.
 
 import * as THREE from 'three';
+import { rollingStock } from './scene-marquee';
 import type { CityShape } from '../core/types';
 import type { Glow, GlowSpot, SkyInput } from './scene';
 
@@ -155,10 +156,11 @@ export function addLife(ctx: LifeContext): Life {
     return { xs, zs, cum, len: cum[cum.length - 1]! };
   })();
   if (track) {
-    const paints = ['#7b3b2c', '#4c5a66', '#8a6a3a', '#3f5b4a', '#6b4a3a', '#55606b'];
+    // The Wisconsin & Southern's red and grey at the front, then whatever it is taking across town.
+    const stock = rollingStock();
+    const wagonMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     for (let i = 0; i < CARS; i++) {
-      const loco = i === 0;
-      const car = new THREE.Mesh(new THREE.BoxGeometry(0.02, loco ? 0.024 : 0.019, 0.058), flat(loco ? '#d9a521' : pick(paints), loco ? { emissive: '#ffcf70', emissiveIntensity: 0 } : {}));
+      const car = new THREE.Mesh(i ? stock.cars[(i * 3 + (i >> 2)) % stock.cars.length]! : stock.engine, i ? wagonMat : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: '#c5050c', emissiveIntensity: 0 }));
       car.visible = false;
       train.push(car);
       scene.add(car);
@@ -488,7 +490,7 @@ export function addLife(ctx: LifeContext): Life {
         train.forEach((car, i) => {
           car.visible = along(trainAt * TRAIN_SPEED - i * GAP, car);
         });
-        (train[0]!.material as THREE.MeshLambertMaterial).emissiveIntensity = glow * 0.9;
+        (train[0]!.material as THREE.MeshLambertMaterial).emissiveIntensity = glow * 0.35;
       }
 
       // Market: the tents are there or not; the crowd shuffles round counter-clockwise.

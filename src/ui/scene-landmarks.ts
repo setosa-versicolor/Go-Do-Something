@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Landmark } from '../core/types';
 import { drawCampus } from './scene-campus';
+import { drawGardens, GARDEN_TREES, GARDENS } from './scene-marquee';
 
 export interface Kit {
   /** A building with windows and a flat roof, unless it is to have another kind (`roofed` false). */
@@ -28,8 +29,12 @@ export interface Kit {
 interface Site {
   /** How far it reaches from its middle, in miles: nothing else is built or planted inside. */
   reach: number;
+  /** How far its own buildings do, if that is less: a named neighbour may stand as near as this. */
+  solid?: number;
   /** How high its name floats. */
   tall: number;
+  /** Trees of its own, which turn with the season like all the rest: x, z, size, and 1 for an evergreen. */
+  trees?: [x: number, z: number, s: number, evergreen?: 1][];
   /** `stand` gives a kit for one part of it, set down x and z miles from its middle and turned. */
   draw(k: Kit, m: Landmark, stand: (part: { x: number; z: number; turn?: number }) => Kit): void;
 }
@@ -72,6 +77,8 @@ function playground(k: Kit, x: number, z: number) {
 }
 
 export const SITES: Partial<Record<Landmark['kind'], Site>> = {
+  // Glass, gold and flower beds on both banks of a creek (scene-marquee.ts).
+  glasshouse: { ...GARDENS, trees: GARDEN_TREES, draw: drawGardens },
   // Paths round a pond, a giraffe looking over its fence, bears on their rocks, a carousel, and the gate.
   zoo: {
     reach: 0.17, tall: 0.17,
@@ -97,6 +104,7 @@ export const SITES: Partial<Record<Landmark['kind'], Site>> = {
       // The big cats' and the bison's side of the path.
       k.patch(0.08, -0.07, 0.085, 0.06, '#b9a56a', 0.014, 12);
       beast(k, 0.065, -0.07, 1.1, '#c98a3a', 0.4);
+      k.ball(0.065 + Math.cos(0.4) * 0.0145, 0.0185, -0.07 + Math.sin(0.4) * 0.0145, 0.0082, '#7d4a22', [0.7, 1, 1]);
       beast(k, 0.096, -0.064, 1, '#c98a3a', 2.2);
       k.patch(-0.02, -0.07, 0.07, 0.055, WATER, 0.014, 16);
       for (const [x, z] of [[-0.03, -0.066], [-0.012, -0.076], [-0.018, -0.06]] as const) k.ball(x, 0.022, z, 0.0055, '#f08a9a', [1.4, 0.9, 0.8]);
@@ -179,10 +187,24 @@ export const SITES: Partial<Record<Landmark['kind'], Site>> = {
   },
   // A shopfront the colour of what's inside, with a jar of it on the roof.
   mustard: {
-    reach: 0.06, tall: 0.16,
+    reach: 0.06, tall: 0.16, trees: [[-0.052, 0.012, 0.15], [0.056, 0.03, 0.17], [0.058, -0.03, 0.13], [-0.056, -0.036, 0.13]],
     draw(k) {
-      k.block(0, 0, 0.075, 0.05, 0.034, '#e8b93a');
-      k.box(0, 0.0165, -0.03, 0.06, 0.003, 0.012, '#7a4a2a');
+      k.patch(0, -0.036, 0.1, 0.024, PAVING, 0.0095, 4);
+      k.block(0, 0, 0.075, 0.05, 0.034, '#a8553f');
+      k.box(0, 0.0345, 0, 0.078, 0.0024, 0.053, '#efe4cc');
+      k.box(0, 0.0405, -0.0252, 0.0715, 0.012, 0.0016, '#5b2a1c');
+      // Shop windows either side of the door, a striped awning over each, and mustard on the step. (Its sign goes up with
+      // the other lettering, in scene.ts.)
+      k.box(0, 0.0085, -0.0256, 0.0085, 0.017, 0.0012, '#5b2a1c');
+      for (const s of [-1, 1]) {
+        k.box(s * 0.0205, 0.0092, -0.0256, 0.0245, 0.0115, 0.0012, '#f7e3a0');
+        for (let i = 0; i < 6; i++) {
+          const x = s * 0.0205 - 0.0137 + i * 0.00457;
+          k.solid([x, 0.0195, -0.0252, x + 0.00457, 0.0195, -0.0252, x + 0.00457, 0.0148, -0.0345, x, 0.0195, -0.0252, x + 0.00457, 0.0148, -0.0345, x, 0.0148, -0.0345], i % 2 ? '#fbf6e6' : '#f2b91e');
+        }
+        k.drum(s * 0.0425, 0.0095, -0.034, 0.0034, 0.0038, 0.0095, '#f2b91e', 10);
+        k.drum(s * 0.0425, 0.019, -0.034, 0.0004, 0.0024, 0.006, '#c0392b', 10);
+      }
       k.drum(0, 0.034, 0.002, 0.0155, 0.0155, 0.034, '#e2a81e', 14);
       k.drum(0, 0.043, 0.002, 0.0161, 0.0161, 0.015, '#fbf6e6', 14);
       k.drum(0, 0.068, 0.002, 0.0125, 0.0155, 0.004, '#e2a81e', 14);

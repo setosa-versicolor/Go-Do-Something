@@ -347,7 +347,7 @@ describe('the buildings in the model', () => {
     'Olbrich Gardens': ['Olbrich Botanical Gardens'], 'Dane County Regional Airport': ['Dane County Regional Airport'], 'Henry Vilas Zoo': ['Henry Vilas Zoo'],
     'First Unitarian Meeting House': ['First Unitarian Society'], 'Breese Stevens Field': ['Breese Stevens Field'], 'Warner Park Duck Pond': ['Warner Park-Duck Pond'],
     'West Towne Mall': ['West Towne Mall'], 'East Towne Mall': ['East Towne Mall'], 'Greenway Station': ['Greenway Station, Middleton'], Hilldale: ['Hilldale', 'Hilldale Shopping Center'],
-    'National Mustard Museum': ['National Mustard Museum, Middleton'], 'Capital Brewery': ['Capital Brewery, Middleton'], 'Garver Feed Mill': ['Garver Feed Mill'], Promega: ['Promega, Fitchburg'],
+    'National Mustard Museum': ['National Mustard Museum, Middleton'], 'Capital Brewery': ['Capital Brewery, Middleton'], 'Garver Feed Mill': ['Garver Feed Mill'], 'UW Field House': ['UW Field House'], Promega: ['Promega, Fitchburg'],
     'Pheasant Branch Conservancy': ['Pheasant Branch Conservancy, Middleton'], 'McKee Farms Park': ['McKee Farms Park, Fitchburg'], 'Winnequah Park': ['Winnequah Park, Monona'],
     'San Damiano Park': ['San Damiano Park, Monona'], 'Turville Point': ['Turville Point Conservation Park'], 'Capital Springs': ['Capital Springs Recreation Area', 'Lake Farm County Park'],
     'Governor Nelson State Park': ['Governor Nelson State Park, Waunakee'], 'Elver Park': ['Elver Park'], 'Vilas Park': ['Vilas Park'], 'UW Arboretum': ['UW Arboretum', 'UW Arboretum Visitor Center'],
