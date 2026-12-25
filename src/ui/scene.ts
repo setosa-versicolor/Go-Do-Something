@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { createDrift, createFish, type Drift } from './scene-ice';
 import { edgeDistance } from '../core/geo';
 import type { CityShape, FlyScene, Landmark } from '../core/types';
+import { Crowd, cutMesh } from './scene-tiles';
 import { createBridge, drawTrack, railTop, trackBeside, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
@@ -1905,8 +1906,6 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       tmp.lerp(white, 0.72 * (1 - Math.exp(-snow / 4.5)));
       firs.setColorAt(i, tmp);
     });
-    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-    if (firs.instanceColor) firs.instanceColor.needsUpdate = true;
   };
   dress(7, 0);
 
@@ -2858,8 +2857,26 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     setLens(lens);
     return to;
   };
-  // Between shots the last picture of one lies over the next and fades. It lies over the whole page, so it covers the
-  // way back to the opening screen as well.
+  // Between shots the last picture of one lies over the next and fades. It never leaves the graphics chip: fetching it
+  // from there to the page stops everything for a moment.
+  const FADE = 1600;
+  const held = new THREE.WebGLRenderTarget(4, 4);
+  held.texture.colorSpace = THREE.SRGBColorSpace;
+  /** When the fade began, or 0. */
+  let fadeFrom = 0;
+  const over = { map: { value: held.texture }, opacity: { value: 0 } };
+  const overScene = new THREE.Scene();
+  overScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: over, depthTest: false, depthWrite: false, transparent: true,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D map; uniform float opacity; varying vec2 vUv;
+      void main(){
+        gl_FragColor = vec4(texture2D(map, vUv).rgb, opacity);
+        #include <colorspace_fragment>
+      }`,
+  })));
+  // The way back to the opening screen is the exception: the model changes its size and place on the page, so there the
+  // last picture does lie over the page.
   const veil = document.createElement('canvas');
   veil.className = 'veil';
   veil.hidden = true;
@@ -2917,6 +2934,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   const endTour = () => {
     touring = null;
+    fadeFrom = 0;
+    held.dispose(); // a screenful of memory, given back
     for (const b of boats) b.g.visible = true;
     nameLife = 0;
     marks.choose(null);
@@ -3155,8 +3174,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     // (and thicker than life, or it couldn't be seen), and the roof beneath goes back toward its own colour.
     const lying = Math.min(1, Math.max(0, (inches - 0.75) / 13));
     const loft = lying > 0 ? 0.0014 + 0.0085 * Math.sqrt(lying) : 0;
-    roofSnow.visible = lying > 0;
-    roofSnow.position.y = loft;
+    snowCrowd.group.visible = lying > 0;
+    snowCrowd.group.position.y = loft;
     {
       // Downtown's flat roofs carry it as a slab: the top rises and the edges stand under it.
       const at = capGeo.attributes.position!;
@@ -3166,7 +3185,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       capGeo.computeBoundingSphere();
     }
     roofTints.forEach((c, i) => roofs.setColorAt(i, tmp.set(c).lerp(snowWhite, 0.82 * roof * (1 - 0.6 * Math.min(1, lying * 5)))));
-    if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
+    roofCrowd.recolour();
     snowCaps.visible = roof > 0.02;
     // A frost fades in; a slab is solid. (Solid also means it is drawn in depth order: see-through, its far edges
     // were painted over its own top, and every roof was a bowl.)
@@ -3190,6 +3209,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     infieldMat.color.set(green ? '#7fa466' : '#9a9a6c').lerp(tmp.set('#e6ecea'), ground);
     shoreMat.color.set('#d8c9a2').lerp(tmp.set('#f4f7f9'), ground);
     dress(month, Math.round(inches * 2) / 2);
+    for (const c of treeCrowds) c.recolour();
     terraceChairs.visible = green && inches < 1;
     for (const m of inSeason) m.visible = green && inches < 0.5;
     ploughMat.opacity = Math.min(1, Math.max(0, (inches - 3) / 4)) * 0.9;
@@ -3228,6 +3248,33 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     });
     drifts.receiveShadow = true;
     drifts.castShadow = false;
+  }
+
+  // ------------------------------------------------------------ the big things, in pieces
+  // (scene-tiles.ts: a camera down in the street then draws the street, not the county.)
+  const inPieces = (whole: THREE.Mesh, pieces: THREE.Object3D, parts: THREE.Mesh[]) => {
+    for (const m of parts) Object.assign(m, { castShadow: whole.castShadow, receiveShadow: whole.receiveShadow, renderOrder: whole.renderOrder });
+    pieces.visible = whole.visible;
+    scene.remove(whole);
+    scene.add(pieces);
+  };
+  const crowd = (whole: THREE.InstancedMesh) => {
+    const c = new Crowd(whole, 260);
+    inPieces(whole, c.group, c.tiles);
+    return c;
+  };
+  crowd(houses);
+  const roofCrowd = crowd(roofs);
+  const snowCrowd = crowd(roofSnow);
+  const treeCrowds = [crowd(crowns), crowd(firs)];
+  for (const o of [...scene.children]) {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || m.geometry.index || inSeason.includes(m)) continue;
+    if (!([siteMat, towerMat, roofTopMat, roadMat] as THREE.Material[]).includes(m.material as THREE.Material) || m.geometry.attributes.position!.count < 3 * 2500) continue;
+    m.geometry.computeBoundingSphere();
+    if (m.geometry.boundingSphere!.radius < 0.8) continue;
+    const parts = cutMesh(m, 2500);
+    inPieces(m, new THREE.Group().add(...parts), parts);
   }
 
   // ------------------------------------------------------------ frame loop
@@ -3275,6 +3322,58 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const px = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
       for (const p of [stars, cityLights, traffic, fireflies, ...life.points]) p.uniforms.scale.value = (p.attenuate ? px : renderer.getPixelRatio()) * (p === cityLights || p === traffic ? halo : 1);
     }
+  };
+
+  /** The rest of a picture, once the scene itself is drawn: the lens, then the labels. To the screen, or to be kept. */
+  const finish = (to: THREE.WebGLRenderTarget | null) => {
+    renderer.setRenderTarget(to);
+    if (useLens) {
+      renderer.render(lensScene, lensCamera);
+      // One check, early: a device that can't fill the buffer shows pure black. Draw direct from then on.
+      if (!to && ++frames === 4) {
+        const gl = renderer.getContext();
+        const px = new Uint8Array(4);
+        let lit = 0;
+        for (const [fx, fy] of [[0.5, 0.9], [0.2, 0.6], [0.8, 0.3], [0.5, 0.5]]) {
+          gl.readPixels(Math.floor(gl.drawingBufferWidth * fx!), Math.floor(gl.drawingBufferHeight * fy!), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          lit += px[0]! + px[1]! + px[2]!;
+        }
+        if (lit === 0) useLens = false;
+      }
+      // Then the labels, on top and in focus.
+      camera.layers.set(LABELS);
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(scene, camera);
+      renderer.autoClear = true;
+    } else {
+      camera.layers.enableAll();
+      renderer.render(scene, camera);
+    }
+    renderer.setRenderTarget(null);
+  };
+  const layOver = (opacity: number) => {
+    over.opacity.value = opacity;
+    renderer.autoClear = false;
+    renderer.render(overScene, lensCamera);
+    renderer.autoClear = true;
+  };
+  // A phone readies each thing the first time it is drawn, and that takes a moment. So while the page is still loading
+  // everything is drawn once, in view or not, and so is everything only the flyover uses: nothing is left to stop for later.
+  const unseenYet: THREE.Object3D[] = [];
+  scene.traverse((o) => {
+    if (o.frustumCulled) unseenYet.push(o);
+    o.frustumCulled = false;
+  });
+  const rehearse = () => {
+    for (const o of unseenYet) o.frustumCulled = true;
+    unseenYet.length = 0;
+    nameTag.sprite.visible = true;
+    nameTag.sprite.material.opacity = 0;
+    finish(null);
+    finish(held);
+    layOver(0);
+    nameTag.sprite.visible = false;
   };
 
   const frame = (now: number) => {
@@ -3854,34 +3953,29 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       camera.layers.set(0);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
-      renderer.setRenderTarget(null);
-      renderer.render(lensScene, lensCamera);
-      // One check, early: a device that can't fill the buffer shows pure black. Draw direct from then on.
-      if (++frames === 4) {
-        const gl = renderer.getContext();
-        const px = new Uint8Array(4);
-        let lit = 0;
-        for (const [fx, fy] of [[0.5, 0.9], [0.2, 0.6], [0.8, 0.3], [0.5, 0.5]]) {
-          gl.readPixels(Math.floor(gl.drawingBufferWidth * fx!), Math.floor(gl.drawingBufferHeight * fy!), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-          lit += px[0]! + px[1]! + px[2]!;
-        }
-        if (lit === 0) useLens = false;
-      }
-      // Then the labels, on top and in focus.
-      camera.layers.set(LABELS);
-      renderer.autoClear = false;
-      renderer.clearDepth();
-      renderer.render(scene, camera);
-      renderer.autoClear = true;
-    } else {
-      camera.layers.enableAll();
-      renderer.render(scene, camera);
     }
+    finish(null);
+    if (fadeFrom) {
+      const gone = Math.min(1, (now - fadeFrom) / FADE);
+      if (gone < 1) layOver(1 - gone * gone * (3 - 2 * gone));
+      else fadeFrom = 0;
+    }
+    if (drawn === 1) rehearse();
     if (touring) {
       // This picture is the last of its shot: keep it, to fade over the next.
       const done = now / 1000 - touring.since >= lasts();
-      if (touring.over || done) dissolve(touring.over ? 550 : 1600);
-      if (touring.over || (done && !nextShot(touring.i + 1))) endTour();
+      if (touring.over) {
+        dissolve(550);
+        endTour();
+      } else if (done) {
+        held.setSize(target.width, target.height);
+        finish(held);
+        if (nextShot(touring.i + 1)) fadeFrom = now;
+        else {
+          dissolve(1600);
+          endTour();
+        }
+      }
     }
     // A few frames in, the expensive first draw (shader compiles, uploads) is behind us.
     if (++drawn === 4) cb.onReady?.();
@@ -4075,6 +4169,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
         for (const x of Array.isArray(mat) ? mat : mat ? [mat] : []) x.dispose();
       });
       target.dispose();
+      held.dispose();
       water?.dispose();
       renderer.dispose();
     },
