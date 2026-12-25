@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { shape } from '../src/cities/madison';
-import { addSites } from '../src/ui/scene-landmarks';
+import { drawArena, drawBascom, drawTerminal, drawWing, LOOKS } from '../src/ui/scene-civic';
+import { addSites, createKit, type Kit } from '../src/ui/scene-landmarks';
 import { addMainStreets, planMain } from '../src/ui/scene-main';
 import { addPromenade } from '../src/ui/scene-street';
 
@@ -167,5 +168,24 @@ describe('the model has no two surfaces in one place', () => {
     const r = fights((add, block) => { const m = addSites(shape.landmarks, new THREE.MeshBasicMaterial(), { block, lamp: () => undefined }); if (m) add(m); });
     expect(r.faces).toBeGreaterThan(5000);
     expect(say(r.found)).toEqual([]);
+  });
+  it('on the buildings that are drawn in full', () => {
+    const one = (draw: (k: Kit, panes: Kit) => void) => {
+      const r = fights((add) => {
+        const [k, panes] = [createKit(), createKit()];
+        draw(k.at(0, 0), panes.at(0, 0));
+        // (Glass is painted white and coloured by what it is made of, so here it only has to be a colour of its own.)
+        for (const m of [k.mesh(new THREE.MeshBasicMaterial()), panes.mesh(new THREE.MeshBasicMaterial())]) if (m) add(m);
+      });
+      expect(r.faces).toBeGreaterThan(400);
+      return say(r.found);
+    };
+    const looks = shape.buildings!.filter((b) => b.look);
+    expect(looks).toHaveLength(3);
+    for (const b of looks) expect(one((k, panes) => LOOKS[b.look!](k, panes, b.w * 1.15, b.d * 1.15, b.h * 0.9)), b.name).toEqual([]);
+    expect(one(drawArena), 'the Kohl Center').toEqual([]);
+    expect(one(drawBascom), 'Bascom Hall').toEqual([]);
+    expect(one((k, panes) => drawWing(k, panes, panes)), 'the Capitol').toEqual([]);
+    expect(one((k, panes) => drawTerminal(k, panes, shape.airfield!.terminals[0]!, [])), 'the airport').toEqual([]);
   });
 });

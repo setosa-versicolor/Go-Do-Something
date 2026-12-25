@@ -16,6 +16,7 @@ import { createBridge, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
 import { addMainStreets, besideMain, FLOOR, HEIGHT, planMain } from './scene-main';
+import { drawArena, drawBascom, drawColiseumGlass, drawExhibitionGlass, drawMeetingGlass, drawTerminal, drawWing, EXHIBITION, HILL, KOHL, LOOKS, riseAt, TERMINAL } from './scene-civic';
 import { addPromenade, alongStreet, drawnAt, hang, onStreet, SHOPS, STANDS, stopAt, TALL } from './scene-street';
 import { HALL_TALL } from './scene-campus';
 import { addSites, createKit, SITES, type Kit } from './scene-landmarks';
@@ -515,7 +516,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }) : null;
   const inField = (east: number, north: number) => Boolean(fieldBox && east > fieldBox.x0 && east < fieldBox.x1 && north > fieldBox.y0 && north < fieldBox.y1);
   // How far the solid landmarks reach from their centers, east-west and north-south before any turn, in miles.
-  const FOOT: Partial<Record<Landmark['kind'], readonly [number, number]>> = { stadium: [0.122, 0.196], arena: [0.115, 0.115] };
+  const FOOT: Partial<Record<Landmark['kind'], readonly [number, number]>> = { stadium: [0.122, 0.196], arena: [0.115, 0.15] };
   const kept = shape.landmarks.filter((m) => m.kind === 'woods' || m.kind === 'airport' || m.kind === 'stadium');
   const quiet = (east: number, north: number) =>
     inField(east, north) || Boolean(groundAt(shape, east, north, 0.95)) || shape.landmarks.some((m) => Math.hypot(east - m.east, north - m.north) < (SITES[m.kind]?.reach ?? 0) + 0.03) || kept.some((m) => Math.hypot(east - m.east, north - m.north) < (m.kind === 'woods' ? m.radius ?? 0.3 : m.kind === 'airport' ? (field ? 0 : 0.8) : 0.22));
@@ -1043,10 +1044,12 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // The building at the center: for Madison, the Capitol. Four wings to the
   // compass points, a drum, a ribbed dome, a lantern, and the gilt lady on top.
-  const marble = new THREE.MeshLambertMaterial({ color: '#f1ece0', flatShading: true, emissive: '#ffe7b8', emissiveIntensity: 0 });
+  const marble = new THREE.MeshLambertMaterial({ color: '#f1ece0', flatShading: true, emissive: '#ffe7b8', emissiveIntensity: 0, side: THREE.DoubleSide });
   const stepMat = flat('#e9e2d0');
   /** The walls behind the columns, a shade down, so the columns stand out by day and when it is all lit up. */
-  const inShade = new THREE.MeshLambertMaterial({ color: '#cfc7b4', flatShading: true, emissive: '#d9a860', emissiveIntensity: 0 });
+  const inShade = new THREE.MeshLambertMaterial({ color: '#cfc7b4', flatShading: true, emissive: '#d9a860', emissiveIntensity: 0, side: THREE.DoubleSide });
+  /** Its windows: grey by day, so that the stone stays white from afar, and warm at night. */
+  const capitolGlass = new THREE.MeshLambertMaterial({ color: '#7d8d9c', side: THREE.DoubleSide, emissive: '#ffb950', emissiveIntensity: 0 });
   const capitol = new THREE.Group();
   const lawnMat = flat('#5c9153');
   {
@@ -1063,7 +1066,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const columns: [x: number, y: number, z: number, h: number][] = [];
   for (let i = 0; i < 24; i++) columns.push([Math.cos((i / 24) * Math.PI * 2) * 0.096, 0.215, Math.sin((i / 24) * Math.PI * 2) * 0.096, 0.115]);
   // The wings and the steps are many small solids, drawn as one of each stone.
-  const [halls, doors, stairs] = [createKit(), createKit(), createKit()];
+  const [halls, doors, stairs, windows] = [createKit(), createKit(), createKit(), createKit()];
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
     const k = halls.at(0, 0, a);
@@ -1077,6 +1080,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const [x, z] = [0.31, (c / 5 - 0.5) * 0.1];
       columns.push([x * Math.cos(a) + z * Math.sin(a), 0.08, z * Math.cos(a) - x * Math.sin(a), 0.072]);
     }
+    for (const [x, y, z, h] of drawWing(k, doors.at(0, 0, a), windows.at(0, 0, a))) columns.push([x * Math.cos(a) - z * Math.sin(a), y, -x * Math.sin(a) - z * Math.cos(a), h]);
     // A small dome in each angle between the wings.
     k.drum(0.086, 0.12, 0.086, 0.02, 0.022, 0.05, '#ffffff', 10);
     k.ball(0.086, 0.17, 0.086, 0.021, '#ffffff');
@@ -1087,7 +1091,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       flight.box(LAWN * Math.SQRT2 - 0.002 + n * 0.0085, h / 2, 0, 0.0088, h, 0.058, '#ffffff');
     }
   }
-  capitol.add(halls.mesh(marble)!, doors.mesh(inShade)!);
+  capitol.add(halls.mesh(marble)!, doors.mesh(inShade)!, windows.mesh(capitolGlass)!);
   scene.add(stairs.mesh(stepMat)!);
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.082, 0.17, 16), inShade);
   drum.position.y = 0.2;
@@ -1277,6 +1281,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   // to the edge of the square along the same bearing.
   const SQUARE = 0.3 * CAP + 0.06;
   const named: { name: string; east: number; north: number; h: number; w: number; d: number; turn: number }[] = [];
+  const inFull: { look: keyof typeof LOOKS; east: number; north: number; w: number; d: number; h: number; turn: number }[] = [];
   const walk = shape.promenade;
   for (const b of shape.buildings ?? []) {
     const r = Math.hypot(b.east, b.north);
@@ -1333,7 +1338,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
     // Nothing beside the square may stand up into the dome's part of the sky.
     const h = b.h * (Math.hypot(east, north) < 0.5 ? 0.84 : 0.95);
+    // One that is drawn in full later throws its dice all the same, unseen: the rest of the town then stays where it was.
+    ghost = Boolean(b.look);
     raise(east, north, w, d, h, turn, b.color, b.style);
+    ghost = false;
+    if (b.look) inFull.push({ look: b.look, east, north, w, d, h, turn });
     named.push({ name: b.name, east, north, h, w, d, turn });
   }
   const stops = (walk?.stops ?? []).map((s) => ({ ...s, ...stopAt(walk!, s) }));
@@ -1480,21 +1489,13 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   panes = rand;
   if (walk) addPromenade({ scene, walk, mat: siteMat, town: townKit, rand, lit, free: (east, north) => !against(east, north, 0.021) && !onRoad(east, north, 0.036) });
   for (const m of shape.landmarks) {
-    // Two halls on the campus: buff stone and red tile over the lake, and the columned one at the top of its hill.
+    // The hall on the lake, buff stone and red tile. (Bascom, at the top of its hill, is in scene-civic.ts.)
     if (m.kind === 'union') {
       const [c, sn] = [Math.cos(m.turn ?? 0), Math.sin(m.turn ?? 0)];
       const off = (x: number, z: number): [number, number] => [m.east + x * c + z * sn, m.north + x * sn - z * c];
       hall(...off(-0.05, 0), 0.056, 0.13, 0.046, m.turn ?? 0, '#e6d3ab', '#b9553c', 0, true); // (their windows are its own: scene-marquee.ts)
       hall(...off(-0.036, 0), 0.05, 0.05, 0.056, m.turn ?? 0, '#ecdcb8', '#b9553c', 0, true);
-    } else if (m.kind === 'hall') {
-      // Its walls start inside the hill, so that no corner hangs in the air where the slope falls away.
-      hall(m.east - 0.02, m.north, 0.05, 0.13, 0.092, 0, '#e2cfa6', '#8a7466', 0.02);
-      const k = pitched.at(m.east, m.north, 0, 0.056);
-      k.box(0.014, 0.003, 0, 0.034, 0.006, 0.056, '#efe7d6');
-      k.box(0.014, 0.061, 0, 0.034, 0.005, 0.056, '#f6f0e2');
-      k.gable(0.014, 0.0635, 0, 0.056, 0.013, 0.034, '#efe7d6', Math.PI / 2);
-      for (let i = 0; i < 5; i++) k.drum(0.027, 0.006, (i - 2) * 0.0118, 0.0024, 0.0027, 0.053, '#fbf6ea', 7);
-    }
+    } else if (m.kind === 'hall') for (let i = 0; i < 2; i++) panes(); // (its walls used to throw these dice: thrown still, so that all the rest stays where it was)
   }
   const pitches = pitched.mesh(siteMat);
   if (pitches) scene.add(pitches);
@@ -1576,13 +1577,21 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   };
   const PAINT = ['#e8b84a', '#6f9fb5', '#d9785a', '#8fb58a', '#a98bb5', '#f0e2c0', '#5f8f8a', '#e59a8a', '#c9d3a0', '#7f8fc0', '#f4ead8'];
   const porches: THREE.Matrix4[] = [];
-  /** One house. `tall` stretches it upward; the painted ones have a porch across the front. */
   let homes = 0;
+  /** Is it within `pad` of a building that is drawn in full? */
+  const within = (east: number, north: number, pad: number) => inFull.some((b) => {
+    const [e, n, c, sn] = [east - b.east, north - b.north, Math.cos(b.turn), Math.sin(b.turn)];
+    return Math.abs(e * c + n * sn) < b.w / 2 + pad && Math.abs(n * c - e * sn) < b.d / 2 + pad;
+  });
+  const hemmed = (east: number, north: number) => within(east, north, 0.045) || shape.landmarks.some((m) => m.kind === 'ground' && Math.hypot(east - m.east, north - m.north) < 0.14);
+  /** One house. `tall` stretches it upward; the painted ones have a porch across the front. */
   const settle = (east: number, north: number, turn: number, s: number, tall: number, color: string, roof: string, porch: boolean, dice = rand) => {
     placed++;
     const glow = dice() < 0.55 ? WINDOW[Math.floor(dice() * WINDOW.length)]! : null;
     // Where a shopping street has since been built, the house that stood there is gone (but the dice were rolled for it).
     if (dice === rand && onMain(east, north, 0.048)) return;
+    // The same for the ones that would stand against a building drawn in full, or the wall of the city ground.
+    if (hemmed(east, north)) return;
     dummy.position.set(east, 0.015 * s * tall, -north);
     dummy.scale.set(s, s * tall, s);
     dummy.rotation.set(0, turn, 0);
@@ -1812,8 +1821,8 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       forest.push(tree);
     }
   }
-  // None over the shopping streets, which get small ones of their own.
-  for (let i = forest.length - 1; i >= 0; i--) if (onMain(forest[i]!.east, forest[i]!.north, 0.045)) forest.splice(i, 1);
+  // None over the shopping streets, which get small ones of their own, and none up through a roof.
+  for (let i = forest.length - 1; i >= 0; i--) if (onMain(forest[i]!.east, forest[i]!.north, 0.045) || within(forest[i]!.east, forest[i]!.north, 0.02)) forest.splice(i, 1);
   for (const m of mains) for (const [i, h] of m.homes.entries()) {
     // One at the kerb by each house. (It is on the house's right, a little out from its porch.)
     const [c, sn] = [Math.cos(h.turn), Math.sin(h.turn)];
@@ -1926,7 +1935,6 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
 
   // Landmarks.
   const concrete = flat('#cfcac0');
-  const domeMat = flat('#cfcac0');
   const pale = new THREE.MeshLambertMaterial({ color: '#ece8de', flatShading: true, emissive: '#ffe7b8', emissiveIntensity: 0 });
   const glass = new THREE.MeshLambertMaterial({ color: '#a9d6e2', flatShading: true, transparent: true, opacity: 0.85, emissive: '#ffe9b0', emissiveIntensity: 0 });
   const gold = new THREE.MeshLambertMaterial({ color: '#e7b93e', flatShading: true, emissive: '#e7b93e', emissiveIntensity: 0.4 });
@@ -1947,9 +1955,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   const paneMat = new THREE.MeshLambertMaterial({ color: '#3d6f96', side: THREE.DoubleSide, emissive: '#ffd08a', emissiveIntensity: 0 });
   lit.push({ m: paneMat, k: 0.9 });
   /** Draws a landmark where its builder put it, as one mesh of painted solids and one of windows. */
-  const detailed = (g: THREE.Group, turn: number, draw: (k: Kit, panes: Kit) => void) => {
+  const detailed = (g: THREE.Group, turn: number, draw: (k: Kit, panes: Kit) => void, up = 0) => {
     const [solids, panes] = [createKit(townKit), createKit()];
-    draw(solids.at(g.position.x, -g.position.z, turn), panes.at(g.position.x, -g.position.z, turn));
+    draw(solids.at(g.position.x, -g.position.z, turn, up), panes.at(g.position.x, -g.position.z, turn, up));
     for (const m of [solids.mesh(siteMat), panes.mesh(paneMat)]) if (m) scene.add(m);
   };
   let airport: Landmark | undefined;
@@ -1961,14 +1969,21 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       detailed(g, m.turn ?? 0, (k, panes) => drawStadium(k, panes, FOOT.stadium![0], FOOT.stadium![1]));
       return 0.25;
     },
-    arena(g) {
-      const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.06, 20), pale);
-      wall.position.y = 0.03;
-      const roof = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 6, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
-      roof.scale.y = 0.3;
-      roof.position.y = 0.06;
-      g.add(wall, roof);
+    arena(g, m) {
+      detailed(g, m.turn ?? 0, drawArena, KOHL.up);
+      scene.add(hang({ text: 'KOHL CENTER', upright: false, x: 0, y: KOHL.up + KOHL.sign, z: 0, facing: [0, 1], w: 0.05, h: 0.0085, board: '#e6e8e6', edge: '#e6e8e6', ink: '#c5050c' }, [m.east, m.north + KOHL.nose + 0.0008], m.turn ?? 0, lit));
       return 0.2;
+    },
+    coliseum(g, m) {
+      detailed(g, m.turn ?? 0, (_k, panes) => drawColiseumGlass(panes));
+      const across = new THREE.Group();
+      across.position.set(m.east + EXHIBITION.x, 0, -(m.north + EXHIBITION.z));
+      detailed(across, EXHIBITION.turn, (_k, panes) => drawExhibitionGlass(panes));
+      return 0;
+    },
+    prow(g, m) {
+      detailed(g, m.turn ?? 0, (_k, panes) => drawMeetingGlass(panes));
+      return 0;
     },
     terrace(g, m) {
       // It belongs on the shore, so slide it along its bearing from the center until it meets the water.
@@ -2021,10 +2036,11 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       g.add(terraceChairs);
       return 0.2;
     },
-    hall(g) {
-      const rise = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.07, 14), lawnMat);
-      rise.position.y = 0.035;
+    hall(g, m) {
+      const rise = new THREE.Mesh(new THREE.CylinderGeometry(HILL.level, HILL.reach, riseAt(0), 22), lawnMat);
+      rise.position.y = riseAt(0) / 2;
       g.add(rise);
+      detailed(g, m.turn ?? 0, drawBascom);
       return 0.1;
     },
     tower(g) {
@@ -2104,19 +2120,18 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       }
       scene.add(new THREE.Mesh(ribbons(paint, 0.018), new THREE.MeshBasicMaterial({ color: '#eef0ea', polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })));
       for (const t of field.taxiways) for (let i = 0; i + 1 < t.length; i += 2) lamps.push({ x: t[i]!, y: 0.025, z: -t[i + 1]!, color: '#5a8cff', size: 0.022 });
-      // The terminal, on its own footprint, with a glass face and the tower beside it.
+      // The terminal, on its own footprint, with the tower beside it.
+      const siteFlat = flat('#e4e6e2');
+      const gates: { from: [number, number]; to: [number, number] }[] = [];
       let tx = m.east;
       let tn = m.north;
       for (const ring of field.terminals) {
         const sh = new THREE.Shape();
         for (let i = 0; i < ring.length; i += 2) (i === 0 ? sh.moveTo : sh.lineTo).call(sh, ring[i]!, ring[i + 1]!);
-        const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false });
-        geo.rotateX(-Math.PI / 2);
-        scene.add(new THREE.Mesh(geo, pale));
         const roofGeo = new THREE.ShapeGeometry(sh);
         roofGeo.rotateX(-Math.PI / 2);
-        const roof = new THREE.Mesh(roofGeo, glass);
-        roof.position.y = 0.052;
+        const roof = new THREE.Mesh(roofGeo, siteFlat);
+        roof.position.y = TERMINAL;
         scene.add(roof);
         tx = ring.filter((_, i) => i % 2 === 0).reduce((a, v) => a + v, 0) / (ring.length / 2);
         tn = ring.filter((_, i) => i % 2 === 1).reduce((a, v) => a + v, 0) / (ring.length / 2);
@@ -2132,26 +2147,42 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       tower.add(shaft, cab, lid, beacon);
       tower.position.set(tx + 0.1, 0, -(tn + 0.16));
       scene.add(tower);
-      // A few aircraft at the gates.
-      field.terminals[0]?.forEach((_, i, ring) => {
-        if (i % 2 || (i / 2) % Math.max(1, Math.floor(ring.length / 8)) !== 0) return;
-        const e = ring[i]!;
-        const n = ring[i + 1]!;
-        // Only on the airfield side: the side facing the runways.
-        const out = Math.hypot(e - tx, n - tn) || 1;
-        const px = e + ((e - tx) / out) * 0.06;
-        const pn = n + ((n - tn) / out) * 0.06;
-        if (px < tx) return;
-        const parked = aircraft(0.45);
-        parked.position.set(px, 0.03, -pn);
-        parked.rotation.y = Math.atan2(-(pn - tn), px - tx) - Math.PI / 2;
-        scene.add(parked);
+      // A few aircraft at the gates, along the walls that face the runways.
+      field.terminals[0]?.forEach((e, i, ring) => {
+        if (i % 2) return;
+        const [n, e2, n2] = [ring[i + 1]!, ring[(i + 2) % ring.length]!, ring[(i + 3) % ring.length]!];
+        const len = Math.hypot(e2 - e, n2 - n);
+        if (len < 0.08 || (e + e2) / 2 < tx) return;
+        const many = Math.floor(len / 0.078);
+        for (let j = 0; j < many; j++) {
+          const from: [number, number] = [e + ((e2 - e) * (j + 0.5)) / many, n + ((n2 - n) * (j + 0.5)) / many];
+          const to: [number, number] = [from[0] + 0.062, from[1]];
+          const parked = aircraft(0.38);
+          parked.position.set(to[0], 0.03, -to[1]);
+          parked.rotation.y = Math.PI / 2; // nose in
+          scene.add(parked);
+          gates.push({ from, to });
+        }
       });
+      // Its name over the doors on the side toward town.
+      const [ring] = field.terminals;
+      const front = ring ? Array.from({ length: ring.length / 2 }, (_, i) => [0, 1, 2, 3].map((q) => ring[(i * 2 + q) % ring.length]!) as [number, number, number, number]).filter(([e, , e2]) => (e + e2) / 2 < tx).sort((a, b) => Math.hypot(b[2] - b[0], b[3] - b[1]) - Math.hypot(a[2] - a[0], a[3] - a[1]))[0] : undefined;
+      if (front) {
+        const [e, n, e2, n2] = front;
+        scene.add(hang({ text: 'DANE COUNTY REGIONAL AIRPORT', upright: false, x: 0, y: TERMINAL + 0.0085, z: 0, facing: [-1, 0], w: 0.086, h: 0.0095, board: '#21403f', edge: '#21403f', ink: '#f4f6f2' }, [(e + e2) / 2 - 0.006, (n + n2) / 2], 0, lit));
+      }
+      const whole = new THREE.Group();
+      detailed(whole, 0, (k, panes) => field.terminals.forEach((ring, i) => drawTerminal(k, panes, ring, i ? [] : gates)));
       g.position.set(tx, 0, -tn);
       return 0.35;
     },
     woods: (_g, m) => (m.radius ?? 0.3) * 0.8,
   };
+  for (const b of inFull) {
+    const g = new THREE.Group();
+    g.position.set(b.east, 0, -b.north);
+    detailed(g, b.turn, (k, panes) => LOOKS[b.look](k, panes, b.w, b.d, b.h));
+  }
   for (const b of named) touchable(b.name, b.east, b.north, 0.07, b.h);
   for (const t of districts) touchable(t.name, t.east, t.north, t.radius * 0.7, 0.08);
   for (const t of stops) touchable(t.name, t.east, t.north, Math.max(t.w, t.depth) * 0.56, TALL[t.kind] + STANDS[t.kind]);
@@ -2203,7 +2234,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
   for (const l of bridge?.lamps ?? []) lamps.push({ ...l, color: '#ffc98a', size: 0.036 });
   const secrets = addSecrets({
     scene, shape, mat: siteMat, rand: seeded(1979), calm, touchable,
-    rise: (east, north) => shape.landmarks.reduce((y, m) => (m.kind === 'hall' ? Math.max(y, 0.07 * (1 - Math.hypot(east - m.east, north - m.north) / 0.2)) : y), 0),
+    rise: (east, north) => shape.landmarks.reduce((y, m) => (m.kind === 'hall' ? Math.max(y, riseAt(Math.hypot(east - m.east, north - m.north))) : y), 0),
   });
   const cityLights = glowPoints(lamps, { attenuate: true, twinkle: 0.25, speed: 1.1, sharp: 1 });
   scene.add(cityLights.points);
@@ -2779,7 +2810,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       // high enough up that a wood or a row of houses doesn't stand in front of it.
       const at = lives[s.live] ?? { east: 0, north: 0, up: 0, lift: 0 };
       const out = Math.hypot(at.east, at.north);
-      const bearing = out > 0.08 ? Math.atan2(-at.east, -at.north) / RAD : 20;
+      // (The Kohl Center has its back to the outside, all blank wall: that one is seen from its glass side, with the bay behind.)
+      const faced = shape.landmarks.some((m) => m.kind === 'arena' && Math.hypot(at.east - m.east, at.north - m.north) < 0.2);
+      const bearing = faced ? 205 : out > 0.08 ? Math.atan2(-at.east, -at.north) / RAD : 20;
       to = { tx: at.east, ty: (at.up ?? 0) + (at.lift ?? 0) + 0.06, tz: -at.north, theta: -mix(bearing - 16, bearing + 16, u) * RAD, phi: (90 - mix(36, 31, u)) * RAD, r: zoomed(1.1, 0.85, u) };
     } else if ('stand' in s) {
       const [east, north, up] = s.stand;
@@ -3137,7 +3170,6 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
     capMat.opacity = frost ? roof : 1;
     barnRoofMat.color.set('#5b5f66').lerp(tmp.set('#eef1f3'), roof);
-    domeMat.color.set('#cfcac0').lerp(tmp.set('#f1f4f6'), roof);
     bankMat.color.set('#cbbf9f').lerp(tmp.set('#eef2f4'), ground);
     stoneMat.color.set('#e2dccd').lerp(tmp.set('#eef2f4'), ground * 0.6);
     landMat.color.set(GROUND[month] ?? '#6f9a5b');
@@ -3317,6 +3349,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       for (const l of lit) l.m.emissiveIntensity = look.glow * l.k;
       marble.emissiveIntensity = look.glow * 0.5 + capitolPulse * 1.2;
       inShade.emissiveIntensity = look.glow * 0.36 + capitolPulse;
+      capitolGlass.emissiveIntensity = look.glow * 0.85 + capitolPulse;
       cityLights.uniforms.opacity.value = look.glow * (1 - wetNow * 0.3);
       traffic.uniforms.opacity.value = 0.35 + look.glow * 0.65;
       roadMat.color.set('#d9d0bd').lerp(tmp.set('#a9afb4'), snowGround).lerp(tmp.set('#d3d9df'), Math.min(1, Math.max(0, (snowNow - 9) / 7)) * 0.7).lerp(tmp.set('#8d8a84'), raining * 0.75).multiplyScalar(0.3 + 0.7 * Math.min(1, look.ambient)).lerp(tmp.set('#6b4a2c'), look.glow * 0.8);

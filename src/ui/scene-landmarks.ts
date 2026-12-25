@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Landmark } from '../core/types';
 import { drawCampus } from './scene-campus';
+import { COLISEUM, drawColiseum, drawExhibition, drawGround, drawMeeting, EXHIBITION, MEETING } from './scene-civic';
 import { drawGardens, GARDEN_TREES, GARDENS } from './scene-marquee';
 
 export interface Kit {
@@ -295,21 +296,9 @@ export const SITES: Partial<Record<Landmark['kind'], Site>> = {
       }
     },
   },
-  // A church like the bow of a ship: a green copper roof that rises to a point over a wall of glass.
-  prow: {
-    reach: 0.08, tall: 0.16,
-    draw(k) {
-      k.block(-0.045, 0, 0.06, 0.045, 0.018, '#c2ad8a');
-      const [nose, back, wide, low, high] = [0.062, -0.03, 0.034, 0.012, 0.074];
-      for (const s of [-1, 1]) {
-        // Each side of the roof, from low eaves at the back up along the ridge to the tip; the glass under the tip; the stone wall.
-        k.solid([back, 0.036, 0, back, low, s * wide, nose, high, 0, nose, high, 0, back, low, s * wide, 0.034, low, s * 0.016], '#6f9f8c');
-        k.solid([0.034, low, s * 0.016, 0.05, 0, 0, nose, high, 0, 0.034, low, s * 0.016, 0.034, 0, s * 0.016, 0.05, 0, 0], '#bfe0e8');
-        k.solid([back, 0, s * wide, 0.034, 0, s * 0.016, 0.034, low, s * 0.016, back, 0, s * wide, 0.034, low, s * 0.016, back, low, s * wide], '#c2ad8a');
-      }
-      k.lamp(0.052, 0.035, 0, '#ffe2a8', 0.05);
-    },
-  },
+  // A church like hands put together, and a round hall under a folded roof (scene-civic.ts, their glass apart).
+  prow: { ...MEETING, draw: drawMeeting },
+  coliseum: { ...COLISEUM, draw: (k, _m, stand) => { drawColiseum(k); drawExhibition(stand(EXHIBITION)); } },
   // A ballpark: the diamond, stands behind the plate, a scoreboard, and lights on poles.
   ballpark: {
     reach: 0.14, tall: 0.16,
@@ -329,24 +318,8 @@ export const SITES: Partial<Record<Landmark['kind'], Site>> = {
       }
     },
   },
-  // A walled city ground: a striped pitch inside pale stone.
-  ground: {
-    reach: 0.09, tall: 0.12,
-    draw(k) {
-      for (let i = 0; i < 6; i++) k.patch(-0.0525 + i * 0.021, 0, 0.021, 0.086, i % 2 ? '#5fa052' : '#53944a', 0.011, 4);
-      k.box(0, 0.0125, 0, 0.0012, 0.0008, 0.084, '#ffffff');
-      for (const s of [-1, 1]) {
-        k.box(0, 0.013, s * 0.056, 0.146, 0.026, 0.006, '#cdbd9c');
-        k.box(s * 0.072, 0.013, 0, 0.006, 0.026, 0.112, '#cdbd9c');
-        for (const x of [-0.06, 0.06]) {
-          k.box(x, 0.036, s * 0.054, 0.0028, 0.072, 0.0028, '#aab0b4');
-          k.lamp(x, 0.074, s * 0.054, '#f4f8ff', 0.045);
-        }
-      }
-      k.box(0, 0.017, 0.046, 0.11, 0.018, 0.012, '#7f98ad');
-      k.block(-0.066, -0.05, 0.022, 0.022, 0.034, '#cdbd9c', 0, true);
-    },
-  },
+  // A walled city ground, its stand bent round one end (scene-civic.ts).
+  ground: { reach: 0.095, tall: 0.12, draw: drawGround },
   // Dozens of buildings, each its own story: they have a file to themselves.
   campus: { reach: 0.57, tall: 0.2, draw: (k, m, stand) => drawCampus(m, k, stand) },
   // One runway, a few hangars, a few light planes.

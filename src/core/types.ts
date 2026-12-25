@@ -155,7 +155,7 @@ export interface City {
 export interface Landmark {
   name: string;
   kind:
-    | 'stadium' | 'arena' | 'terrace' | 'union' | 'tower' | 'hall' | 'glasshouse' | 'airport' | 'woods'
+    | 'stadium' | 'arena' | 'coliseum' | 'terrace' | 'union' | 'tower' | 'hall' | 'glasshouse' | 'airport' | 'woods'
     // The smaller ones (src/ui/scene-landmarks.ts).
     | 'zoo' | 'shops' | 'mall' | 'mustard' | 'brewery' | 'hatchery' | 'lab' | 'playground' | 'boathouse' | 'lodge' | 'prow' | 'ballpark' | 'ground' | 'airstrip'
     // And one that is a small town of its own (src/ui/scene-campus.ts).
@@ -218,9 +218,10 @@ export interface CityShape {
   landmarks: Landmark[];
   /**
    * Buildings worth recognising, placed by hand. Sizes are in model units
-   * (miles across, and a stylised height), not surveyed.
+   * (miles across, and a stylised height), not surveyed. One with a `look`
+   * is drawn in full (scene-civic.ts) instead of as a block.
    */
-  buildings?: { name: string; east: number; north: number; turn?: number; w: number; d: number; h: number; color: string; style?: 'slab' | 'stepped' | 'glass' | 'stacks' | 'dome' | 'tiled' }[];
+  buildings?: { name: string; east: number; north: number; turn?: number; w: number; d: number; h: number; color: string; style?: 'slab' | 'stepped' | 'glass' | 'stacks' | 'dome' | 'tiled'; look?: 'mill' | 'openmall' | 'lakehotel' }[];
   /** The middles of the towns and villages around the city: a few blocks of low buildings each. `h` is how low and how high; `lot` how far apart they stand (0.074). */
   districts?: { name: string; east: number; north: number; radius: number; turn?: number; h: [number, number]; lot?: number; colors?: string[] }[];
   /**

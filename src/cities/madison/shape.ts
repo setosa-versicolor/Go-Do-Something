@@ -172,7 +172,7 @@ export const shape: CityShape = {
     { name: 'Madison Concourse Hotel', east: -0.119, north: 0.063, w: 0.11, d: 0.07, h: 0.15, color: '#cfc6b8' },
     { name: '100 Wisconsin Avenue', east: -0.081, north: 0.063, w: 0.08, d: 0.07, h: 0.14, color: '#8fa3b3', style: 'glass' },
     { name: 'Verex Plaza', east: -0.126, north: 0.382, w: 0.1, d: 0.06, h: 0.13, color: '#d9cbb0' },
-    { name: 'The Edgewater', east: -0.283, north: 0.311, w: 0.11, d: 0.05, h: 0.13, color: '#e3ddd0' },
+    { name: 'The Edgewater', east: -0.283, north: 0.311, w: 0.11, d: 0.05, h: 0.13, color: '#e3ddd0', look: 'lakehotel' },
     { name: 'Blount Street power plant', east: 0.442, north: 0.306, w: 0.12, d: 0.08, h: 0.08, color: '#8f4a3a', style: 'stacks' },
     { name: 'The Constellation', east: 0.404, north: 0.451, w: 0.08, d: 0.07, h: 0.16, color: '#5f6f7d', style: 'glass' },
     { name: 'The Galaxie', east: 0.489, north: 0.512, w: 0.09, d: 0.07, h: 0.165, color: '#b9b6ad', style: 'glass' },
@@ -191,9 +191,10 @@ export const shape: CityShape = {
     { name: 'WARF Building', east: -2.121, north: 0.111, w: 0.07, d: 0.07, h: 0.15, color: '#c2bdb1' },
     { name: 'UW Hospital', east: -2.421, north: 0.116, w: 0.26, d: 0.2, h: 0.09, color: '#e3ddd0', style: 'stepped' },
     // (Across the rail trail from Olbrich's gardens, and moved back with them.)
-    { name: 'Garver Feed Mill', east: 2.47, north: 1.545, turn: -0.35, w: 0.1, d: 0.05, h: 0.045, color: '#a8553f' },
+    { name: 'Garver Feed Mill', east: 2.47, north: 1.545, turn: -0.35, w: 0.1, d: 0.05, h: 0.045, color: '#cf9a68', look: 'mill' },
     { name: 'American Family Insurance', east: 4.595, north: 5.769, w: 0.3, d: 0.12, h: 0.055, color: '#d8cbb2', style: 'stepped' },
-    { name: 'Hilldale', east: -3.566, north: -0.212, w: 0.3, d: 0.16, h: 0.035, color: '#d9cbb0' },
+    // (Its street of shops runs north and south.)
+    { name: 'Hilldale', east: -3.566, north: -0.212, turn: Math.PI / 2, w: 0.27, d: 0.19, h: 0.035, color: '#d9cbb0', look: 'openmall' },
   ],
   districts: [
     { name: 'Downtown Middleton', ...lightsAt(43.0958, -89.509), radius: 0.3, h: [0.02, 0.046], colors: ['#b86b4a', '#d9cbb0', '#c9a889', '#8f4a3a', '#cfc6b8', '#e3ddd0'] },
@@ -207,7 +208,7 @@ export const shape: CityShape = {
   landmarks: [
     at('Camp Randall Stadium', 'stadium', 43.0699, -89.4127),
     at('Kohl Center', 'arena', 43.0694, -89.3969),
-    at('Alliant Energy Center', 'arena', 43.0455, -89.3806),
+    at('Alliant Energy Center', 'coliseum', 43.0455, -89.3806),
     at('Monona Terrace', 'terrace', 43.0714, -89.3797, { turn: -Math.PI / 4 }),
     at('Memorial Union Terrace', 'union', 43.0764, -89.3998, { turn: Math.PI / 2 }),
     at('Bascom Hill', 'hall', 43.0753, -89.4041),
@@ -217,7 +218,8 @@ export const shape: CityShape = {
     at('Henry Vilas Zoo', 'zoo', 43.0598, -89.4105),
     // (A few yards up the shore from its address, which the simplified lake would put in the water.)
     at('Wingra Boats', 'boathouse', 43.0556, -89.4269, { turn: 0.2 }),
-    at('First Unitarian Meeting House', 'prow', 43.0757, -89.4348, { turn: -0.9 }),
+    // (It points a little east of north, toward the lake.)
+    at('First Unitarian Meeting House', 'prow', 43.0757, -89.4348, { turn: 1.35 }),
     at('Breese Stevens Field', 'ground', 43.084, -89.3739, { turn: Math.PI / 4 }),
     at('Warner Park Duck Pond', 'ballpark', 43.1297, -89.3662),
     at('West Towne Mall', 'mall', 43.0572, -89.507, { turn: Math.PI / 2 }),

@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { createKit, type Kit } from './scene-landmarks';
 
-type P3 = readonly [x: number, y: number, z: number];
+export type P3 = readonly [x: number, y: number, z: number];
 
 const STONE = '#efe9dc';
 const PAVING = '#d3cbb9';
@@ -45,7 +45,7 @@ function trail(k: Kit, line: number[], w: number, y: number, color: string) {
 }
 
 /** Part of an oval bowl or drum, from one rim [across, along, height] up to another, between two angles. */
-function band(k: Kit, low: P3, high: P3, from: number, to: number, n: number, color: string, every = 1) {
+export function band(k: Kit, low: P3, high: P3, from: number, to: number, n: number, color: string, every = 1) {
   const t: number[] = [];
   for (let i = 0; i < n; i += every) {
     const [a, b] = [from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n];
@@ -71,7 +71,7 @@ function tube(k: Kit, slices: [x: number, y: number, up: number, across: number]
 }
 
 /** A window with a round head, flat against a wall: `at` is the middle of its sill, `way` the direction along the wall. */
-function arch(k: Kit, at: P3, way: readonly [x: number, z: number], w: number, h: number, color: string) {
+export function arch(k: Kit, at: P3, way: readonly [x: number, z: number], w: number, h: number, color: string) {
   const top: number[][] = [];
   for (let i = 0; i <= 6; i++) {
     const a = (i / 6) * Math.PI;
@@ -82,7 +82,7 @@ function arch(k: Kit, at: P3, way: readonly [x: number, z: number], w: number, h
 }
 
 /** The block W, as strokes from [-1, 0] to [1, 1], handed to `put` corner by corner. */
-function blockW(put: (u: number, v: number) => number[], thick = 0.2): number[] {
+export function blockW(put: (u: number, v: number) => number[], thick = 0.2): number[] {
   const bones = [[-0.92, 1], [-0.5, 0], [0, 0.72], [0.5, 0], [0.92, 1]] as const;
   return bones.slice(1).flatMap(([u1, v1], i) => {
     const [u0, v0] = bones[i]!;
