@@ -10,6 +10,7 @@
 // each frame.
 
 import * as THREE from 'three';
+import { railTop, trackBeside } from './scene-bridge';
 import { rollingStock } from './scene-marquee';
 import type { CityShape } from '../core/types';
 import type { Glow, GlowSpot, SkyInput } from './scene';
@@ -135,22 +136,15 @@ export function addLife(ctx: LifeContext): Life {
   // ---------------------------------------------------------------- a freight train beside the causeway
 
   const CARS = 11;
+  /** From the rails to the middle of a wagon, which is where its own drawing starts from. */
+  const WHEELS = 0.0117;
   const train: THREE.Mesh[] = [];
   const track = (() => {
     if (!ctx.rail || ctx.rail.length < 8) return null;
-    // Offset to one side of the road, in scene coordinates, with running length along it.
-    const xs: number[] = [];
-    const zs: number[] = [];
-    const pts = ctx.rail;
-    for (let i = 0; i + 1 < pts.length; i += 2) {
-      const a = Math.max(0, i - 2);
-      const b = Math.min(pts.length - 2, i + 2);
-      const dx = pts[b]! - pts[a]!;
-      const dz = -(pts[b + 1]! - pts[a + 1]!);
-      const l = Math.hypot(dx, dz) || 1;
-      xs.push(pts[i]! + (-dz / l) * 0.036);
-      zs.push(-pts[i + 1]! + (dx / l) * 0.036);
-    }
+    // Its track, in scene coordinates, with running length along it.
+    const line = trackBeside(ctx.rail);
+    const xs = line.map((p) => p.east);
+    const zs = line.map((p) => -p.north);
     const cum = [0];
     for (let i = 1; i < xs.length; i++) cum.push(cum[i - 1]! + Math.hypot(xs[i]! - xs[i - 1]!, zs[i]! - zs[i - 1]!));
     return { xs, zs, cum, len: cum[cum.length - 1]! };
@@ -173,7 +167,7 @@ export function addLife(ctx: LifeContext): Life {
     const f = (d - track.cum[k - 1]!) / Math.max(1e-6, track.cum[k]! - track.cum[k - 1]!);
     const x = track.xs[k - 1]! + (track.xs[k]! - track.xs[k - 1]!) * f;
     const z = track.zs[k - 1]! + (track.zs[k]! - track.zs[k - 1]!) * f;
-    out.position.set(x, Math.max(ctx.wet(x, -z, 0.02) ? 0.036 : 0.03, ctx.deck(x, -z) + 0.011), z);
+    out.position.set(x, railTop(ctx.deck(x, -z), ctx.wet(x, -z, 0.02)) + WHEELS, z);
     // It comes into view and leaves it by growing from nothing, not by popping.
     out.scale.setScalar(Math.min(1, d / 0.1, (track.len - d) / 0.1));
     out.rotation.y = Math.atan2(track.xs[k]! - track.xs[k - 1]!, track.zs[k]! - track.zs[k - 1]!);

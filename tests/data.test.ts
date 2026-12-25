@@ -186,6 +186,16 @@ describe('the shape of the city', () => {
         const reach = (r: typeof a) => (Math.abs(Math.cos(t - r.turn)) * r.w + Math.abs(Math.sin(t - r.turn)) * r.d) / 2;
         return Math.abs((b.at[0] - a.at[0]) * Math.cos(t) + (b.at[1] - a.at[1]) * Math.sin(t)) > reach(a) + reach(b) - 0.004;
       });
+      // How far a spot is from the edge of the nearest river, drawn 0.045 across.
+      const bank = (e: number, k: number) => Math.min(...shape.rivers.flatMap((r) => Array.from({ length: r.length / 2 - 1 }, (_, i) => {
+        const [ax, ay, bx, by] = r.slice(i * 2, i * 2 + 4) as [number, number, number, number];
+        const t = Math.max(0, Math.min(1, ((e - ax) * (bx - ax) + (k - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        return Math.hypot(e - ax - t * (bx - ax), k - ay - t * (by - ay));
+      }))) - 0.0225;
+      for (const s of plan.stops) for (const u of [-0.5, 0.5]) for (const z of [0.026, 0.05, 0.074]) {
+        const [e, k] = back(s, z);
+        expect(bank(e + Math.cos(s.turn) * u * s.w, k + Math.sin(s.turn) * u * s.w), `${s.name} and the river`).toBeGreaterThan(0.004);
+      }
       for (const [i, a] of all.entries()) {
         expect(water(...a.at), a.name).toBeGreaterThan(0.01);
         for (const b of all.slice(i + 1)) expect(apart(a, b), `${a.name} and ${b.name}`).toBe(true);

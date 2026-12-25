@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { createDrift, createFish, type Drift } from './scene-ice';
 import { edgeDistance } from '../core/geo';
 import type { CityShape, FlyScene, Landmark } from '../core/types';
-import { createBridge, type Bridge } from './scene-bridge';
+import { createBridge, drawTrack, railTop, trackBeside, type Bridge } from './scene-bridge';
 import { createLand, groundAt, hillAt } from './scene-land';
 import { addSecrets } from './scene-secrets';
 import { addMainStreets, besideMain, FLOOR, HEIGHT, planMain } from './scene-main';
@@ -1039,6 +1039,9 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     };
   };
   const onRoad = beside(roads.map((r) => r.slice(1)));
+  /** The railroad, which runs beside its road and needs its own room. */
+  const track = rail && rail.length >= 8 ? trackBeside(rail) : [];
+  const onTrack = beside([track.flatMap((p) => [p.east, p.north])]);
   /** The rivers are drawn apart from the lakes, so keeping out of the lakes doesn't keep a house out of them. */
   const onRiver = beside([...shape.rivers, ...(shape.creeks ?? [])]);
 
@@ -1416,7 +1419,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       const ring = Math.max(Math.abs(u), Math.abs(v));
       if (ring < SQUARE + 0.01 || d > EDGE || wet(east, north, 0.05) || quiet(east, north) || taken(east, north, 0.085) || onRoad(east, north, 0.045) || onRiver(east, north, 0.055) || onWalk(east, north, 0.034)) continue;
       const quarter = quarterAt(east, north);
-      ghost = onMain(east, north, 0.048);
+      ghost = onMain(east, north, 0.048) || onTrack(east, north, 0.056);
       if (quarter === 'painted' && d > 0.7) {
         if (wet(east, north, 0.085)) continue; // a strip of beach
         // Porches face the street, so they all look the same way or straight back at it.
@@ -1497,6 +1500,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
       hall(...off(-0.036, 0), 0.05, 0.05, 0.056, m.turn ?? 0, '#ecdcb8', '#b9553c', 0, true);
     } else if (m.kind === 'hall') for (let i = 0; i < 2; i++) panes(); // (its walls used to throw these dice: thrown still, so that all the rest stays where it was)
   }
+  drawTrack(pitched.at(0, 0), track, (east, north) => !bridge?.on(east, north), (east, north) => railTop(bridge?.height(east, north) ?? 0, wet(east, north, 0.02)));
   const pitches = pitched.mesh(siteMat);
   if (pitches) scene.add(pitches);
 
@@ -1583,14 +1587,14 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     const [e, n, c, sn] = [east - b.east, north - b.north, Math.cos(b.turn), Math.sin(b.turn)];
     return Math.abs(e * c + n * sn) < b.w / 2 + pad && Math.abs(n * c - e * sn) < b.d / 2 + pad;
   });
-  const hemmed = (east: number, north: number) => within(east, north, 0.045) || shape.landmarks.some((m) => m.kind === 'ground' && Math.hypot(east - m.east, north - m.north) < 0.14);
+  const hemmed = (east: number, north: number) => within(east, north, 0.045) || onTrack(east, north, 0.05) || shape.landmarks.some((m) => m.kind === 'ground' && Math.hypot(east - m.east, north - m.north) < 0.14);
   /** One house. `tall` stretches it upward; the painted ones have a porch across the front. */
   const settle = (east: number, north: number, turn: number, s: number, tall: number, color: string, roof: string, porch: boolean, dice = rand) => {
     placed++;
     const glow = dice() < 0.55 ? WINDOW[Math.floor(dice() * WINDOW.length)]! : null;
     // Where a shopping street has since been built, the house that stood there is gone (but the dice were rolled for it).
     if (dice === rand && onMain(east, north, 0.048)) return;
-    // The same for the ones that would stand against a building drawn in full, or the wall of the city ground.
+    // The same for the ones that would stand against a building drawn in full, the wall of the city ground, or on the railroad.
     if (hemmed(east, north)) return;
     dummy.position.set(east, 0.015 * s * tall, -north);
     dummy.scale.set(s, s * tall, s);
@@ -1822,7 +1826,7 @@ export function createDiorama(canvas: HTMLCanvasElement, shape: CityShape, cb: C
     }
   }
   // None over the shopping streets, which get small ones of their own, and none up through a roof.
-  for (let i = forest.length - 1; i >= 0; i--) if (onMain(forest[i]!.east, forest[i]!.north, 0.045) || within(forest[i]!.east, forest[i]!.north, 0.02)) forest.splice(i, 1);
+  for (let i = forest.length - 1; i >= 0; i--) if (onMain(forest[i]!.east, forest[i]!.north, 0.045) || within(forest[i]!.east, forest[i]!.north, 0.02) || onTrack(forest[i]!.east, forest[i]!.north, 0.045)) forest.splice(i, 1);
   for (const m of mains) for (const [i, h] of m.homes.entries()) {
     // One at the kerb by each house. (It is on the house's right, a little out from its porch.)
     const [c, sn] = [Math.cos(h.turn), Math.sin(h.turn)];

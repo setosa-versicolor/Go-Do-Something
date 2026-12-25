@@ -61,7 +61,8 @@ export const shape: CityShape = {
         { name: 'Machinery Row', kind: 'row', ...lightsAt(43.0764, -89.3743), w: 0.1 },
         { name: 'Weary Traveler', kind: 'bar', ...lightsAt(43.0832, -89.364), w: 0.042, sign: 'WEARY TRAVELER', color: '#8f4a3a' },
         { name: 'Willy Street Co-op', kind: 'grocer', ...lightsAt(43.0835, -89.3628), w: 0.062, sign: 'WILLY ST CO-OP' },
-        { name: "Mickey's Tavern", kind: 'turret', ...lightsAt(43.0879, -89.3587), w: 0.05, sign: "MICKEY'S" },
+        // (Two doors down from its corner on the river: drawn this big, it stood in the water there.)
+        { name: "Mickey's Tavern", kind: 'turret', ...lightsAt(43.08748, -89.35914), w: 0.05, sign: "MICKEY'S" },
       ],
     },
     {
@@ -146,7 +147,7 @@ export const shape: CityShape = {
       { name: 'John Nolen Drive', area: 'Lake Monona', follow: 'train', from: [300, 8, 0.36, 0.04], to: [345, 11, 0.6, 0.04] },
       { name: 'Monona Terrace', area: 'Downtown', from: [0.26, -0.27, 322, 5, 0.36, 0.05], to: [0.21, -0.22, 318, 27, 0.66, 0.06] },
       { name: 'Willy Street', area: 'East Side', from: [0.667, 0.27, 47, 12, 0.24, 0.03], to: [0.927, 0.52, 47, 12, 0.24, 0.03] },
-      { name: "Mickey's Tavern", area: 'On the Yahara', from: [1.3, 0.91, 300, 9, 0.35, 0.04], to: [1.25, 0.94, 300, 12, 0.22, 0.04] },
+      { name: "Mickey's Tavern", area: 'On the Yahara', from: [1.294, 0.899, 298, 9, 0.35, 0.04], to: [1.241, 0.923, 294, 12, 0.22, 0.04] },
       { name: 'Atwood Avenue', area: 'East Side', from: [1.615, 1.262, 40, 6, 0.17, 0.06], to: [1.63, 1.25, 72, 34, 0.42, 0.03] },
       { name: 'Olbrich Gardens', area: 'East Side', seconds: 10, from: [2.69, 1.375, 34, 10, 0.17, 0.035], to: [2.56, 1.33, 46, 27, 0.5, 0.01] },
       { name: 'Dane County Regional Airport', area: 'North Side', seconds: 10, follow: 'plane', from: [25, 14, 0.85], to: [-20, 10, 0.7] },
