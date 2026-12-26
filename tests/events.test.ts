@@ -149,6 +149,20 @@ describe('event listings', () => {
     expect(o({ title: 'Ben Dameron Quartet', description: 'Standards/originals. Free.', venue: 'Cafe Coda' })).toMatchObject({ what: 'Live music at Cafe Coda', moods: { lively: 1 } });
   });
 
+  it('hears gentle music as gentle: strings, an acoustic set, a piano at dinner, but not a piano bar or a rock band', () => {
+    const o = (title: string, description: string, venue: string) => toOption(raw({ title, description, venue }), venues, city.center)!;
+    for (const title of ['A String Trio Evening', 'Candlelight Concert: Vivaldi', 'Holiday String Concert']) {
+      expect(o(title, '', 'Cafe Coda'), title).toMatchObject({ what: 'Classical concert at Cafe Coda', moods: { cozy: 0.6 } });
+    }
+    const gentle = { lively: 0.6, cozy: 0.6, date: 0.6 };
+    expect(o('Jane Doe', 'Acoustic. Free.', 'Cafe Coda').moods).toMatchObject(gentle);
+    expect(o('Borris', 'Piano, 6 pm Wednesdays.', 'Zafferano Ristorante, Fitchburg').moods).toMatchObject(gentle);
+    // Near misses: a piano bar, a rock band that also plays acoustic sets, and any other band.
+    expect(o('Jim Ripp', 'Piano.', 'Ivory Room').moods).toMatchObject({ lively: 1 });
+    expect(o('The Loud Ones', 'Rock band, with an acoustic opener.', 'Cafe Coda').moods).toMatchObject({ lively: 1 });
+    expect(o('Ben Dameron Quartet', 'Standards/originals. Free.', 'Cafe Coda').moods.cozy).toBeUndefined();
+  });
+
   it('does not call an open mic a date, though a band still can be', () => {
     const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
     expect(o({ title: 'Open Mic', description: '10 pm Sundays. Free.', venue: "Mickey's Tavern", start: at(2026, 11, 15, 22), end: at(2026, 11, 16, 0) }).moods.date).toBeUndefined();

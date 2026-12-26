@@ -646,6 +646,18 @@ describe('vibes', () => {
     }));
   });
 
+  it('beat our own guess at what a kind of place is like: upbeat coffee is not a quiet cafe', () => {
+    const start = at(2026, 12, 28, 10);
+    const cafes = (vibe?: string) => {
+      const req = request(start, 'coffee');
+      req.intent.vibe = vibe;
+      return match(req, world({ weather: weatherOf(start, { tempF: 28 }) })).picks;
+    };
+    expect(cafes('upbeat').map((p) => p.option.id)).toEqual(expect.arrayContaining(['broken-board-coffee', 'johnson-public-house']));
+    expect(cafes('upbeat').every((p) => p.option.category === 'cafe')).toBe(true);
+    expect(cafes().some((p) => p.option.id === 'broken-board-coffee')).toBe(false);
+  });
+
   it('are named as the reason when they tipped it', () => {
     expect(pick('chill').picks.find((p) => p.option.id === 'quiet')!.reason).toBe('Easygoing, like you asked.');
     expect(pick('upbeat').debug.ranked.find((r) => r.option.id === 'quiet')!.parts.vibe).toBeLessThan(0);

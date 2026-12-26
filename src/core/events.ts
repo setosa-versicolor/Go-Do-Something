@@ -161,7 +161,12 @@ const PROGRAM_CUES: [Mood, RegExp][] = [
 
 // Classical music, from what the listing names: the form, the ensemble, the instrument, or the music school putting it on.
 // "Quartet" or "trio" alone is not enough: the Russ Johnson Quartet is a jazz band in a bar.
-const CLASSICAL = /\b(recitals?|chamber (music|orchestra|ensemble)|baroque|string quartet|piano trio|symphon(y|ic)|philharmonic|orchestra|concertos?|sonatas?|cantatas?|oratorio|violin|viola|cello|cellist|harpsichord|school of music|faculty artist)\b/i;
+const CLASSICAL = /\b(recitals?|chamber (music|orchestra|ensemble)|baroque|string (quartets?|quintets?|trios?|orchestra|ensemble|concerts?)|candlelight concerts?|piano trio|symphon(y|ic)|philharmonic|orchestra|concertos?|sonatas?|cantatas?|oratorio|violin|viola|cello|cellist|harpsichord|school of music|faculty artist)\b/i;
+/** Live music you could talk over: one player and a guitar, a harp, a choir. A band is lively; this is only a little. */
+const GENTLE = /\b(acoustic|unplugged|solo (piano|guitar|harp|set)|harp(ist)?|mellow|listening (room|session)|songwriters?.? circle|jazz (piano|guitar) (duo|trio)|choirs?|choral|chorale|a cappella)\b/i;
+/** Piano at a restaurant is background to dinner. At a bar it is the night's entertainment, with singing along. */
+const PIANO = /\b(piano|pianist)\b/i;
+const NOT_GENTLE = /\b(sing-?along|dueling|dance party|rock|punk|metal|funk|djs?|party)\b/i;
 /** A documentary film: something to learn from as well as think about. */
 const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
 
@@ -272,7 +277,9 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
   const kindMoods = raw.preset?.kids === 2
     ? { kids: raw.preset.moods.kids ?? 1, ...Object.fromEntries(PROGRAM_CUES.filter(([, re]) => re.test(description)).map(([m]) => [m, 0.6])) }
-    : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 } : kind.moods;
+    : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 }
+    : kind.label === 'Live music' && !NOT_GENTLE.test(text) && (GENTLE.test(text) || (!bar && PIANO.test(text))) ? { ...kind.moods, lively: 0.6, cozy: 0.6 }
+    : kind.moods;
   // A band in a bar plays for a couple of hours to whoever walks in; a concert hall wants you in your seat at the start.
   const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(bar) && length >= 90);
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.

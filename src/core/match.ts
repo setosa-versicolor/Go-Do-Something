@@ -371,7 +371,10 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   moments.sort((a, b) => b.score - a.score);
   if (moments.length) parts.moment = W.moment * Math.min(0.6, moments[0]!.score + 0.3 * moments.slice(1).reduce((s, m) => s + m.score, 0));
 
-  if (wanted.length) parts.mood = W.mood * moodFit;
+  const vibe = VIBES.find((v) => v.id === intent.vibe);
+  // "Coffee" is read as cozy and quiet, which is our guess. Where they also chose a feel, a cafe with that feel is
+  // as much what they asked for, so the guess doesn't count against it.
+  if (wanted.length) parts.mood = W.mood * (vibe && kindFit ? Math.max(moodFit, vibeFit(vibe, opt.moods)) : moodFit);
   // An occasion leans up the order: a one-off that is also a fair or a festival, out of doors, or put on for
   // families. (A Tuesday gig in a bar is also on only once, and gets no such credit: there's one every night.)
   // Only as an answer to what was asked. It never makes a poor fit a good one.
@@ -385,7 +388,6 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   if (stretch) parts.stretch = -TUNING.stretchPenalty;
   // They named this kind of place outright ("coffee", "a bar").
   if (kindFit) parts.kind = W.kind;
-  const vibe = VIBES.find((v) => v.id === intent.vibe);
   // A lean, not a gate: the right feel is worth a lot, the wrong one costs a little.
   if (vibe) parts.vibe = W.vibe * vibeFit(vibe, opt.moods) || -TUNING.vibeMiss;
   parts.time = W.time * Math.min(1, stayMin / idealStay);
