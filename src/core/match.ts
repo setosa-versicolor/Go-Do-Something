@@ -812,13 +812,16 @@ function noteFor(picks: Candidate[], rejected: Rejection[], req: Request, world:
 // ---------------------------------------------------------------- the one entry point
 
 /** What to say above the picks when a warning or the air shaped them. */
-function alertFor(req: Request, world: World): string | null {
+function alertFor(req: Request, world: World, picks: { option: Option }[]): string | null {
   const from = req.start;
   const to = (req.latest ?? req.start) + req.durationMin * MIN;
+  // With the whole day on offer, a park before tonight's storm is a fair pick: then don't say nothing here is outdoors.
+  const roofed = picks.some((p) => p.option.setting === 'out') ? '' : ` ${tr('Nothing here needs you to be outdoors.')}`;
   const warn = warningFor(world.live, from, to);
-  if (warn) return `${alertLine(warn.alert, world.city.tz)} ${tr('Nothing here needs you to be outdoors.')}`;
-  const air = airFor(world.live, from, to);
-  if (air !== null && air >= AIR.bad) return `${tr('The air is bad just now (index {aqi}).', { aqi: Math.round(air) })} ${tr('Nothing here needs you to be outdoors.')}`;
+  if (warn) return `${alertLine(warn.alert, world.city.tz)}${roofed}`;
+  // The air is spoken of as it is "just now", so ask about the coming hours, not tonight's.
+  const air = airFor(world.live, from, req.start + req.durationMin * MIN);
+  if (air !== null && air >= AIR.bad) return `${tr('The air is bad just now (index {aqi}).', { aqi: Math.round(air) })}${roofed}`;
   if (air !== null && air >= AIR.poor) return tr("The air is hazy just now (index {aqi}), so I've leaned away from outdoor ideas.", { aqi: Math.round(air) });
   return null;
 }
@@ -898,7 +901,7 @@ export function match(req: Request, world: World): Result {
     note: [holidayLine(picks, req, world.city.tz), round, missed, note].filter(Boolean).join(' ') || null,
     ...(picks.length ? {} : { empty: emptyFor(rejected, req, world) }),
     ...(repeats ? { wentRound: true } : {}),
-    alert: alertFor(req, world),
+    alert: alertFor(req, world, picks),
     conditions,
     sun,
     debug: { ranked: ranked.map(strip), rejected },

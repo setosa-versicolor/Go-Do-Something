@@ -72,6 +72,14 @@ describe('warnings', () => {
     expect(r.debug.rejected).toEqual([{ id: 'park', gate: 'weather', why: "there's a severe thunderstorm warning out" }]);
   });
 
+  it('does not say nothing is outdoors when the storm is tonight and the park is now', () => {
+    const tonight: Live = live({ alerts: [{ event: 'Severe Thunderstorm Warning', from: noon + 7 * HOUR, until: noon + 9 * HOUR }] });
+    const r = match(request(noon, '', { latest: noon + 12 * HOUR }), world({ options: [park, cafe], live: tonight }));
+    expect(ids(r).sort()).toEqual(['cafe', 'park']);
+    expect(r.alert).toMatch(/^Severe thunderstorm warning/);
+    expect(r.alert).not.toMatch(/outdoors/);
+  });
+
   it('does not act on an advisory, a watch, or a warning that is over', () => {
     for (const l of [warning('Wind Advisory'), warning('Tornado Watch'), live({ alerts: [{ event: 'Tornado Warning', from: noon - 3 * HOUR, until: noon - HOUR }] })]) {
       const r = match(request(noon), world({ options: [park, cafe], live: l }));

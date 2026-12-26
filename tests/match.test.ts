@@ -5,6 +5,7 @@ import { match, statusLine, TUNING, type Result } from '../src/core/match';
 import { sunFor } from '../src/core/sun';
 import { DAY, HOUR, MIN, toLocal } from '../src/core/time';
 import { GROUP, type Option } from '../src/core/types';
+import { vibeFit, VIBES } from '../src/core/vibes';
 import { city, places } from '../src/cities/madison';
 import { at, emptyMemory, option, request, TZ, weatherOf, world } from './helpers';
 
@@ -627,6 +628,22 @@ describe('vibes', () => {
   it("never let in something that isn't what was asked for, and never shut anything out", () => {
     expect(ids(pick('chill'))).not.toContain('library');
     expect(ids(pick('chill')).sort()).toEqual(ids(pick()).sort());
+  });
+
+  it('change the answer over the real list: nearly every pick has the feel, and no two vibes give the same three', () => {
+    const times = [[at(2026, 12, 29, 14), 28], [at(2027, 7, 10, 10), 76], [at(2027, 5, 15, 15), 64]] as const;
+    const got = VIBES.map((v) => {
+      const picks = times.flatMap(([t, tempF]) => ['', 'surprise me'].flatMap((say) => [1, 2, 3].flatMap((seed) => {
+        const req = request(t, say, { seed: seed * 7919 });
+        req.intent.vibe = v.id;
+        return match(req, world({ weather: weatherOf(t, { tempF }) })).picks.map((p) => ({ say, key: `${t} ${p.option.id}`, fits: vibeFit(v, p.option.moods) > 0 }));
+      })));
+      expect(picks.filter((p) => p.fits).length / picks.length, v.id).toBeGreaterThan(0.9);
+      return new Set(picks.filter((p) => p.say === '').map((p) => p.key));
+    });
+    got.forEach((a, i) => got.forEach((b, j) => {
+      if (i !== j) expect([...a].filter((k) => b.has(k)).length / a.size, `${VIBES[i]!.id} and ${VIBES[j]!.id}`).toBeLessThan(0.4);
+    }));
   });
 
   it('are named as the reason when they tipped it', () => {

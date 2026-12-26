@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseIntent, resolveStart } from '../src/core/intent';
+import { parseIntent, resolveStart, saysNow } from '../src/core/intent';
 import { at, TZ } from './helpers';
 
 describe('intent', () => {
@@ -72,6 +72,11 @@ describe('intent', () => {
 
   it('still says it is lost on what the list does not carry, rather than guessing', () => {
     for (const say of ['ice skating', 'a spa day', 'yoga']) expect(parseIntent(say).lost, say).toBe(true);
+  });
+
+  it('knows "now" as this minute, so it wins over a start of any time today', () => {
+    for (const say of ['coffee right now', "what's open now?", '¿Qué hay ahora?']) expect(saysNow(say), say).toBe(true);
+    for (const say of ['snow', 'nowhere special', 'I know a bar', 'coffee', '']) expect(saysNow(say), say).toBe(false);
   });
 
   it('hears "any time today" as the whole day, not as a time', () => {

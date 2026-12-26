@@ -189,6 +189,11 @@ export function parseIntent(raw: string, lang: Lang = getLang()): Intent {
   return intent;
 }
 
+/** Words that mean this minute, not some time today: "coffee right now", "¿qué hay ahora?". */
+export function saysNow(words: string): boolean {
+  return /(^|[^\p{L}])(now|ahora)(?![\p{L}])/iu.test(words);
+}
+
 /**
  * Resolve a start hint to an instant in the city's zone. A time that has
  * already passed today means "now" (never the past). `sunOn` gives the sun's

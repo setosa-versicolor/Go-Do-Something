@@ -113,7 +113,7 @@ type Link = 'p' | 'e';
 export const KINDS: Record<Kind, { intent: () => Intent; label: string; hours: number; start: (now: number) => number; anytime: boolean; link: Link }> = {
   // The evening, for three hours.
   'date-night': { intent: dateIntent, label: 'Date night', hours: 3, start: tonight, anytime: false, link: 'p' },
-  // Choosing "Local today" with no time named moves the app's start to "any time today": from now until midnight,
+  // The app starts out at "any time today", and so does this: from now until midnight,
   // each thing timed to when it's on. Two hours is the app's own default length.
   'local-today': { intent: todayIntent, label: 'Local today', hours: 2, start: (now) => now, anytime: true, link: 'e' },
 };

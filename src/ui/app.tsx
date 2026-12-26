@@ -12,7 +12,7 @@ import { lakesUnderIce, loadLakes, type LakesFile } from '../core/lakes';
 import { loadNearby } from '../core/nearby';
 import { directionsUrl, miles, offsetMiles, travelLabel, type LatLng, type Mode } from '../core/geo';
 import { append, MAX_SAVED, pendingCheckIn, summarize, type Entry, type Verb } from '../core/history';
-import { parseIntent, resolveStart } from '../core/intent';
+import { parseIntent, resolveStart, saysNow } from '../core/intent';
 import { keyEventFor, keyEvents, kindWord, whenLong, whenShort, type KeyEvent, type Look, type Sport } from '../core/key';
 import { match, statusLine, type Pick, type Request, type Result } from '../core/match';
 import { sunFor } from '../core/sun';
@@ -54,15 +54,9 @@ function linkedEvent(hash: string): string | null {
 const DURATIONS: [number, string, string][] = [
   [60, N('An hour'), N('in and out')], [120, N('Two hours'), N('room to linger')], [180, N('Three hours'), N('a proper outing')], [300, N('Half the day'), N('no rush at all')],
 ];
-/** What's on, with no time named ("now" is a time): the day is what's meant. */
-function wantsDay(words: string): boolean {
-  const intent = parseIntent(words);
-  return intent.today && !intent.start && !/(^|[^\p{L}])(now|ahora)(?![\p{L}])/iu.test(words);
-}
-
 // The values are words the parser reads (in English, whatever the page's language); the labels are what's shown.
 const STARTS: [string, string][] = [
-  ['now', N('now')], ['anytime', N('any time today')], ['tonight', N('tonight')], ['tomorrow morning', N('tomorrow morning')],
+  ['anytime', N('any time today')], ['now', N('now')], ['tonight', N('tonight')], ['tomorrow morning', N('tomorrow morning')],
   ['saturday morning', N('Saturday morning')], ['pick', N('at a time I pick…')],
 ];
 const MODES: [Mode, string][] = [['walk', N('on foot')], ['bike', N('by bike')], ['drive', N('by car')]];
@@ -160,11 +154,9 @@ export function App() {
   const [company, setCompany] = useState<string | null>(null); // label of the chosen pill
   const [text, setText] = useState('');
   const [duration, setDuration] = useState(120);
-  const [startKey, setStartKey] = useState('now');
+  const [startKey, setStartKey] = useState('anytime');
   /** A moment's time, offered as a start ("Sunday night") while its words are the ask. */
   const [momentAt, setMomentAt] = useState<string | null>(null);
-  /** "Any time today" was chosen for them (asking what's on), not by them: undone if they ask for something else. */
-  const autoAnytime = useRef(false);
   const [custom, setCustom] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>(loadMode);
   // Where travel is measured from: '' is the city center, 'me' is the device, anything else is a named area.
@@ -328,8 +320,8 @@ export function App() {
     if (!q.text && momentAt && startKey !== 'moment') delete intent.start;
     // Words win over the controls: "tomorrow morning" typed beats "now" selected.
     const start = Math.max(now, picked ?? resolveStart(intent.start ?? parseIntent(startKey).start, now, tz, (t) => sunFor(t, city.center.lat, city.center.lng, tz)));
-    // "Any time today": whenever things are on that day, not only from now. Asking what's on, without a time, means that.
-    const anytime = !picked && (intent.anytime || (startKey === 'anytime' && !intent.start) || (startKey === 'now' && wantsDay(q.text)));
+    // "Any time today": whenever things are on that day, not only from now. It's what is chosen to begin with; words that name a time win.
+    const anytime = !picked && (intent.anytime || (startKey === 'anytime' && !intent.start && !saysNow(q.text)));
     const latest = anytime ? endOfDay(start, tz) : undefined;
     const options = [...places, ...events.current.filter((e) => e.when!.end > now)];
     const durationMin = intent.durationMin ?? q.duration;
@@ -423,21 +415,10 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
-  /** Asking what's on, with no time named, means the whole day: the start choice moves to "any time today" to say so. */
-  const startFor = (words: string) => {
-    if (wantsDay(words) && startKey === 'now') {
-      setStartKey('anytime');
-      autoAnytime.current = true;
-    } else if (!wantsDay(words) && startKey === 'anytime' && autoAnytime.current) {
-      setStartKey('now');
-      autoAnytime.current = false;
-    }
-  };
-
   const forgetMoment = () => {
     if (!momentAt) return;
     setMomentAt(null);
-    if (startKey === 'moment') setStartKey('now');
+    if (startKey === 'moment') setStartKey('anytime');
   };
 
   /** `label` names a choice that isn't a tile (the "right now" banner), for the heading over the picks. */
@@ -445,9 +426,7 @@ export function App() {
     if (when) {
       setMomentAt(when);
       setStartKey('moment');
-      autoAnytime.current = false;
     } else forgetMoment();
-    startFor(words);
     setMood(words);
     setMoodLabel(label);
     setNowOpen(false);
@@ -462,7 +441,6 @@ export function App() {
     forgetMoment();
     setMood('');
     setText(typed);
-    startFor(typed);
     // If they already said how long, don't ask again.
     if (parseIntent(typed).durationMin) reveal({ mood: '', text: typed, duration, shuffles });
     else go('time');
@@ -860,7 +838,7 @@ export function App() {
           <h2 class="q">{tr('The details')} <span>{tr('change any of them')}</span></h2>
           <p class="sentence">
             {tr('Starting')}{' '}
-            <select aria-label={tr('Starting when')} value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); autoAnytime.current = false; if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
+            <select aria-label={tr('Starting when')} value={startKey} onChange={(e) => { setStartKey(e.currentTarget.value); if (e.currentTarget.value === 'pick' && !custom) setCustom(Date.now() + 2 * HOUR); }}>
               {momentAt && <option value="moment">{momentAt}</option>}
               {STARTS.map(([v, l]) => <option value={v}>{tr(l)}</option>)}
             </select>
