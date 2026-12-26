@@ -1,0 +1,17 @@
+# Temporary: runs the events fetch, writing nothing, from the machines the morning job uses. Remove once read.
+name: Source probe
+on:
+  push:
+    branches: [claude/gracious-dirac-kj2su1]
+    paths: [.github/workflows/source-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run events -- --dry
