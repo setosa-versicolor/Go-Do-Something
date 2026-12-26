@@ -11,6 +11,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sS -m 20 -A 'do-something-madison events fetcher' -D head.txt -o body.txt 'https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?per_page=50&start_date=now'
-          grep -iE '^HTTP|^server|^cf-|content-type' head.txt
-          sed 's/<style.*<\/style>//; s/<[^>]*>/ /g' body.txt | tr -s ' \n' ' ' | head -c 1500
+          node -e "fetch('https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?per_page=50&start_date=now',{headers:{'user-agent':'do-something-madison events fetcher'}}).then(async r=>{console.log('STATUS',r.status,'MITIGATED',r.headers.get('cf-mitigated'),r.headers.get('server'));const t=await r.text();console.log('BODY',t.replace(/<(style|script)[^]*?<\\/\\1>/g,'').replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').slice(0,900))})"
