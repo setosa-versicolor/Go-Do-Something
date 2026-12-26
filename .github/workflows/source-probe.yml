@@ -1,4 +1,4 @@
-# Temporary: runs the events fetch, writing nothing, from the machines the morning job uses. Remove once read.
+# Temporary: what kind of refusal the nature center's calendar gives. Remove once read.
 name: Source probe
 on:
   push:
@@ -10,8 +10,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run events -- --dry # second look, with Dane Buy Local
+      - run: |
+          curl -sS -m 20 -A 'do-something-madison events fetcher' -D head.txt -o body.txt 'https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?per_page=50&start_date=now'
+          grep -iE '^HTTP|^server|^cf-|content-type' head.txt
+          sed 's/<style.*<\/style>//; s/<[^>]*>/ /g' body.txt | tr -s ' \n' ' ' | head -c 1500
