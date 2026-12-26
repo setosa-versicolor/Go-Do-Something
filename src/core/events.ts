@@ -56,8 +56,6 @@ export const SOURCES: Record<string, string> = {
   danebuylocal: 'Dane Buy Local',
   middleton: 'Visit Middleton',
   mpl: 'Madison Public Library',
-  spl: 'Sun Prairie Public Library',
-  vpl: 'Verona Public Library',
 };
 
 /** The calendars the day's events come from, each linked where people can read it, for the thanks at the foot of every page. */
@@ -73,8 +71,6 @@ export const CALENDARS: { source: string; name: string; url: string }[] = [
   { source: 'danebuylocal', name: 'Dane Buy Local', url: 'https://danebuylocal.com/events/' },
   { source: 'middleton', name: 'Visit Middleton', url: 'https://visitmiddleton.com/events/' },
   { source: 'mpl', name: 'Madison Public Library', url: 'https://www.madisonpubliclibrary.org/spaces/events' },
-  { source: 'spl', name: 'Sun Prairie Public Library', url: 'https://sunprairie.librarymarket.com/events/month' },
-  { source: 'vpl', name: 'Verona Public Library', url: 'https://verona.librarycalendar.com/events/month' },
 ];
 
 /**
@@ -314,9 +310,12 @@ export function toOption(raw: RawEvent, venues: Venue[], center: LatLng): Option
 /** The words of a name that tell it from another: "New Year's Eve w/ Gimme Gimme Disco" → year, gimme, disco. */
 const telling = (name: string) => new Set(name.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !/^(with|from|night|live|music|show|presents|free|event|madison)$/.test(w)) ?? []);
 
-/** One calendar gives when the doors open and another when the band does: the same spot within the hour, under much the same name. */
+/**
+ * One calendar gives when the doors open and another when the band does: the same spot within the hour, under much the
+ * same name. Or they agree on the hour and pin the meeting place a few blocks apart, as for a walk through a park.
+ */
 function sameNight(a: Option, b: Option): boolean {
-  if (a.source === b.source || Math.abs(a.when!.start - b.when!.start) > 60 * MIN || miles(a, b) >= 0.06) return false;
+  if (a.source === b.source || Math.abs(a.when!.start - b.when!.start) > 60 * MIN || miles(a, b) >= (a.when!.start === b.when!.start ? 0.6 : 0.06)) return false;
   const [x, y] = [telling(a.name), telling(b.name)];
   const shared = [...x].filter((w) => y.has(w)).length;
   return shared >= 2 && shared >= 0.6 * Math.min(x.size, y.size);
@@ -330,7 +329,8 @@ export function dedupe(options: Option[]): Option[] {
   const kept: Option[] = [];
   for (const o of options) {
     const twin = kept.some((k) => {
-      if (k.when!.start !== o.when!.start) return sameNight(k, o);
+      if (sameNight(k, o)) return true;
+      if (k.when!.start !== o.when!.start) return false;
       if (k.name.toLowerCase() === o.name.toLowerCase()) return true;
       // One library runs a storytime and a chess club at the same hour, in different rooms.
       return miles(k, o) < 0.06 && !(k.everyday && o.everyday && k.source === o.source);

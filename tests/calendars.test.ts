@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dedupe, judge, markOneOffs, toOption, type RawEvent } from '../src/core/events';
 import { keyEvents } from '../src/core/key';
 import { match } from '../src/core/match';
-import { parksWords, parseCinematheque, parseDaneBuyLocal, parseLibraryMarket, parseMadisonLibrary, parseParks, parseWilly } from '../src/core/sources';
+import { libraryWords, parksWords, parseCinematheque, parseDaneBuyLocal, parseLibraryMarket, parseMadisonLibrary, parseParks, parseWilly, stillForChildren } from '../src/core/sources';
 import { HOUR, MIN } from '../src/core/time';
 import type { Option } from '../src/core/types';
 import { city, libraries, venues } from '../src/cities/madison';
@@ -14,47 +14,48 @@ import { at, option, request, TZ, world } from './helpers';
 const keep = (r: RawEvent) => toOption(r, venues, city.center);
 
 describe('Madison Public Library', () => {
-  const row = (title: string, blurb: string, branch = 'Pinney Library', start = '2027-01-14T16:00:00-06:00', end = '2027-01-14T17:30:00-06:00') => `<div class="add-1-m-bottom views-row">
-    <div class="views-field views-field-title"><h2 class="field-content text-xlarge"><a href="/spaces/events/x-1" hreflang="en">${title}</a></h2></div><div class="views-field views-field-field-event-smart-date add-half-m-bottom"><strong class="field-content"><time datetime="${start}" class="datetime">Thu, Jan 14, 4</time>
+  const item = (title: string, room = '', start = '2027-01-14T16:00:00-06:00', end = '2027-01-14T17:30:00-06:00') => `<div class="views-view-responsive-grid__item"><div class="views-view-responsive-grid__item-inner"><div class="views-field views-field-title ga-title"><h3 class="field-content"><a href="/spaces/events/x-1" hreflang="en">${title}</a></h3></div><div class="views-field views-field-field-event-smart-date ga-date"><div class="field-content text-smaller"><time datetime="${start}" class="datetime">4</time>
  - <time datetime="${end}" class="datetime">5:30pm</time>
-</strong></div><div class="views-field views-field-field-library-reference"><em class="field-content"><a href="/locations/x" hreflang="en">${branch}</a></em></div><div class="views-field views-field-body add-1-m-bottom add-half-m-top"><span class="field-content"><p>${blurb}</p></span></div></div>`;
-  const titles = (html: string) => parseMadisonLibrary(html, libraries).map((e) => e.title);
+</div></div><div class="views-field views-field-field-room-location ga-room"><div class="field-content text-smaller">${room}</div></div></div></div>`;
+  const read = (html: string, branch = 'Pinney Library') => parseMadisonLibrary(html, branch, libraries);
 
   it('reads a program with its times, branch and link', () => {
-    const [e] = parseMadisonLibrary(row('Sequoya Kids&#039; Chess Club', 'For kids who know the moves.', 'Sequoya Library'), libraries);
+    const [e] = read(item('Sequoya Kids&#039; Chess Club', 'Meeting Rooms A and B'), 'Sequoya Library');
     expect(e).toMatchObject({ source: 'mpl', title: "Sequoya Kids' Chess Club", venue: 'Sequoya Library', start: at(2027, 1, 14, 16), end: at(2027, 1, 14, 17, 30), url: 'https://www.madisonpubliclibrary.org/spaces/events/x-1', everyday: true });
     // "Club" is filler on a city-wide calendar. This is the library's own.
     expect(keep(e!)).toMatchObject({ kids: 2, price: 0, category: 'play', everyday: true, what: 'Kids’ program at Sequoya Library' });
   });
 
+  it('places a branch that is not on the venue list', () => {
+    expect(keep(read(item('Baby Play Date'), 'Imagination Center Library')[0]!)).toMatchObject({ venue: 'Imagination Center Library', hood: 'East Side' });
+  });
+
+  it("takes what is for children or families, by its title or the children's room, and leaves the rest", () => {
+    expect(read([item('LEGO Club'), item('Snowy Day Art-Making', 'Youth Program Room'), item('Read to a Dog')].join('')).map((e) => e.title)).toEqual(['LEGO Club', 'Snowy Day Art-Making', 'Read to a Dog']);
+    expect(read([
+      item('Adult Knitting Group'), item('Pen Pals Writing Group', 'Community Room A'), item('All-ages knitting circle'), item('Teen Anime Club', 'Youth Program Room'),
+      item('Book Discussion of The Salt Stones', 'Youth Program Room'), item('Munch Mobile Lunch Van', 'Youth Program Room'), item('Library closed, no storytime today'),
+      item('Family Fun', '', '2027-01-14', '2027-01-14'),
+    ].join(''))).toEqual([]);
+    expect(read('<html><h1>Permission denied</h1></html>')).toEqual([]);
+  });
+
+  it("takes the words from the program's own page, and lets go of what turns out to be for teens", () => {
+    const words = libraryWords('<div class="field field--name-body">The library’s menu <p>Log in</p></div><div class="block block-layout-builder block-field-blocknodeeventbody"><div class="field field--name-body field--label-hidden field__item"><div class="field__label">Image</div><p>Play Minecraft!<strong> For ages 8 and up.</strong></p></div></div><div class="views-element-container block block-views"><p>More events</p></div>');
+    expect(words).toBe('Play Minecraft! For ages 8 and up.');
+    const e = read(item('Game Day', 'Youth Program Room'))[0]!;
+    expect(stillForChildren({ ...e, description: words })).toBe(true);
+    expect(stillForChildren({ ...e, description: 'For youth between 12 and 18 years old.' })).toBe(false);
+    expect(stillForChildren({ ...e, description: 'Children under 9 must be accompanied by an adult.' })).toBe(true);
+  });
+
   it('says to sign up only when the words say you have to', () => {
-    const signs = (blurb: string) => keep(parseMadisonLibrary(row('LEGO Club', blurb), libraries)[0]!)!.signUp ?? false;
+    const signs = (description: string) => keep({ ...read(item('LEGO Club'))[0]!, description })!.signUp ?? false;
     expect(signs('Registration is required.')).toBe(true);
     expect(signs('Please register at the desk.')).toBe(true);
     expect(signs('No registration required, this is a drop-in program.')).toBe(false);
     expect(signs('No need to register online, just come.')).toBe(false);
     expect(signs('Pre-registration is appreciated.')).toBe(false);
-  });
-
-  it('places a branch that is not on the venue list', () => {
-    const [e] = parseMadisonLibrary(row('Baby Play Date', 'Babies and caregivers.', 'Imagination Center'), libraries);
-    expect(keep(e!)).toMatchObject({ venue: 'Imagination Center Library', hood: 'East Side' });
-  });
-
-  it("takes what is for children or families, by the program's own words, and leaves the rest", () => {
-    expect(titles([
-      row('LEGO Club', 'We provide the LEGOs.'), row('Snowy Day Art-Making', 'Bring your little one (5 &amp; under).'), row('Read to a Dog', 'A furry friend.'),
-    ].join(''))).toEqual(['LEGO Club', 'Snowy Day Art-Making', 'Read to a Dog']);
-    expect(titles([
-      row('Adult Knitting Group', 'Share tips.'), row('Pen Pals Writing Group', 'For your novel.'),
-      row('All-ages knitting circle', 'Children under 9 must be accompanied by an adult.'),
-      row('Book Discussion of The Salt Stones', 'A family of shepherds.'), row('After School: Game Day', 'For youth between 12 and 18 years old.'),
-      row('Munch Mobile Lunch Van', 'Free lunch for kids.'), row('Library closed, no storytime today', 'See you soon.'),
-    ].join(''))).toEqual([]);
-  });
-
-  it('reads nothing from a page that is not the listing', () => {
-    expect(parseMadisonLibrary('<html><h1>Permission denied</h1></html>', libraries)).toEqual([]);
   });
 });
 
@@ -146,6 +147,10 @@ describe('the co-op and Dane Buy Local', () => {
   it('takes one night on two calendars for one, half an hour apart, and two showings for two', () => {
     const disco = (name: string, source: string, h: number, mi = 0): Option => option({ id: name + h, name, source, kind: 'event', when: { start: at(2026, 12, 31, h, mi), end: at(2026, 12, 31, 23, 59) } });
     expect(dedupe([disco('Gimme Gimme Disco DJs', 'isthmus', 21, 30), disco("New Year's Eve w/ Gimme Gimme Disco", 'middleton', 21)]).map((o) => o.source)).toEqual(['isthmus']);
+    // The nature center has the walk at its own door, the parks at the park next to it.
+    const walk = (name: string, source: string, lat: number): Option => ({ ...disco(name, source, 10), lat, lng: -89.32 });
+    expect(dedupe([walk('Bird & Nature Adventures', 'alnc', 43.0545), walk('Bird & Nature Adventures: Edna Taylor', 'parks', 43.057)]).map((o) => o.source)).toEqual(['alnc']);
+    expect(dedupe([walk('Bird & Nature Adventures', 'alnc', 43.0545), walk('Bird & Nature Adventures: Cherokee Marsh', 'parks', 43.15)])).toHaveLength(2);
     expect(dedupe([disco('Winter Restaurant Tasting', 'isthmus', 18), disco('Nerd Nite', 'middleton', 18, 30)])).toHaveLength(2);
     expect(dedupe([disco('Cameron Winter at Carnegie Hall', 'cinematheque', 19), disco('Cameron Winter at Carnegie Hall', 'cinematheque', 21)])).toHaveLength(2);
   });

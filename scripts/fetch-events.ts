@@ -15,7 +15,7 @@ import { promisify } from 'node:util';
 import { city, libraries, venues } from '../src/cities/madison';
 import { clean, dedupe, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
 import { miles } from '../src/core/geo';
-import { parksWords, parseCinematheque, parseDaneBuyLocal, parseIsthmus, parseLibraryMarket, parseMadisonLibrary, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
+import { parksWords, parseCinematheque, parseDaneBuyLocal, parseIsthmus, libraryWords, parseMadisonLibrary, stillForChildren, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
 import { DAY } from '../src/core/time';
 import type { Option } from '../src/core/types';
 
@@ -65,6 +65,9 @@ async function getPatiently(url: string, get_ = get): Promise<string> {
 
 /** "2027-01-14", for the calendars that take a last day. */
 const isoDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: city.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+
+/** The Madison library's branches, as their pages are named. */
+const MADISON_BRANCHES = ['Alicia Ashman Library', 'Central Library', 'Goodman South Madison Library', 'Hawthorne Library', 'Imagination Center', 'Lakeview Library', 'Meadowridge Library', 'Monroe Street Library', 'Pinney Library', 'Sequoya Library'];
 
 /** Everything on an Events Calendar site up to the lookahead, fifty to a page, as far apart as its robots.txt asks (`gap`). */
 async function tribe(site: string, gap = 1000, get_ = get): Promise<{ events: unknown[] }> {
@@ -181,32 +184,30 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
     return parseTribe(await tribe('https://visitmiddleton.com', 10_000), 'middleton', { own: true });
   },
   /**
-   * Children's and family programs at the city's libraries. A listing page at a time, two seconds apart: asked for
-   * several at once, the site turns us away. If it does, keep the days already read.
+   * Children's and family programs at the city's libraries: each branch's own page, then the page of each program we
+   * would show, for what it is about. One at a time, two seconds apart: asked for several at once, the site turns us
+   * away. Its robots.txt asks that no address with a "?" be opened, so not the event search, which pages with one.
    */
   async mpl() {
+    const site = 'https://www.madisonpubliclibrary.org';
     const out: RawEvent[] = [];
-    for (let page = 0; page < 12; page++) {
-      if (page > 0) await pause(2000);
-      let html: string;
+    let failed = 0;
+    for (const branch of MADISON_BRANCHES) {
+      await pause(2000);
       try {
-        html = await getPatiently(`https://www.madisonpubliclibrary.org/spaces/events/search?page=${page}`);
+        out.push(...parseMadisonLibrary(await getPatiently(`${site}/locations/${branch.toLowerCase().replaceAll(' ', '-')}`), /library/i.test(branch) ? branch : `${branch} Library`, libraries));
       } catch (err) {
-        if (page === 0) throw err;
-        console.error(`Madison Public Library: stopped at page ${page + 1} (${(err as Error).message}); keeping the ${out.length} programs already read`);
-        break;
+        console.error(`Madison Public Library: no answer for ${branch} (${(err as Error).message})`);
+        if (++failed === 3) break;
       }
-      out.push(...parseMadisonLibrary(html, libraries));
-      const days = [...html.matchAll(/<time datetime="([^"]+)"/g)].map((m) => Date.parse(m[1]!)).filter(Number.isFinite);
-      if (days.length === 0 || Math.max(...days) > now + LOOKAHEAD) break;
     }
-    return out;
-  },
-  async spl() {
-    return parseLibraryMarket(JSON.parse(await get('https://sunprairie.librarymarket.com/events/feed/json')), 'spl', city.tz, libraries);
-  },
-  async vpl() {
-    return parseLibraryMarket(JSON.parse(await get('https://verona.librarycalendar.com/events/feed/json')), 'vpl', city.tz, libraries);
+    if (failed === 3 && out.length === 0) throw new Error('no branch answered');
+    const soon = out.filter((e) => e.start >= now && e.start < now + LOOKAHEAD);
+    for (const e of soon) {
+      await pause(2000);
+      e.description = await get(e.url).then(libraryWords, () => '');
+    }
+    return soon.filter(stillForChildren);
   },
 };
 

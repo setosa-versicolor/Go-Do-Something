@@ -129,6 +129,9 @@ const program = (source: string, title: string, description: string, start: numb
 /**
  * A library whose calendar runs on LibraryMarket (Sun Prairie, Verona): /events/feed/json. Only what is put on for
  * children or for families, by the ages the library itself gives, and only at the library.
+ *
+ * Not in use: the platform's stock robots.txt lets only named search engines and link previews in. It is ready for the
+ * day a library says yes.
  */
 export function parseLibraryMarket(json: unknown, source: string, tz: string, branches: Branches): RawEvent[] {
   if (!Array.isArray(json)) return [];
@@ -150,7 +153,7 @@ export function parseLibraryMarket(json: unknown, source: string, tz: string, br
   return out;
 }
 
-/** What a children's program calls itself. The Madison library's listing pages don't say who a thing is for, so its words have to. */
+/** What a children's program calls itself. The Madison library's pages don't say who a thing is for, so its words have to. */
 const FOR_CHILDREN = /\b(story ?times?|bab(y|ies)|toddlers?|play ?(dates?|pals|group)|preschool\w*|kids?'?|child(ren)?('s)?|famil(y|ies)|youth|little ones?|caregivers?|elementary|school[- ]aged?|legos?®?|puppets?|read to a dog|(ages?|under) (\d|birth)|\d+ (&|and) under)\b/i;
 /** Said of a grown-ups' group: "children under 9 must be accompanied by an adult". Not what makes it one for children. */
 const CHILDREN_MAY_COME = /\bchildren under \w+ (must|should|need)[^.]*/gi;
@@ -159,26 +162,31 @@ const NOT_FOR_CHILDREN = /\b(adults?|teens?|seniors?|writing group|ages? 1[2-9]|
 const BOOK_GROUP = /\bbook (club|discussion|group)\b/i;
 
 /**
- * Madison Public Library: its event listing, page by page. There is no feed, but every row carries exact times, the
- * branch and a line or two about it. Only what is put on for children or for families.
+ * Madison Public Library: one branch's own page, which lists the next nine things on there with exact times and rooms.
+ * There is no feed. Only what is put on for children or for families, by its title or by being in the children's room.
+ * What it is about is on its own page: libraryWords.
  */
-export function parseMadisonLibrary(html: string, branches: Branches): RawEvent[] {
+export function parseMadisonLibrary(html: string, branch: string, branches: Branches): RawEvent[] {
   const out: RawEvent[] = [];
-  for (const row of html.split(/<div class="[^"]*\bviews-row\b/).slice(1)) {
-    const link = /views-field-title.*?<a href="(\/[^"]+)"[^>]*>(.*?)<\/a>/s.exec(row);
-    const times = [...row.matchAll(/<time datetime="([^"]+)"/g)].map((m) => instant(m[1]));
-    const branch = clean(/field-library-reference.*?<a[^>]*>(.*?)<\/a>/s.exec(row)?.[1] ?? '');
-    if (!link || !branch || !Number.isFinite(times[0])) continue;
+  for (const item of html.split('responsive-grid__item-inner').slice(1)) {
+    const link = /ga-title.*?<a href="(\/[^"?]+)"[^>]*>(.*?)<\/a>/s.exec(item);
+    // A whole day has a date and no time: a closing, mostly.
+    const times = [...item.matchAll(/<time datetime="([^"]+T[^"]+)"/g)].map((m) => instant(m[1]));
+    if (!link || !Number.isFinite(times[0])) continue;
     const title = clean(link[2]!);
-    const description = clean(/views-field-body[^>]*>(.*)/s.exec(row)?.[1] ?? '');
-    const about = description.replace(CHILDREN_MAY_COME, '');
-    if (NOT_A_PROGRAM.test(title) || NOT_FOR_CHILDREN.test(title) || !FOR_CHILDREN.test(`${title} ${about}`)) continue;
-    // The blurb can say "adults" of a craft night, or "13 and up": then the children in it are somebody else's.
-    if (!FOR_CHILDREN.test(title) && (NOT_FOR_CHILDREN.test(about) || BOOK_GROUP.test(title))) continue;
-    out.push(program('mpl', title, description, times[0]!, times[1] ?? NaN, /library/i.test(branch) ? branch : `${branch} Library`, `https://www.madisonpubliclibrary.org${link[1]}`, branches, false));
+    const room = clean(/ga-room[^>]*><div[^>]*>(.*?)<\/div>/s.exec(item)?.[1] ?? '');
+    if (NOT_A_PROGRAM.test(title) || NOT_FOR_CHILDREN.test(title)) continue;
+    if (!FOR_CHILDREN.test(title) && (!/\b(youth|child|kids)/i.test(room) || BOOK_GROUP.test(title))) continue;
+    out.push(program('mpl', title, '', times[0]!, times[1] ?? NaN, branch, `https://www.madisonpubliclibrary.org${link[1]}`, branches, false));
   }
   return out;
 }
+
+/** What a Madison library program's own page says about it. */
+export const libraryWords = (html: string): string => clean([...(html.split('blocknodeeventbody')[1]?.split(/class="[^"]*\bblock-(?:views|layout-builder)\b/)[0] ?? '').matchAll(/<(p|li)\b[^>]*>(.*?)<\/\1>/gs)].map((m) => m[2]).join(' '));
+
+/** Whether a program is for children after all, once its own words are known: a title that doesn't say can turn out to be a teens' one. */
+export const stillForChildren = (e: RawEvent): boolean => FOR_CHILDREN.test(clean(e.title)) || !NOT_FOR_CHILDREN.test(e.description.replace(CHILDREN_MAY_COME, ''));
 
 const SCREENING = { label: 'Film', category: 'show' as const, moods: { date: 0.6, cozy: 0.6, think: 0.6 }, kids: 0 as const, price: 0 as const };
 
