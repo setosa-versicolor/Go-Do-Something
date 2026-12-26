@@ -40,6 +40,7 @@ export const es: Record<string, string> = {
   // ---------------------------------------------------------------- the calendars, and what their events are
   'the Madison Children’s Museum': 'el Madison Children’s Museum',
   'the Aldo Leopold Nature Center': 'el Aldo Leopold Nature Center',
+  'the UW Cinematheque': 'la UW Cinematheque',
   ' and ': ' y ',
   ', ': ', ',
   'Events come from the calendars of ': 'Los eventos vienen de los calendarios de ',
@@ -60,6 +61,7 @@ export const es: Record<string, string> = {
   'Art opening': 'Inauguración de arte', 'Garden show': 'Exposición de jardín',
   'Outdoor event': 'Evento al aire libre',
   'Kids’ program': 'Programa para niños',
+  'Cooking class': 'Clase de cocina', 'Kids’ cooking class': 'Clase de cocina para niños',
   '{kind} at {venue}': '{kind} en {venue}',
 
   // ---------------------------------------------------------------- the day's key events
@@ -143,6 +145,7 @@ export const es: Record<string, string> = {
   "you went and weren't taken with it": 'fuiste y no te convenció',
   "it's always there, not something on that day": 'siempre está ahí, no es algo de ese día',
   'not a place for kids': 'no es lugar para niños',
+  "it's put on for kids": 'está pensado para niños',
   'not cheap': 'no sale barato',
   "it's outdoors": 'es al aire libre',
   "doesn't match what you asked for": 'no es lo que pediste',
@@ -289,6 +292,8 @@ export const es: Record<string, string> = {
   "don't match what you asked for": 'no son lo que pediste',
   "isn't for kids": 'no es para niños',
   "aren't for kids": 'no son para niños',
+  'is put on for kids': 'está pensado para niños',
+  'are put on for kids': 'están pensados para niños',
   "isn't cheap": 'no sale barato',
   "aren't cheap": 'no salen baratos',
   'is outdoors': 'es al aire libre',
@@ -581,6 +586,7 @@ export const es: Record<string, string> = {
   'And somewhere to sit.': 'Y un lugar donde sentarse.',
   'A snack to a real dinner, and something sweet after.': 'De un antojito a una buena cena, y algo dulce después.',
   'Dives to cocktail bars.': 'De cantinas a coctelerías.',
+  'Sign up ahead': 'Con inscripción previa',
   Free: 'Gratis',
   'Kids love it': 'A los niños les encanta',
   Indoors: 'Bajo techo',

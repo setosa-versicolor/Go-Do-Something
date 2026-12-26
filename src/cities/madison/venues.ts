@@ -298,4 +298,11 @@ export const VENUES: Venue[] = [
   { match: 'rogues gallery', lat: 43.0853, lng: -89.3701, hood: 'Tenney-Lapham' },
   { match: 'hawthorne library', lat: 43.1018, lng: -89.3473, hood: 'East Side' },
   { match: 'keva sports center', lat: 43.11, lng: -89.5274, hood: 'Middleton' },
+  // Added 2026-12-26 with the calendars of Madison Parks and the Willy Street Co-op: the parks with skating nights
+  // that the address lookup can't find, and the co-op's two class kitchens.
+  { match: 'door creek park', lat: 43.0945, lng: -89.2525, hood: 'Far East Side', outdoor: true },
+  { match: 'westmorland park', lat: 43.0547, lng: -89.4451, hood: 'Westmorland', outdoor: true },
+  { match: 'brittingham beach', lat: 43.0634, lng: -89.3914, hood: 'Bassett', outdoor: true },
+  { match: 'aubergine', lat: 43.084, lng: -89.3637, hood: 'Willy Street' },
+  { match: 'willy street co-op west', lat: 43.097, lng: -89.4993, hood: 'Middleton' },
 ];

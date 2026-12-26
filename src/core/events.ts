@@ -35,6 +35,11 @@ export interface RawEvent {
    * about real events, where on a city-wide calendar the same words mark a class or a meeting.
    */
   own?: boolean;
+  /** The street address, where the calendar gives one and no coordinates. The fetch script looks it up. */
+  address?: string;
+  /** See Option.everyday and Option.signUp. */
+  everyday?: boolean;
+  signUp?: boolean;
 }
 
 /** Human names for the calendars we read, shown on the link back to them. */
@@ -44,6 +49,14 @@ export const SOURCES: Record<string, string> = {
   mcm: "Madison Children's Museum",
   osm: 'OpenStreetMap',
   alnc: 'Aldo Leopold Nature Center',
+  cinematheque: 'UW Cinematheque',
+  parks: 'Madison Parks',
+  groundswell: 'Groundswell Conservancy',
+  willy: 'Willy Street Co-op',
+  middleton: 'Visit Middleton',
+  mpl: 'Madison Public Library',
+  spl: 'Sun Prairie Public Library',
+  vpl: 'Verona Public Library',
 };
 
 /** The calendars the day's events come from, each linked where people can read it, for the thanks at the foot of every page. */
@@ -52,6 +65,14 @@ export const CALENDARS: { source: string; name: string; url: string }[] = [
   { source: 'uw', name: 'UW–Madison', url: 'https://today.wisc.edu/events' },
   { source: 'mcm', name: N('the Madison Children’s Museum'), url: 'https://madisonchildrensmuseum.org/events/' },
   { source: 'alnc', name: N('the Aldo Leopold Nature Center'), url: 'https://aldoleopoldnaturecenter.org/events-calendar/' },
+  { source: 'cinematheque', name: N('the UW Cinematheque'), url: 'https://cinema.wisc.edu/calendar/' },
+  { source: 'parks', name: 'Madison Parks', url: 'https://www.cityofmadison.com/parks/events' },
+  { source: 'groundswell', name: 'Groundswell Conservancy', url: 'https://groundswellconservancy.org/events/' },
+  { source: 'willy', name: 'Willy Street Co-op', url: 'https://www.willystreet.coop/events/' },
+  { source: 'middleton', name: 'Visit Middleton', url: 'https://visitmiddleton.com/events/' },
+  { source: 'mpl', name: 'Madison Public Library', url: 'https://www.madisonpubliclibrary.org/spaces/events' },
+  { source: 'spl', name: 'Sun Prairie Public Library', url: 'https://sunprairie.librarymarket.com/events/month' },
+  { source: 'vpl', name: 'Verona Public Library', url: 'https://verona.librarycalendar.com/events/month' },
 ];
 
 /**
@@ -89,7 +110,7 @@ export interface Venue {
 }
 
 const FILLER =
-  /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic|staff only|members only|for (\w+ )?staff)\b/i;
+  /\b(class(es)?|workshop|meeting|support group|webinar|virtual|zoom|online|info(rmation)? session|training|registration|fundrais\w+|yoga|meditation|advising|seminar|colloquium|grand rounds|drop-in|office hours|careers?|club|rehearsal|auditions?|blood drive|volunteer\w*|story ?time|worship|bingo|trivia|karaoke|watch part(?:y|ies)|game day|happy hour|open house|tour|chess|game night|puzzle|stitch\S*|knitting|bring your own|clean-?up|adoptions?|one-on-one|run club|practice|clinic|staff only|members only|for (\w+ )?staff)\b/i;
 /** "RSVP for Zoom option": an event in a room, also streamed. Not an online event. */
 const ONLINE_OPTION = /\b(zoom|virtual|online|livestream) (option|link|stream)\b/gi;
 /** The film calendars tag a screening "film". A film's blurb is its plot ("class" in Parasite, a "volunteer" in 12 Monkeys), so only its title can make it filler. */
@@ -111,6 +132,13 @@ const ADULTS_ONLY = /\b(21\+|21 ?(and|&) ?(over|up|older)\b|18\+|18 ?(and|&) ?(o
 const RATED_FOR_ADULTS = /(\|\s*(R|NC-17)\s*\||\brated (R|NC-17)\b)/;
 
 const CANT_GO = /\b(sold out|cancel(l)?ed|postponed)\b/i;
+/** "May be canceled if the ice is thin": a rink being careful, not an event called off. */
+const MIGHT_BE_OFF = /\b((may|might|could|can) be (cancel(l)?ed|postponed)|(cancel(l)?ed|postponed) (if|in case|in the event))\b/gi;
+/** You have to put your name down first. "No registration required" says the opposite, so that is taken out before looking. */
+const SIGN_UP = /\b((registration|reservations?|rsvps?) (is |are )?(required|needed)|register (for this event|in advance|ahead|online|here|now)|must register|pre-?registration)\b/i;
+const NO_SIGN_UP = /\bno (\w+ )?(registration|reservations?|rsvps?|pre-?registration)\b[^.]*/gi;
+/** A bar by its name, for one we have no record of. */
+const BAR_NAME = /\b(bar|pub|tavern|tap ?(room|house)|brew(ery|ing|pub)|distill(ery|ing)|winery|cidery|saloon|beer|casino|ho-chunk)\b/i;
 
 // A social dance is something you do, not a show you watch. It says so by naming a dance people join in
 // (a contra dance, a milonga, a swing dance) or by the "open dance" that follows the lesson. A dance form on
@@ -168,6 +196,7 @@ export function clean(html: string): string {
     .replace(/&amp;/g, '&').replace(/&amp;/g, '&') // feeds double-encode
     .replace(/<[^>]*>/g, ' ')
     .replace(/&#0?39;|&apos;|&rsquo;|&lsquo;/g, "'").replace(/&quot;|&ldquo;|&rdquo;/g, '"')
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/\s+/g, ' ')
     .replace(/^@ /, '')
@@ -185,11 +214,13 @@ function blurb(text: string, max = 220): string {
 function priceOf(text: string): Option['price'] {
   const dollars = /\$\s?(\d+)/.exec(text);
   if (dollars) return Number(dollars[1]) <= 15 ? 1 : Number(dollars[1]) <= 40 ? 2 : 3;
-  return /\bfree\b/i.test(text) ? 0 : 1;
+  // "Feel free to bring a friend" and "gluten-free" are not the price.
+  return /(?<!\bfeel )(?<!-)\bfree\b(?! (parking|wi-?fi|refills))/i.test(text) ? 0 : 1;
 }
 
 export function findVenue(name: string, venues: Venue[]): Venue | undefined {
-  const n = name.toLowerCase().trim();
+  // "Cargo Coffee – East" on one calendar is "Cargo Coffee-East" on another.
+  const n = clean(name).toLowerCase().replace(/\s*[–—]\s*/g, '-');
   return venues.find((v) => (v.exact ? n === v.match : n.includes(v.match)));
 }
 
@@ -209,7 +240,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   if (!here) return { dropped: 'unknown venue' };
   if (miles(here, center) > MAX_MILES) return { dropped: 'out of town' };
   const text = `${title} ${description} ${(raw.tags ?? []).join(' ')}`;
-  if (CANT_GO.test(text)) return { dropped: 'sold out or cancelled' };
+  if (CANT_GO.test(text.replace(MIGHT_BE_OFF, ''))) return { dropped: 'sold out or cancelled' };
   const dance = FOLK_DANCE.test(text) || SOCIAL_DANCE.test(text);
   // A lecture "with a Zoom option" happens in a room: the option is not the event.
   const inPerson = text.replace(ONLINE_OPTION, '');
@@ -223,7 +254,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const end = raw.end && raw.end > raw.start ? raw.end : raw.start + (kind.category === 'music' ? 120 : 90) * MIN;
   const length = Math.round((end - raw.start) / MIN);
   // A venue's own program that runs for hours is a notice ("open late today"), not a thing to turn up for.
-  if (length > 8 * 60 || (raw.preset && length > 180)) return { dropped: 'all-day listing' };
+  if (length > 8 * 60 || (raw.preset?.kids === 2 && length > 180)) return { dropped: 'all-day listing' };
   const venueName = clean(raw.venue);
   // Outdoors: the venue is (a park, the square; the Terrace in summer), or the listing says so.
   const month = new Date(raw.start).getUTCMonth() + 1;
@@ -235,15 +266,16 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   // For families: the listing says so. For adults only: it says that, or it's a bar and says nothing.
   const adults = ADULTS_ONLY.test(text) || RATED_FOR_ADULTS.test(text);
   const families = !adults && FOR_FAMILIES.test(text);
-  const kids: Option['kids'] = raw.preset?.kids ?? (adults ? 0 : families ? 2 : ALL_AGES.test(text) ? 1 : venue?.bar ? 0 : 1);
+  const bar = venue ? venue.bar : BAR_NAME.test(venueName);
+  const kids: Option['kids'] = raw.preset?.kids ?? (adults ? 0 : families ? 2 : ALL_AGES.test(text) ? 1 : bar ? 0 : 1);
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.
   const kindMoods = raw.preset?.kids === 2
     ? { kids: raw.preset.moods.kids ?? 1, ...Object.fromEntries(PROGRAM_CUES.filter(([, re]) => re.test(description)).map(([m]) => [m, 0.6])) }
     : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 } : kind.moods;
   // A band in a bar plays for a couple of hours to whoever walks in; a concert hall wants you in your seat at the start.
-  const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(venue?.bar) && length >= 90);
+  const dropIn = ('dropIn' in kind ? kind.dropIn ?? false : false) || (kind.category === 'music' && Boolean(bar) && length >= 90);
   // Something you drop in on at a bar comes with a drink: the band, the DJ, the polka night, the board games. Elsewhere it doesn't.
-  const atTheBar = Boolean(venue?.bar) && dropIn;
+  const atTheBar = Boolean(bar) && dropIn;
   // An outdoor event is also an answer to "outside"; a family one to "kids". A family one is no longer a date, whatever
   // kind of show it is: nobody takes a date to the Children's Theater. Nothing else is taken away from what it was.
   // An orchestra on the lawn is a crowd on blankets with a picnic, not a hushed hall: outdoors, classical is lively too.
@@ -264,7 +296,9 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
       moods, gem: kind.category === 'market' ? 0.6 : 0.4, when: { start: raw.start, end },
       dropIn,
       hoursTrust: 'solid', url: raw.url, source: raw.source, venue: venueName, placeId: venue?.placeId ?? raw.placeId,
-      ...(venue?.bar ? { atBar: true } : {}),
+      ...(bar ? { atBar: true } : {}),
+      ...(raw.everyday ? { everyday: true } : {}),
+      ...(raw.signUp || SIGN_UP.test(description.replace(NO_SIGN_UP, '')) ? { signUp: true } : {}),
     },
   };
 }
@@ -275,6 +309,17 @@ export function toOption(raw: RawEvent, venues: Venue[], center: LatLng): Option
   return 'option' in v ? v.option : null;
 }
 
+/** The words of a name that tell it from another: "New Year's Eve w/ Gimme Gimme Disco" → year, gimme, disco. */
+const telling = (name: string) => new Set(name.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !/^(with|from|night|live|music|show|presents|free|event|madison)$/.test(w)) ?? []);
+
+/** One calendar gives when the doors open and another when the band does: the same spot within the hour, under much the same name. */
+function sameNight(a: Option, b: Option): boolean {
+  if (a.source === b.source || Math.abs(a.when!.start - b.when!.start) > 60 * MIN || miles(a, b) >= 0.06) return false;
+  const [x, y] = [telling(a.name), telling(b.name)];
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return shared >= 2 && shared >= 0.6 * Math.min(x.size, y.size);
+}
+
 /**
  * The same show from two calendars is one show: same start, same spot.
  * Earlier sources win, so list the best-written calendar first.
@@ -282,7 +327,12 @@ export function toOption(raw: RawEvent, venues: Venue[], center: LatLng): Option
 export function dedupe(options: Option[]): Option[] {
   const kept: Option[] = [];
   for (const o of options) {
-    const twin = kept.some((k) => k.when!.start === o.when!.start && (miles(k, o) < 0.06 || k.name.toLowerCase() === o.name.toLowerCase()));
+    const twin = kept.some((k) => {
+      if (k.when!.start !== o.when!.start) return sameNight(k, o);
+      if (k.name.toLowerCase() === o.name.toLowerCase()) return true;
+      // One library runs a storytime and a chess club at the same hour, in different rooms.
+      return miles(k, o) < 0.06 && !(k.everyday && o.everyday && k.source === o.source);
+    });
     if (!twin) kept.push(o);
   }
   return kept;
@@ -302,7 +352,8 @@ export function markOneOffs(options: Option[], listings: RawEvent[]): Option[] {
     const key = sameThing(l.title, l.venue);
     days.set(key, (days.get(key) ?? new Set()).add(Math.floor((l.start - 6 * 3_600_000) / 86_400_000)));
   }
-  return options.map((o) => ((days.get(sameThing(o.name, o.venue ?? ''))?.size ?? 0) === 1 ? { ...o, oneOff: true } : o));
+  // Something everyday is never "for one day only", even in a week when its title turns up once: next week's storytime has another name.
+  return options.map((o) => (!o.everyday && (days.get(sameThing(o.name, o.venue ?? ''))?.size ?? 0) === 1 ? { ...o, oneOff: true } : o));
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -362,6 +413,7 @@ export function loadEvents(json: unknown, now: number): Option[] {
 const KIND_LABELS: Record<string, string> = Object.fromEntries([
   N('Market'), N('Reading'), N('Talk'), N('Game'), N('Film'), N('Folk dance'), N('Social dance'), N('Classical concert'), N('Show'),
   N('Open mic'), N('DJ night'), N('Live music'), N('Outing'), N('Art opening'), N('Garden show'), N('Outdoor event'), N('Kids’ program'),
+  N('Cooking class'), N('Kids’ cooking class'),
 ].map((l) => [l, l]));
 
 /** "Film at Union South" in the page's language, where we wrote it; the calendar's own words stay as they are. */

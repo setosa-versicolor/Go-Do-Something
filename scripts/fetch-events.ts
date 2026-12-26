@@ -10,10 +10,10 @@
 // non-zero. The app ignores a file more than four days old.
 
 import { writeFileSync } from 'node:fs';
-import { city, venues } from '../src/cities/madison';
+import { city, libraries, venues } from '../src/cities/madison';
 import { clean, dedupe, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
 import { miles } from '../src/core/geo';
-import { parseIsthmus, parseTribe, parseUw } from '../src/core/sources';
+import { parksWords, parseCinematheque, parseIsthmus, parseLibraryMarket, parseMadisonLibrary, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
 import { DAY } from '../src/core/time';
 import type { Option } from '../src/core/types';
 
@@ -46,6 +46,25 @@ async function getPatiently(url: string): Promise<string> {
     await pause(4000);
     return get(url);
   }
+}
+
+/** "2027-01-14", for the calendars that take a last day. */
+const isoDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: city.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+
+/** Everything on an Events Calendar site up to the lookahead, fifty to a page, as far apart as its robots.txt asks (`gap`). */
+async function tribe(site: string, gap = 1000): Promise<{ events: unknown[] }> {
+  const events: { id?: number }[] = [];
+  const seen = new Set<number | undefined>();
+  for (let page = 1; page <= 4; page++) {
+    if (page > 1) await pause(gap);
+    const json = JSON.parse(await getPatiently(`${site}/wp-json/tribe/events/v1/events?per_page=50&start_date=now&end_date=${isoDay(now + LOOKAHEAD)}&page=${page}`)) as { events?: { id?: number }[]; total_pages?: number };
+    // Visit Middleton gives its first page whichever page is asked for.
+    const fresh = (json.events ?? []).filter((e) => !seen.has(e.id));
+    for (const e of fresh) seen.add(e.id);
+    events.push(...fresh);
+    if (fresh.length === 0 || page >= (json.total_pages ?? 1)) break;
+  }
+  return { events };
 }
 
 // Order matters: when two calendars list the same show, the earlier one is kept.
@@ -106,9 +125,104 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
       venue: 'Aldo Leopold Nature Center', lat: 43.0545, lng: -89.3209, hood: 'Monona', placeId: 'aldo-leopold-nature-center',
     });
   },
+  /**
+   * UW Cinematheque. Its list of films has no dates, only the day each was posted, so we open each film posted in the
+   * last five months (a season's worth, sixty at most), unhurried. If it stops answering, keep what we have.
+   */
+  async cinematheque() {
+    const list = JSON.parse(await get('https://cinema.wisc.edu/wp-json/wp/v2/ajde_events?per_page=100&_fields=date,link')) as { date: string; link: string }[];
+    const season = list.filter((f) => Date.parse(f.date) > now - 150 * DAY && /^https:\/\/cinema\.wisc\.edu\/events\//.test(f.link));
+    const out: RawEvent[] = [];
+    for (const [i, film] of season.entries()) {
+      try {
+        out.push(...parseCinematheque(await getPatiently(film.link), film.link));
+      } catch (err) {
+        if (i === 0) throw err;
+        console.error(`Cinematheque: stopped at film ${i + 1} of ${season.length} (${(err as Error).message})`);
+        break;
+      }
+    }
+    return out;
+  },
+  /** Skating nights, candlelight walks, movies in the park. The list has no words about them, so the ones coming up get theirs from their own page. */
+  async parks() {
+    const events = parseParks(await get('https://www.cityofmadison.com/parks/events'), 'Madison, WI');
+    for (const e of events.filter((x) => x.start < now + HORIZON)) {
+      await pause(2000);
+      e.description = await get(e.url).then(parksWords, () => '');
+    }
+    return events;
+  },
+  async groundswell() {
+    return parseTribe(await tribe('https://groundswellconservancy.org', 10_000), 'groundswell', { own: true });
+  },
+  async willy() {
+    return parseWilly(await tribe('https://www.willystreet.coop'));
+  },
+  async middleton() {
+    return parseTribe(await tribe('https://visitmiddleton.com', 10_000), 'middleton', { own: true });
+  },
+  /**
+   * Children's and family programs at the city's libraries. A listing page at a time, two seconds apart: asked for
+   * several at once, the site turns us away. If it does, keep the days already read.
+   */
+  async mpl() {
+    const out: RawEvent[] = [];
+    for (let page = 0; page < 12; page++) {
+      if (page > 0) await pause(2000);
+      let html: string;
+      try {
+        html = await getPatiently(`https://www.madisonpubliclibrary.org/spaces/events/search?page=${page}`);
+      } catch (err) {
+        if (page === 0) throw err;
+        console.error(`Madison Public Library: stopped at page ${page + 1} (${(err as Error).message}); keeping the ${out.length} programs already read`);
+        break;
+      }
+      out.push(...parseMadisonLibrary(html, libraries));
+      const days = [...html.matchAll(/<time datetime="([^"]+)"/g)].map((m) => Date.parse(m[1]!)).filter(Number.isFinite);
+      if (days.length === 0 || Math.max(...days) > now + LOOKAHEAD) break;
+    }
+    return out;
+  },
+  async spl() {
+    return parseLibraryMarket(JSON.parse(await get('https://sunprairie.librarymarket.com/events/feed/json')), 'spl', city.tz, libraries);
+  },
+  async vpl() {
+    return parseLibraryMarket(JSON.parse(await get('https://verona.librarycalendar.com/events/feed/json')), 'vpl', city.tz, libraries);
+  },
 };
 
 const WORTH_FINDING = /\b(fair|festival|fest|parade|block party|street (party|dance)|market|fireworks|5k|fun run|concerts? (on|in) the)\b/i;
+
+/** The neighbourhood of the nearest venue we know, if one is near. */
+function hoodOf(at: { lat: number; lng: number }): string | undefined {
+  const near = venues.map((v) => ({ v, d: miles(v, at) })).sort((a, b) => a.d - b.d)[0];
+  return near && near.d < 0.6 ? near.v.hood : undefined;
+}
+
+type Where = { lat: number; lng: number; hood: string } | null;
+const looked = new Map<string, Where>();
+
+/** Where a street address is, by the US Census Bureau's public geocoder. Each address is asked about once a run. */
+async function whereIsAddress(address: string): Promise<Where> {
+  if (looked.has(address)) return looked.get(address)!;
+  let where: Where = null;
+  try {
+    // "Suite 1", "Sui 108": the geocoder knows the building, not the door.
+    const street = address.replace(/,?\s*\b(suite|ste|sui|unit|#)\b\.?\s*[\w-]*/i, '');
+    const json = JSON.parse(await getPatiently(`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=${encodeURIComponent(street)}`));
+    const m = json?.result?.addressMatches?.[0];
+    if (m) {
+      const at = { lat: Number(m.coordinates.y), lng: Number(m.coordinates.x) };
+      const town = String(m.addressComponents?.city ?? '').toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase());
+      where = { ...at, hood: hoodOf(at) ?? (town || city.name) };
+    }
+  } catch (err) {
+    console.error(`Address lookup failed for ${address}: ${(err as Error).message}`);
+  }
+  looked.set(address, where);
+  return where;
+}
 
 /** Coordinates from an Isthmus listing page, and the neighbourhood of the nearest venue we know. */
 async function whereIs(url: string): Promise<{ lat: number; lng: number; hood: string } | null> {
@@ -118,8 +232,7 @@ async function whereIs(url: string): Promise<{ lat: number; lng: number; hood: s
     const lng = Number(/longitude" content="([-\d.]+)"/.exec(page)?.[1]);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
     await new Promise((r) => setTimeout(r, 250));
-    const near = venues.map((v) => ({ v, d: miles(v, { lat, lng }) })).sort((a, b) => a.d - b.d)[0];
-    return { lat, lng, hood: near && near.d < 0.6 ? near.v.hood : /"addressLocality">([^<]*)</.exec(page)?.[1] ?? city.name };
+    return { lat, lng, hood: hoodOf({ lat, lng }) ?? /"addressLocality">([^<]*)</.exec(page)?.[1] ?? city.name };
   } catch {
     return null;
   }
@@ -142,6 +255,11 @@ for (const [name, fetchSource] of Object.entries(sources)) {
       // Those are exactly the listings worth having, so look up where it is from its own page.
       if ('dropped' in verdict && verdict.dropped === 'unknown venue' && WORTH_FINDING.test(`${r.title} ${clean(r.description)}`) && r.url.includes('isthmus.com')) {
         const at = await whereIs(r.url);
+        if (at) verdict = judge({ ...r, ...at }, venues, city.center);
+      }
+      // A calendar that gives a street address says where it is. Look it up only for what would be kept if we knew.
+      if ('dropped' in verdict && verdict.dropped === 'unknown venue' && r.address && 'option' in judge({ ...r, ...city.center }, venues, city.center)) {
+        const at = await whereIsAddress(r.address);
         if (at) verdict = judge({ ...r, ...at }, venues, city.center);
       }
       if ('option' in verdict) kept.push(verdict.option);

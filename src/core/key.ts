@@ -116,9 +116,13 @@ export function keyEvents(options: Option[], now: number, tz: string, max = 8): 
   const out: KeyEvent[] = [];
   const venues = new Set<string>();
   const per = new Map<Look, number>();
-  // First with a cap on each kind, so a night of bands still leaves room for the one market; then without.
-  for (const capped of [true, false]) {
-    for (const { k } of ranked) {
+  // First with a cap on each kind, so a night of bands still leaves room for the one market; then without. What is
+  // part of the ordinary week (a storytime, a cooking class) waits for all of that, and gets only seats left empty:
+  // still capped, so a quiet Monday shows fewer things rather than a wall of storytimes.
+  const once = ranked.filter(({ k }) => !k.option.everyday);
+  const everyday = ranked.filter(({ k }) => k.option.everyday);
+  for (const [list, capped] of [[once, true], [once, false], [everyday, true]] as const) {
+    for (const { k } of list) {
       if (out.length >= max) break;
       const venue = `${k.option.lat.toFixed(3)},${k.option.lng.toFixed(3)}`;
       if (venues.has(venue) || (capped && (per.get(k.look) ?? 0) >= PER_LOOK)) continue;

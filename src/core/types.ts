@@ -108,6 +108,14 @@ export interface Option extends LatLng {
   source?: string;
   /** Feed events: on a single day in the two weeks the calendars show. Not a run, not a weekly night. How often it comes round beyond that we do not know. */
   oneOff?: boolean;
+  /**
+   * Feed events: part of the ordinary week somewhere (a library's storytime, a LEGO club, a cooking class). It is
+   * offered like anything else that fits, but it never takes a key event's seat, and one for children comes up
+   * only when children are coming.
+   */
+  everyday?: boolean;
+  /** Feed events: the calendar says to register, so you can't simply turn up. */
+  signUp?: boolean;
   /** Feed events: where it is, and the curated place it's held at, if we know one. */
   venue?: string;
   placeId?: string;

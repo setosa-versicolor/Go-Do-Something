@@ -1106,6 +1106,7 @@ function Card(props: {
           {turn && <b>{tr('The left turn')}</b>}
           {pick.stretch && <b>{tr('A stretch')}</b>}
           {o.source === 'osm' && <b>{tr('From the map')}</b>}
+          {o.signUp && <b>{tr('Sign up ahead')}</b>}
           {o.price === 0 && <b>{tr('Free')}</b>}
         </span>
         <svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">

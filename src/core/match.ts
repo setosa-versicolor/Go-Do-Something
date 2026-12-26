@@ -67,7 +67,7 @@ export interface World {
 }
 
 export type Gate =
-  | 'dismissed' | 'disliked' | 'today' | 'mood' | 'kids' | 'price' | 'inside' | 'far'
+  | 'dismissed' | 'disliked' | 'today' | 'mood' | 'kids' | 'forkids' | 'price' | 'inside' | 'far'
   | 'season' | 'closed' | 'short' | 'missed' | 'late' | 'dark' | 'weather' | 'unconfirmed';
 
 export interface Rejection {
@@ -191,6 +191,8 @@ function assess(opt: Option, req: Request, world: World): Candidate | Rejection 
   // "Local today" is a wall: what's on, not what's always there.
   if (intent.today && !happening(opt)) return reject(id, 'today', tr("it's always there, not something on that day"));
   if (intent.withKids && opt.kids === 0) return reject(id, 'kids', tr('not a place for kids'));
+  // A library's storytime is a fine answer with a four-year-old along, and no answer at all without one.
+  if (!intent.withKids && opt.everyday && opt.kids === 2) return reject(id, 'forkids', tr("it's put on for kids"));
   if (intent.cheap && opt.price >= 3) return reject(id, 'price', tr('not cheap'));
   if (intent.inside && opt.setting === 'out') return reject(id, 'inside', tr("it's outdoors"));
 
@@ -676,7 +678,7 @@ function explain(c: Candidate, req: Request, world: World, used: Set<string>): s
 const GATE_WORDS: Record<Gate, [one: string, many: string]> = {
   dismissed: [N('you passed on'), N('you passed on')], disliked: [N("you didn't love"), N("you didn't love")],
   today: [N("isn't on that day"), N("aren't on that day")], mood: [N("doesn't match what you asked for"), N("don't match what you asked for")],
-  kids: [N("isn't for kids"), N("aren't for kids")], price: [N("isn't cheap"), N("aren't cheap")], inside: [N('is outdoors'), N('are outdoors')],
+  kids: [N("isn't for kids"), N("aren't for kids")], forkids: [N('is put on for kids'), N('are put on for kids')], price: [N("isn't cheap"), N("aren't cheap")], inside: [N('is outdoors'), N('are outdoors')],
   far: [N('is too far for the time you have'), N('are too far for the time you have')], season: [N('is out of season'), N('are out of season')],
   closed: [N('is closed then'), N('are closed then')], short: [N("wouldn't leave you enough time"), N("wouldn't leave you enough time")],
   missed: [N('has already started'), N('have already started')], late: [N('starts after the time you have'), N('start after the time you have')],

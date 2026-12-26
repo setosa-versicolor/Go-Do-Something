@@ -4,6 +4,7 @@ import { city, PLACES } from './city';
 export { city, PLACES };
 import reviewData from './reviews.json';
 export { VENUES as venues } from './venues';
+export { LIBRARIES as libraries } from './libraries';
 export { shape } from './shape';
 export { ICE as ice } from './ice';
 
