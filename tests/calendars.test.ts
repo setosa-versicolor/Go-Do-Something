@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dedupe, judge, markOneOffs, toOption, type RawEvent } from '../src/core/events';
 import { keyEvents } from '../src/core/key';
 import { match } from '../src/core/match';
-import { parksWords, parseCinematheque, parseLibraryMarket, parseMadisonLibrary, parseParks, parseWilly } from '../src/core/sources';
+import { parksWords, parseCinematheque, parseDaneBuyLocal, parseLibraryMarket, parseMadisonLibrary, parseParks, parseWilly } from '../src/core/sources';
 import { HOUR, MIN } from '../src/core/time';
 import type { Option } from '../src/core/types';
 import { city, libraries, venues } from '../src/cities/madison';
@@ -110,7 +110,7 @@ describe('Madison Parks', () => {
   });
 });
 
-describe('the co-op', () => {
+describe('the co-op and Dane Buy Local', () => {
   const tribe = (title: string, venue: object, over: object = {}) => ({ title, url: `https://t/${title}`, description: '', all_day: false, utc_start_date: '2027-01-12 23:30:00', utc_end_date: '2027-01-13 01:30:00', venue, categories: [], ...over });
   const aubergine = { venue: 'Aubergine', address: '1226 Williamson St.', city: 'Madison', stateprovince: 'WI', zip: '53703' };
 
@@ -124,6 +124,14 @@ describe('the co-op', () => {
     expect(events[0]!.address).toBe('1226 Williamson St., Madison, WI 53703');
     expect(keep(events[0]!)).toMatchObject({ what: 'Cooking class at Aubergine', price: 2, kids: 0, signUp: true, everyday: true, story: 'Stews.' });
     expect(keep(events[1]!)).toMatchObject({ what: 'Kids’ cooking class at Aubergine', price: 1, kids: 2 });
+  });
+
+  it("takes the business's name out of the title, and leaves other colons alone", () => {
+    const titled = (title: string, venue: string) => parseDaneBuyLocal({ events: [tribe(title, { ...aubergine, venue })] })[0]!.title;
+    expect(titled('Doug White Quintet: Cafe CODA', 'Cafe Coda')).toBe('Doug White Quintet');
+    expect(titled('Nerd Nite @ Garver Feed Mill', 'Garver Feed Mill')).toBe('Nerd Nite');
+    expect(titled('Working Draft Beer Company: Lego Night', 'Working Draft Beer Company')).toBe('Lego Night');
+    expect(titled('Sauna Session: A Winter Residency', 'San Damiano Park')).toBe('Sauna Session: A Winter Residency');
   });
 
   it('takes one night on two calendars for one, half an hour apart, and two showings for two', () => {

@@ -85,6 +85,17 @@ function priceStep(cost: string): 0 | 1 | 2 | 3 {
   return Number.isNaN(least) ? (/free/i.test(cost) ? 0 : 2) : least === 0 ? 0 : least <= 15 ? 1 : least <= 40 ? 2 : 3;
 }
 
+/** Dane Buy Local puts the business in every title, before it or after it: "Doug White Quintet: Cafe CODA". The card already says where. */
+export function parseDaneBuyLocal(json: unknown): RawEvent[] {
+  const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return parseTribe(json, 'danebuylocal', { own: true }).map((e) => {
+    const venue = plain(clean(e.venue));
+    const isVenue = (s: string) => plain(s).length > 3 && (venue.startsWith(plain(s)) || plain(s).startsWith(venue));
+    const title = clean(e.title).replace(/^(.+?): (?=\S)/, (all, a: string) => (isVenue(a) ? '' : all)).replace(/(?::| @|:? at) ([^:@]+)$/, (all, b: string) => (isVenue(b) ? '' : all));
+    return { ...e, title: title.trim() };
+  });
+}
+
 const COOKING = { label: 'Cooking class', category: 'play' as const, moods: { learn: 1, eat: 0.6, date: 0.6 }, kids: 0 as const };
 const COOKING_KIDS = { label: 'Kids’ cooking class', category: 'play' as const, moods: { kids: 1 }, kids: 2 as const };
 

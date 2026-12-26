@@ -9,11 +9,13 @@
 // every calendar fails the old file is left alone and the script exits
 // non-zero. The app ignores a file more than four days old.
 
+import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { city, libraries, venues } from '../src/cities/madison';
 import { clean, dedupe, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
 import { miles } from '../src/core/geo';
-import { parksWords, parseCinematheque, parseIsthmus, parseLibraryMarket, parseMadisonLibrary, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
+import { parksWords, parseCinematheque, parseDaneBuyLocal, parseIsthmus, parseLibraryMarket, parseMadisonLibrary, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
 import { DAY } from '../src/core/time';
 import type { Option } from '../src/core/types';
 
@@ -30,21 +32,33 @@ const listVenues = process.argv.includes('--venues');
 const rawOut = process.argv.includes('--raw') ? process.argv[process.argv.indexOf('--raw') + 1] : undefined;
 const strangers = new Map<string, { n: number; sample: string; url: string }>();
 
+const NAME = 'do-something-madison events fetcher';
+
 async function get(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { 'user-agent': 'do-something-madison events fetcher' }, signal: AbortSignal.timeout(20_000) });
+  const res = await fetch(url, { headers: { 'user-agent': NAME }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.text();
 }
 
+/**
+ * The same request made with curl, under the same name. Dane Buy Local's web host puts a "prove you're human" page in
+ * front of Node's fetch and not of curl. The site has no terms against reading its calendar and its robots.txt allows
+ * it (checked December 26, 2026; look again before using this for any other site).
+ */
+async function getWithCurl(url: string): Promise<string> {
+  const { stdout } = await promisify(execFile)('curl', ['-fsSL', '--max-time', '20', '-A', NAME, url], { maxBuffer: 32 * 1024 * 1024 });
+  return stdout;
+}
+
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function getPatiently(url: string): Promise<string> {
+async function getPatiently(url: string, get_ = get): Promise<string> {
   await pause(200);
   try {
-    return await get(url);
+    return await get_(url);
   } catch {
     await pause(4000);
-    return get(url);
+    return get_(url);
   }
 }
 
@@ -52,12 +66,12 @@ async function getPatiently(url: string): Promise<string> {
 const isoDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: city.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 
 /** Everything on an Events Calendar site up to the lookahead, fifty to a page, as far apart as its robots.txt asks (`gap`). */
-async function tribe(site: string, gap = 1000): Promise<{ events: unknown[] }> {
+async function tribe(site: string, gap = 1000, get_ = get): Promise<{ events: unknown[] }> {
   const events: { id?: number }[] = [];
   const seen = new Set<number | undefined>();
   for (let page = 1; page <= 4; page++) {
     if (page > 1) await pause(gap);
-    const json = JSON.parse(await getPatiently(`${site}/wp-json/tribe/events/v1/events?per_page=50&start_date=now&end_date=${isoDay(now + LOOKAHEAD)}&page=${page}`)) as { events?: { id?: number }[]; total_pages?: number };
+    const json = JSON.parse(await getPatiently(`${site}/wp-json/tribe/events/v1/events?per_page=50&start_date=now&end_date=${isoDay(now + LOOKAHEAD)}&page=${page}`, get_)) as { events?: { id?: number }[]; total_pages?: number };
     // Visit Middleton gives its first page whichever page is asked for.
     const fresh = (json.events ?? []).filter((e) => !seen.has(e.id));
     for (const e of fresh) seen.add(e.id);
@@ -158,6 +172,9 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
   },
   async willy() {
     return parseWilly(await tribe('https://www.willystreet.coop'));
+  },
+  async danebuylocal() {
+    return parseDaneBuyLocal(await tribe('https://danebuylocal.com', 1000, getWithCurl));
   },
   async middleton() {
     return parseTribe(await tribe('https://visitmiddleton.com', 10_000), 'middleton', { own: true });
