@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { mayOpen } from '../src/core/robots';
-import { parseCityCast } from '../src/core/sources';
+import { dedupe, findVenue } from '../src/core/events';
+import { isTip, parseCityCast, type Tip } from '../src/core/sources';
 import { akin, hoursIn, whenOnPage } from '../src/core/when';
-import { at, TZ } from './helpers';
+import { VENUES } from '../src/cities/madison/venues';
+import { at, option, TZ } from './helpers';
 
 // City Cast Madison lists what's on without the hour. The hour comes from the organizer's page, or not at all.
 // The page fragments are cut down from real ones, December 2026.
@@ -92,6 +94,28 @@ describe('City Cast Madison’s list', () => {
     // Yesterday's list, still up on New Year's Day.
     expect(parseCityCast(page, at(2027, 1, 1, 8), TZ)[2]!.day.y).toBe(2027);
     expect(parseCityCast('<h1>Not here</h1>', at(2026, 12, 26, 8), TZ)).toEqual([]);
+  });
+});
+
+describe('what City Cast and another calendar both have', () => {
+  const tip = (over: Partial<Tip> = {}): Tip => ({ title: 'Guys on Ice: The Musical', venue: 'Barrymore Theatre', url: 'https://example.org/', day: { y: 2027, mo: 1, d: 8 }, tags: [], run: false, ...over });
+  const hall = findVenue('Barrymore Theatre', VENUES)!;
+  const show = (d: number, over = {}) => option({ id: `s${d}`, kind: 'event', name: 'Guys on Ice', venue: 'Barrymore Theatre', lat: hall.lat, lng: hall.lng, when: { start: at(2027, 1, d, 19), end: at(2027, 1, d, 21) }, ...over });
+
+  it('is the same thing on the same day at the same place', () => {
+    expect(isTip(show(8), tip(), VENUES, TZ)).toBe(true);
+    expect(isTip(show(9), tip(), VENUES, TZ)).toBe(false);
+    expect(isTip(show(9), tip({ run: true }), VENUES, TZ)).toBe(true);
+    expect(isTip(show(7), tip({ run: true }), VENUES, TZ)).toBe(false);
+    expect(isTip(show(8, { name: 'Open Mic' }), tip(), VENUES, TZ)).toBe(false);
+    expect(isTip(show(8, { lat: hall.lat + 0.02 }), tip(), VENUES, TZ)).toBe(false);
+  });
+
+  it('keeps the mark when the copy that carried it goes', () => {
+    const [kept, ...rest] = dedupe([show(8, { source: 'isthmus' }), show(8, { source: 'citycast', picked: true })]);
+    expect(rest).toEqual([]);
+    expect(kept).toMatchObject({ source: 'isthmus', picked: true });
+    expect(dedupe([show(8), show(9, { picked: true })])[0]!.picked).toBeUndefined();
   });
 });
 

@@ -103,6 +103,24 @@ export function keyEventFor(o: Option, now: number, tz: string): KeyEvent | null
   return null;
 }
 
+/** What a newsroom's pick adds. It settles a close call: half of what being on today only does, or being out of doors. */
+const PICKED = 0.5;
+/** A weekly night in a bar is on their list every week, so there it says nothing about tonight. */
+const picked = (o: Option) => (o.picked && (o.oneOff || !o.atBar) ? PICKED : 0);
+
+/**
+ * Best first. A pick moves a thing up among its own kind only (this band before that one), in the places its kind
+ * already had: it never puts a comedy night where the hockey was.
+ */
+function rank(all: KeyEvent[]): KeyEvent[] {
+  const best = (extra: (o: Option) => number) => (a: KeyEvent, b: KeyEvent) =>
+    weight(b) + extra(b.option) - weight(a) - extra(a.option) || a.start - b.start || a.option.id.localeCompare(b.option.id);
+  const plain = [...all].sort(best(() => 0));
+  const kinds = new Map<Look, KeyEvent[]>();
+  for (const k of [...all].sort(best(picked))) kinds.set(k.look, [...(kinds.get(k.look) ?? []), k]);
+  return plain.map((k) => kinds.get(k.look)!.shift()!);
+}
+
 /** No more than this many of one kind while there are other kinds to show. */
 const PER_LOOK = 3;
 
@@ -112,17 +130,16 @@ const PER_LOOK = 3;
  */
 export function keyEvents(options: Option[], now: number, tz: string, max = 8): KeyEvent[] {
   const all = options.flatMap((o) => keyEventFor(o, now, tz) ?? []);
-  const ranked = all.map((k) => ({ k, w: weight(k) })).sort((a, b) => b.w - a.w || a.k.start - b.k.start || a.k.option.id.localeCompare(b.k.option.id));
   const out: KeyEvent[] = [];
   const venues = new Set<string>();
   const per = new Map<Look, number>();
   // First with a cap on each kind, so a night of bands still leaves room for the one market; then without. What is
   // part of the ordinary week (a storytime, a cooking class) waits for all of that, and gets only seats left empty:
   // still capped, so a quiet Monday shows fewer things rather than a wall of storytimes.
-  const once = ranked.filter(({ k }) => !k.option.everyday);
-  const everyday = ranked.filter(({ k }) => k.option.everyday);
+  const once = rank(all.filter((k) => !k.option.everyday));
+  const everyday = rank(all.filter((k) => k.option.everyday));
   for (const [list, capped] of [[once, true], [once, false], [everyday, true]] as const) {
-    for (const { k } of list) {
+    for (const k of list) {
       if (out.length >= max) break;
       const venue = `${k.option.lat.toFixed(3)},${k.option.lng.toFixed(3)}`;
       if (venues.has(venue) || (capped && (per.get(k.look) ?? 0) >= PER_LOOK)) continue;

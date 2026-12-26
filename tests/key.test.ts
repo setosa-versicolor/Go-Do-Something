@@ -70,6 +70,22 @@ describe('the key events of the day', () => {
     expect(keyEvents(bands, thu(13), TZ, 5)).toHaveLength(5);
   });
 
+  it('lets a newsroom’s pick settle a close call among its own kind, and no more', () => {
+    const shown = (list: Option[], max = 8) => keyEvents(list, thu(13), TZ, max).map((k) => k.option.id);
+    const bands = (over: Partial<Option>) => [ev('a', 19), ev('b', 19), ev('c', 19), ev('z', 19, over)];
+    expect(shown(bands({}), 3)).toEqual(['a', 'b', 'c']);
+    expect(shown(bands({ picked: true }), 3)).toEqual(['a', 'b', 'z']);
+    // Being on today only, or being in a hall and not a bar, still counts for more.
+    const once = bands({ picked: true }).map((o) => (o.id === 'z' ? o : { ...o, oneOff: true }));
+    expect(shown(once, 3)).toEqual(['a', 'b', 'c']);
+    expect(shown(bands({ picked: true, atBar: true, oneOff: false }), 3)).toEqual(['a', 'b', 'c']);
+    // It never takes another kind's place: the show stays, whichever band is picked.
+    const play = ev('play', 20, { category: 'show' });
+    expect(shown([...bands({ picked: true }), play], 1)).toEqual(['play']);
+    // Nor does it move a routine program into a seat something else has.
+    expect(shown([...bands({ picked: true, everyday: true })], 3)).toEqual(['a', 'b', 'c']);
+  });
+
   it('shows one thing per venue', () => {
     const here = { lat: 43.07, lng: -89.38 };
     expect(keyEvents([ev('early', 18, here), ev('late', 21, here)], thu(13), TZ)).toHaveLength(1);

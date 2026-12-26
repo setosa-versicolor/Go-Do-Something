@@ -61,7 +61,7 @@
         <div class="boot-capitol"><i></i><i></i><b></b></div>
       </div>
       <p class="boot-name">Do Something · Madison</p>
-      <p class="boot-say"><span>Drawing the lakes…</span><span>Looking at the sky…</span><span>Seeing what’s open…</span></p>
+      <p class="boot-say">Loading…</p>
     </div>
     <style>
       #boot { --b-ink: rgb(27 37 40 / 0.55); --b-shore: rgb(27 37 40 / 0.42); --b-water: rgb(43 111 134 / 0.17); --b-glint: #17605a; --b-gold: #d4892f; --b-bg: #f4efe4;
@@ -81,9 +81,7 @@
       .boot-capitol b { inset: 8%; background: var(--b-gold); }
       .boot-capitol i { border: 1.4px solid var(--b-gold); opacity: 0; }
       .boot-name { margin: 1.4rem 0 0; font: 600 0.78rem/1 system-ui, -apple-system, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; }
-      .boot-say { display: grid; margin: 0.7rem 0 0; font: italic 400 1rem/1.3 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
-      .boot-say span { grid-area: 1 / 1; text-align: center; }
-      .boot-say span + span { visibility: hidden; }
+      .boot-say { margin: 0.7rem 0 0; font: italic 400 1rem/1.3 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
       /*
         Everything here moves by transform and opacity only, on HTML boxes. Browsers play those on the compositor,
         so the map keeps drawing while the page's script is busy building the model (which can hold the main thread
@@ -102,10 +100,6 @@
         /* And it keeps moving for as long as it takes: the beacon pulses. */
         .boot-capitol i { animation: boot-ring 2.4s ease-out 2.1s infinite; }
         .boot-capitol i + i { animation-delay: 3.3s; }
-        .boot-say span { opacity: 0; animation: boot-say 6.6s ease-in-out 0.35s infinite; }
-        .boot-say span + span { visibility: visible; }
-        .boot-say span:nth-child(2) { animation-delay: 2.55s; }
-        .boot-say span:nth-child(3) { animation-delay: 4.75s; }
       }
       @keyframes boot-in { from { opacity: 0; } }
       @keyframes boot-wipe { from { transform: translateX(-100%); } }
@@ -113,7 +107,6 @@
       @keyframes boot-fill { from { opacity: 0; } }
       @keyframes boot-pop { from { transform: scale(0); } }
       @keyframes boot-ring { from { transform: scale(1); opacity: 0.75; } to { transform: scale(5); opacity: 0; } }
-      @keyframes boot-say { 0% { opacity: 0; transform: translateY(0.3em); } 4%, 29% { opacity: 1; transform: none; } 33%, 100% { opacity: 0; transform: translateY(-0.2em); } }
     </style>
     <style>
       .js #app > .static, :root:not(.js) #boot { display: none; }

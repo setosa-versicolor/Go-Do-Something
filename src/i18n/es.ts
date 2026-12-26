@@ -611,9 +611,8 @@ export const es: Record<string, string> = {
   'A model of Madison between Lake Mendota and Lake Monona, with the Capitol in the middle.': 'Una maqueta de Madison entre el lago Mendota y el lago Monona, con el Capitolio en medio.',
   'Things to do in Madison, WI right now: three good ideas for the hour, the weather and who’s coming, and what’s on today.': 'Qué hacer en Madison, WI, ahora mismo: tres buenas ideas según la hora, el clima y quién viene, y lo que hay hoy.',
   'Things to Do in Madison, WI Today on an Interactive Map': 'Qué hacer hoy en Madison, WI, en un mapa interactivo',
-  'Drawing the lakes…': 'Dibujando los lagos…',
+  'Loading…': 'Cargando…',
   'Looking at the sky…': 'Mirando el cielo…',
-  'Seeing what’s open…': 'Viendo qué está abierto…',
 
   // ---------------------------------------------------------------- the sky pages
   '{month} {d}': '{d} de {month}',

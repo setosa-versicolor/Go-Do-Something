@@ -13,9 +13,9 @@ import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { city, libraries, venues } from '../src/cities/madison';
-import { clean, dedupe, findVenue, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
+import { clean, dedupe, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
 import { miles } from '../src/core/geo';
-import { parksWords, parseCinematheque, parseCityCast, parseDaneBuyLocal, parseIsthmus, libraryWords, parseMadisonLibrary, stillForChildren, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
+import { isTip, parksWords, parseCinematheque, parseCityCast, parseDaneBuyLocal, parseIsthmus, libraryWords, parseMadisonLibrary, stillForChildren, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
 import { mayOpen } from '../src/core/robots';
 import { DAY, fromLocal } from '../src/core/time';
 import type { Option } from '../src/core/types';
@@ -238,12 +238,13 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
     const noon = (t: (typeof tips)[number]) => fromLocal(t.day.y, t.day.mo, t.day.d, 12 * 60, city.tz);
     // The whole list, hours or not, so a weekly night isn't taken for a one-off. A run counts for a second day.
     for (const t of tips) for (const start of t.run ? [noon(t), noon(t) + DAY] : [noon(t)]) everything.push({ source: 'citycast', title: t.title, description: '', start, venue: t.venue, url: t.url });
-    const sameDay = (a: number, b: number) => isoDay(a) === isoDay(b);
-    const wanted = tips.filter((t) => {
+    // What the list and another calendar both have was picked by a newsroom: key.ts gives that a little weight.
+    const have = tips.map((t) => kept.flatMap((o, i) => (isTip(o, t, venues, city.tz) ? [i] : [])));
+    for (const i of new Set(have.flat())) kept[i] = { ...kept[i]!, picked: true };
+    const wanted = tips.filter((t, i) => {
       const at = noon(t);
       if (at < now - DAY || at > now + HORIZON || NOT_FOLLOWED.test(new URL(t.url).hostname)) return false;
-      const here = findVenue(t.venue, venues);
-      if (kept.some((o) => sameDay(o.when!.start, at) && akin(o.name, t.title) && (!here || miles(here, o) < 0.1))) return false;
+      if (have[i]!.length > 0) return false;
       // Bingo and yoga aren't kept from any calendar, so don't trouble the organizer for the hour.
       const verdict = judge({ source: 'citycast', title: t.title, description: '', start: at, venue: t.venue, url: t.url, tags: t.tags, ...city.center }, venues, city.center);
       return 'option' in verdict || verdict.dropped === "can't tell what it is";
@@ -269,11 +270,11 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
           const { start, end, address } = found;
           // A page's description can be the whole venue's. It is this event's only if it speaks of it.
           const description = found.description && akin(found.description, t.title) ? found.description : '';
-          out.push({ source: 'citycast', title: t.title, description, start, end, venue: t.venue, url: t.url, tags: t.tags, address });
+          out.push({ source: 'citycast', title: t.title, description, start, end, venue: t.venue, url: t.url, tags: t.tags, address, picked: true });
         }
       }
     }));
-    console.log(`City Cast Madison: of ${wanted.length} the other calendars don't have, ${said.hour} pages gave the hour, ${said.silent} didn't, ${said.closed} couldn't or shouldn't be read`);
+    console.log(`City Cast Madison: ${tips.length} on the list, ${new Set(have.flat()).size} of our events are on it too; of ${wanted.length} the other calendars don't have, ${said.hour} pages gave the hour, ${said.silent} didn't, ${said.closed} couldn't or shouldn't be read`);
     return out;
   },
 };

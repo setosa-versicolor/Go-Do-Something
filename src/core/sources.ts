@@ -5,8 +5,11 @@
 // To add a calendar: write a parser here, add a test with a real sample, add
 // its name to SOURCES in events.ts, and list it in the fetch script.
 
-import { clean, parseIsthmusTitle, type RawEvent } from './events';
+import { clean, findVenue, parseIsthmusTitle, type RawEvent, type Venue } from './events';
+import { miles } from './geo';
 import { fromLocal, MIN, toLocal } from './time';
+import type { Option } from './types';
+import { akin } from './when';
 
 /** Isthmus calendar RSS. Title carries name, time and venue. */
 export function parseIsthmus(xml: string, tz: string): RawEvent[] {
@@ -293,4 +296,17 @@ export function parseCityCast(html: string, now: number, tz: string): Tip[] {
     });
   }
   return out;
+}
+
+/**
+ * Whether an event another calendar gave us is the one on City Cast's list: that day (or a later one, for something on
+ * "through Jan. 10"), at that place, under a name that shares a word that means something.
+ */
+export function isTip(o: Option, tip: Tip, venues: Venue[], tz: string): boolean {
+  if (!o.when) return false;
+  const l = toLocal(o.when.start, tz);
+  const day = (d: { y: number; mo: number; d: number }) => d.y * 10_000 + d.mo * 100 + d.d;
+  if (tip.run ? day(l) < day(tip.day) : day(l) !== day(tip.day)) return false;
+  const here = findVenue(tip.venue, venues);
+  return akin(o.name, tip.title) && (here ? miles(here, o) < 0.1 : akin(o.venue ?? '', tip.venue));
 }

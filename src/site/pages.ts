@@ -247,9 +247,7 @@ const SHELL = [
   N('A model of Madison between Lake Mendota and Lake Monona, with the Capitol in the middle.'),
   N('Things to do in Madison, WI right now: three good ideas for the hour, the weather and who’s coming, and what’s on today.'),
   N('Things to Do in Madison, WI Today on an Interactive Map'),
-  N('Drawing the lakes…'),
-  N('Looking at the sky…'),
-  N('Seeing what’s open…'),
+  N('Loading…'),
 ];
 
 /**

@@ -37,8 +37,9 @@ export interface RawEvent {
   own?: boolean;
   /** The street address, where the calendar gives one and no coordinates. The fetch script looks it up. */
   address?: string;
-  /** See Option.everyday and Option.signUp. */
+  /** See Option.everyday, Option.picked and Option.signUp. */
   everyday?: boolean;
+  picked?: boolean;
   signUp?: boolean;
 }
 
@@ -298,6 +299,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
       hoursTrust: 'solid', url: raw.url, source: raw.source, venue: venueName, placeId: venue?.placeId ?? raw.placeId,
       ...(bar ? { atBar: true } : {}),
       ...(raw.everyday ? { everyday: true } : {}),
+      ...(raw.picked ? { picked: true } : {}),
       ...(raw.signUp || SIGN_UP.test(description.replace(NO_SIGN_UP, '')) ? { signUp: true } : {}),
     },
   };
@@ -330,14 +332,16 @@ function sameNight(a: Option, b: Option): boolean {
 export function dedupe(options: Option[]): Option[] {
   const kept: Option[] = [];
   for (const o of options) {
-    const twin = kept.some((k) => {
+    const twin = kept.findIndex((k) => {
       if (sameNight(k, o)) return true;
       if (k.when!.start !== o.when!.start) return false;
       if (k.name.toLowerCase() === o.name.toLowerCase()) return true;
       // One library runs a storytime and a chess club at the same hour, in different rooms.
       return miles(k, o) < 0.06 && !(k.everyday && o.everyday && k.source === o.source);
     });
-    if (!twin) kept.push(o);
+    if (twin < 0) kept.push(o);
+    // The copy goes, but not what it told us: a newsroom picked this one.
+    else if (o.picked && !kept[twin]!.picked) kept[twin] = { ...kept[twin]!, picked: true };
   }
   return kept;
 }

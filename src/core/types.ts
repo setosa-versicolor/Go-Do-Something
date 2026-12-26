@@ -114,6 +114,8 @@ export interface Option extends LatLng {
    * only when children are coming.
    */
   everyday?: boolean;
+  /** City Cast Madison, a local newsroom, picked it for its own list too. Weighs a little when the key events are chosen (key.ts). */
+  picked?: boolean;
   /** Feed events: the calendar says to register, so you can't simply turn up. */
   signUp?: boolean;
   /** Feed events: where it is, and the curated place it's held at, if we know one. */
