@@ -6,7 +6,7 @@ import { sunFor } from '../src/core/sun';
 import { DAY, HOUR, MIN, toLocal } from '../src/core/time';
 import { GROUP, type Option } from '../src/core/types';
 import { city, places } from '../src/cities/madison';
-import { at, option, request, TZ, weatherOf, world } from './helpers';
+import { at, emptyMemory, option, request, TZ, weatherOf, world } from './helpers';
 
 const ids = (r: ReturnType<typeof match>) => r.picks.map((p) => p.option.id);
 const SAYS = ['', 'need to think', 'date night', 'kids need to burn energy', 'rainy afternoon', 'a friend is visiting', 'cheap', 'surprise me', 'drinks', 'hungry'];
@@ -217,6 +217,52 @@ describe('three different things', () => {
     const thirds = new Set<string>();
     for (let seed = 1; seed <= 25; seed++) thirds.add(match(request(start, '', { seed }), world()).picks[2]!.option.id);
     expect(thirds.size).toBeGreaterThan(1);
+  });
+
+  it('makes a surprise a draw, not the same sights every time', () => {
+    const dry = (t: number, tempF: number) => ({ weather: weatherOf(t, { tempF }) });
+    for (const [start, tempF] of [[at(2026, 7, 11, 14), 78], [at(2026, 12, 27, 14), 30], [at(2026, 5, 16, 10), 62]] as const) {
+      const w = world(dry(start, tempF));
+      const seen = new Map<string, number>();
+      let sights = 0;
+      const n = 200;
+      for (let seed = 1; seed <= n; seed++) {
+        const r = match(request(start, 'surprise me', { seed: seed * 7919, durationMin: 180 }), w);
+        expect(r.picks).toHaveLength(3);
+        expect(new Set(r.picks.map((p) => p.option.category)).size).toBe(3);
+        for (const p of r.picks) {
+          seen.set(p.option.name, (seen.get(p.option.name) ?? 0) + 1);
+          if ((p.option.moods.showoff ?? 0) >= 1) sights++;
+        }
+      }
+      const [top, times] = [...seen].sort((a, b) => b[1] - a[1])[0]!;
+      expect(times / n, top).toBeLessThan(0.25);
+      expect(seen.size).toBeGreaterThan(80);
+      expect(sights / n).toBeLessThan(0.15);
+    }
+    // The same seed is the same draw.
+    const start = at(2026, 7, 11, 14);
+    expect(ids(match(request(start, 'surprise me', { seed: 9 }), world()))).toEqual(ids(match(request(start, 'surprise me', { seed: 9 }), world())));
+  });
+
+  it('keeps a surprise a good idea: what was turned down, shown lately or lies in the dark', () => {
+    const night = at(2026, 12, 29, 20);
+    const w = world({ weather: weatherOf(night, { tempF: 30 }) });
+    for (let seed = 1; seed <= 60; seed++) {
+      for (const p of match(request(night, 'surprise me', { seed: seed * 7919, durationMin: 180 }), w).picks) expect(p.parts.dark, p.option.name).toBeUndefined();
+    }
+    const cafes = [option({ id: 'old' }), option({ id: 'new' })];
+    const memory = { ...emptyMemory(), lastShown: new Map([['old', night - 60 * MIN]]) };
+    let old = 0;
+    for (let seed = 1; seed <= 200; seed++) if (match(request(night, 'surprise me', { seed: seed * 7919 }), world({ options: cafes, memory })).picks[0]!.option.id === 'old') old++;
+    expect(old).toBeGreaterThan(10);
+    expect(old).toBeLessThan(70);
+    const first = match(request(night, 'surprise me', { seed: 5, durationMin: 180 }), w);
+    const [out, ...stay] = ids(first);
+    const swapped = match(request(night, 'surprise me', { seed: 5, durationMin: 180, keep: stay, exclude: [out!] }), w);
+    expect(ids(swapped)).toEqual(expect.arrayContaining(stay));
+    expect(ids(swapped)).toHaveLength(3);
+    expect(ids(swapped)).not.toContain(out);
   });
 
   it('never gives two picks the same reason', () => {

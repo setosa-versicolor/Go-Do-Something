@@ -333,7 +333,9 @@ export function App() {
     const latest = anytime ? endOfDay(start, tz) : undefined;
     const options = [...places, ...events.current.filter((e) => e.when!.end > now)];
     const durationMin = intent.durationMin ?? q.duration;
-    const req: Request = { now, start, durationMin, ...(latest && latest > start ? { latest } : {}), origin: origin ?? city.center, mode, intent, seed: Math.floor(now / DAY) * 31 + q.shuffles, ...(q.dealt ? { dealt: q.dealt } : {}), ...(q.exclude ? { exclude: q.exclude } : {}) };
+    // The same question gets the same answer all day, except a surprise, which is drawn afresh each time.
+    const seed = intent.surprise ? Math.floor(Math.random() * 2 ** 31) : Math.floor(now / DAY) * 31 + q.shuffles;
+    const req: Request = { now, start, durationMin, ...(latest && latest > start ? { latest } : {}), origin: origin ?? city.center, mode, intent, seed, ...(q.dealt ? { dealt: q.dealt } : {}), ...(q.exclude ? { exclude: q.exclude } : {}) };
     const w = world(options, now);
     const result = match(req, w);
     // "Local today" asked about tomorrow is still what's on, just not today.

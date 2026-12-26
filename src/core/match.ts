@@ -142,6 +142,10 @@ export const TUNING = {
   oneOff: 0.18, // a one-off occasion (a fair, something outdoors, something for families) that fits what was asked
   maxEvents: 2, // of the three seats, unless they asked for what's on or for a stage
   wildcardFloor: 0.55, // a left turn must still score this share of the top pick
+  surpriseFloor: 0.35, // for a surprise nearly anything that's open and suits the weather will do…
+  surpriseKnown: 0.85, // …but the sights everybody knows give up this much of their chance
+  surpriseSeen: 0.25, // …and what they've been shown in the last two weeks keeps only this much of it
+  surpriseSeenDays: 14,
   afterDark: 0.2, // a park or a trail once the light has gone, unless night is when it's best
   windyMph: 12, // on the water, a steady wind from here up is work
   tooWindyMph: 20, // …and from here up (or gusts half as strong again) the boats stay in
@@ -450,7 +454,51 @@ function overlap(a: Option, b: Option, named: Category[]): number {
   return p;
 }
 
+/**
+ * A surprise is a draw, not a ranking: ranked, the same few sights win every time. All three seats are drawn from
+ * whatever could be done right now, each a different kind of thing, and every kind gets a fair chance however many of
+ * it are on the list. The odd gets better chances, the sights everybody knows (what we'd show a visitor) far worse.
+ */
+function drawSurprise(ranked: Candidate[], req: Request, memory: Memory): Candidate[] {
+  const chosen = ranked.filter((c) => req.keep?.includes(c.option.id));
+  const replacing = (req.keep?.length ?? 0) > 0;
+  const rng = random(req.seed);
+  const near = (a: Option, b: Option) => Math.abs(a.lat - b.lat) < 0.0008 && Math.abs(a.lng - b.lng) < 0.0008;
+  const prefer = (from: Candidate[], test: (c: Candidate) => boolean) => (from.some(test) ? from.filter(test) : from);
+  while (chosen.length < 3) {
+    const eventsFull = !req.intent.today && chosen.filter((x) => x.option.kind === 'event').length >= TUNING.maxEvents;
+    const all = ranked.filter((c) => !chosen.includes(c) && !(eventsFull && c.option.kind === 'event'));
+    const fresh = all.filter((c) => !req.dealt?.includes(c.option.id));
+    let pool = fresh.length || replacing ? fresh : all;
+    if (pool.length === 0) break;
+    pool = prefer(pool, (c) => !c.stretch);
+    // A surprise, not a dare: no park in the dark, no lawn in the drizzle. And the feel they chose still holds.
+    pool = prefer(pool, ({ parts: p }) => !(p.dark || p.cold || p.drizzle || p.wind || p.air || p.slight));
+    pool = prefer(pool, (c) => (c.parts.vibe ?? 1) > 0);
+    pool = prefer(pool, (c) => !chosen.some((x) => near(x.option, c.option)));
+    pool = prefer(pool, (c) => chosen.every((x) => x.option.category !== c.option.category));
+    if (chosen.length === 2 && GROUP[chosen[0]!.option.category] === GROUP[chosen[1]!.option.category]) {
+      pool = prefer(pool, (c) => GROUP[c.option.category] !== GROUP[chosen[0]!.option.category]);
+    }
+    const top = Math.max(...pool.map((c) => c.score));
+    pool = prefer(pool, (c) => c.score >= top * TUNING.surpriseFloor);
+    const ofKind = new Map<Category, number>();
+    for (const c of pool) ofKind.set(c.option.category, (ofKind.get(c.option.category) ?? 0) + 1);
+    const weights = pool.map((c) => {
+      const o = c.option;
+      const shown = memory.lastShown.get(o.id);
+      const seen = shown !== undefined && req.now - shown < TUNING.surpriseSeenDays * DAY ? TUNING.surpriseSeen : 1;
+      const known = 1 - TUNING.surpriseKnown * (o.moods.showoff ?? 0);
+      return (Math.max(0.01, c.score) * (1 + (o.moods.odd ?? 0)) * known * seen) / Math.sqrt(ofKind.get(o.category)!);
+    });
+    let r = rng() * weights.reduce((s, w) => s + w, 0);
+    chosen.push(pool.find((_, i) => (r -= weights[i]!) <= 0) ?? pool[0]!);
+  }
+  return chosen;
+}
+
 function choose(ranked: Candidate[], req: Request, memory: Memory): Candidate[] {
+  if (req.intent.surprise) return drawSurprise(ranked, req, memory);
   const chosen = ranked.filter((c) => req.keep?.includes(c.option.id));
   const replacing = (req.keep?.length ?? 0) > 0;
   const rng = random(req.seed);
