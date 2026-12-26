@@ -56,6 +56,7 @@ export const SOURCES: Record<string, string> = {
   danebuylocal: 'Dane Buy Local',
   middleton: 'Visit Middleton',
   mpl: 'Madison Public Library',
+  citycast: 'City Cast Madison',
 };
 
 /** The calendars the day's events come from, each linked where people can read it, for the thanks at the foot of every page. */
@@ -71,6 +72,7 @@ export const CALENDARS: { source: string; name: string; url: string }[] = [
   { source: 'danebuylocal', name: 'Dane Buy Local', url: 'https://danebuylocal.com/events/' },
   { source: 'middleton', name: 'Visit Middleton', url: 'https://visitmiddleton.com/events/' },
   { source: 'mpl', name: 'Madison Public Library', url: 'https://www.madisonpubliclibrary.org/spaces/events' },
+  { source: 'citycast', name: 'City Cast Madison', url: 'https://madison.citycast.fm/events' },
 ];
 
 /**

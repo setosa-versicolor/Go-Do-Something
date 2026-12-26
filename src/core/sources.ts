@@ -6,7 +6,7 @@
 // its name to SOURCES in events.ts, and list it in the fetch script.
 
 import { clean, parseIsthmusTitle, type RawEvent } from './events';
-import { fromLocal, MIN } from './time';
+import { fromLocal, MIN, toLocal } from './time';
 
 /** Isthmus calendar RSS. Title carries name, time and venue. */
 export function parseIsthmus(xml: string, tz: string): RawEvent[] {
@@ -246,4 +246,51 @@ export function parksWords(html: string): string {
   const words = [...body.matchAll(/<p\b[^>]*>(.*?)<\/p>/gs)].map((m) => clean(m[1]!)).filter(Boolean).slice(0, 4).join(' ');
   const cost = clean(/field-cost-multi[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? '');
   return [words || clean(/<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? ''), cost && !words.includes(cost) ? `${cost}.` : ''].filter(Boolean).join(' ');
+}
+
+/** One line of City Cast Madison's list: a day, a name, a place and the organizer's own page. No hour. */
+export interface Tip {
+  title: string;
+  venue: string;
+  url: string;
+  day: { y: number; mo: number; d: number };
+  tags: string[];
+  /** "Through Jan. 10": on for more days than this one. */
+  run: boolean;
+}
+
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The picture before the name says what kind of thing it is when the name doesn't. */
+const PICTURED: [string, RegExp][] = [['live music', /[🎸🎷🎵🎶🎹🪕🥁🤘🎼🎻🎺]/u], ['comedy', /[😂😆]/u]];
+
+/**
+ * City Cast Madison's "Daily Madison Events": what a local newsroom would send you to. We take the facts (what, which
+ * day, where, whose page) and none of its writing. The hour comes from the organizer's page (when.ts).
+ */
+export function parseCityCast(html: string, now: number, tz: string): Tip[] {
+  const out: Tip[] = [];
+  const today = toLocal(now, tz);
+  let day: Tip['day'] | null = null;
+  for (const m of html.replace(/<script\b.*?<\/script>/gis, '').matchAll(/<h2[^>]*>(.*?)<\/h2>|<li>(.*?)<\/li>/gs)) {
+    if (m[1] !== undefined) {
+      const d = /^\w+day, (\w+) (\d{1,2})$/.exec(clean(m[1]));
+      const mo = d ? MONTH.indexOf(d[1]!) + 1 : 0;
+      // The list gives no year. It runs a few weeks ahead, so a month well behind this one is next year's.
+      day = mo ? { y: today.y + (mo < today.mo - 6 ? 1 : 0), mo, d: Number(d![2]) } : null;
+      continue;
+    }
+    const link = /<a href="(https?:[^"]+)"[^>]*>(.*?)<\/a>(.*)$/s.exec(m[2]!);
+    if (!day || !link) continue;
+    const place = /^\s*at (.+)$/.exec(clean(link[3]!))?.[1];
+    if (!place) continue;
+    const ages = /\s*\((ages? [^)]*)\)/i.exec(clean(link[2]!));
+    // Now and then the link starts a letter late: "N" and then "o. 5: You Cannot Rest Here".
+    const letter = /\p{L}$/u.exec(clean(m[2]!.split('<a')[0]!))?.[0] ?? '';
+    const title = titleCase((letter + clean(link[2]!).replace(ages?.[0] ?? '', '')).trim());
+    out.push({
+      title, venue: place.replace(/\s*\([^)]*\)\s*$/, '').replace(/^the (?=UW )/, ''), url: clean(link[1]!), day, run: /\((through|thru|until) /i.test(place),
+      tags: [...(ages ? [ages[1]!] : []), ...PICTURED.filter(([, re]) => re.test(m[2]!.split('<a')[0]!)).map(([t]) => t)],
+    });
+  }
+  return out;
 }

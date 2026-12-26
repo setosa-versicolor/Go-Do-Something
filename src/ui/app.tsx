@@ -1125,7 +1125,7 @@ function Card(props: {
         <p class="story">{o.story}</p>
         {o.nudge && <p class="nudge"><span>{tr('Do this')}</span>{o.nudge}</p>}
         {!o.nudge && props.venueNudge && <p class="nudge"><span>{tr("While you're there")}</span>{props.venueNudge}</p>}
-        {o.url && <p class="source"><a href={o.url} target="_blank" rel="noopener">{o.source === 'osm' || !o.source ? tr('Their website') : tr('Details and tickets ({source})', { source: SOURCES[o.source] ?? tr('source') })}</a></p>}
+        {o.url && <p class="source"><a href={o.url} target="_blank" rel="noopener">{o.source === 'osm' || !o.source ? tr('Their website') : o.source === 'citycast' ? tr('Their page, found through {source}', { source: SOURCES.citycast! }) : tr('Details and tickets ({source})', { source: SOURCES[o.source] ?? tr('source') })}</a></p>}
       </div>
       <div class="actions">
         <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>{tr('Take me there')}</a>
@@ -1256,7 +1256,7 @@ function OnToday(props: { k: KeyEvent; now: number; mode: Mode; origin: LatLng |
 /** Where it comes from: "Details (Isthmus)" for a calendar's listing, or the place's own site. Nothing if it has neither. */
 function DetailsLink({ o }: { o: Option }) {
   if (!o.url) return null;
-  return <a class="link" href={o.url} target="_blank" rel="noopener">{o.source && SOURCES[o.source] ? tr('Details ({source})', { source: SOURCES[o.source]! }) : tr('Their website')}</a>;
+  return <a class="link" href={o.url} target="_blank" rel="noopener">{o.source === 'citycast' ? tr('Their page, found through {source}', { source: SOURCES.citycast! }) : o.source && SOURCES[o.source] ? tr('Details ({source})', { source: SOURCES[o.source]! }) : tr('Their website')}</a>;
 }
 
 /** A suggestion a friend sent. Judged by the same matcher, for right now. */

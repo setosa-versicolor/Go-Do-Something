@@ -305,4 +305,8 @@ export const VENUES: Venue[] = [
   { match: 'brittingham beach', lat: 43.0634, lng: -89.3914, hood: 'Bassett', outdoor: true },
   { match: 'aubergine', lat: 43.084, lng: -89.3637, hood: 'Willy Street' },
   { match: 'willy street co-op west', lat: 43.097, lng: -89.4993, hood: 'Middleton' },
+  // And from City Cast Madison's list, the same day (coordinates from OpenStreetMap).
+  { match: 'middleton public library', lat: 43.0949, lng: -89.5093, hood: 'Middleton' },
+  { match: 'textile arts center', lat: 43.0483, lng: -89.3948, hood: 'South Side' },
+  { match: 'lake ridge bank rink', lat: 43.0484, lng: -89.3377, hood: 'Monona' },
 ];

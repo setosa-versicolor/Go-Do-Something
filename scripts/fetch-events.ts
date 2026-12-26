@@ -13,11 +13,13 @@ import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { city, libraries, venues } from '../src/cities/madison';
-import { clean, dedupe, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
+import { clean, dedupe, findVenue, judge, markOneOffs, SOURCES, type EventFile, type RawEvent } from '../src/core/events';
 import { miles } from '../src/core/geo';
-import { parksWords, parseCinematheque, parseDaneBuyLocal, parseIsthmus, libraryWords, parseMadisonLibrary, stillForChildren, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
-import { DAY } from '../src/core/time';
+import { parksWords, parseCinematheque, parseCityCast, parseDaneBuyLocal, parseIsthmus, libraryWords, parseMadisonLibrary, stillForChildren, parseParks, parseTribe, parseUw, parseWilly } from '../src/core/sources';
+import { mayOpen } from '../src/core/robots';
+import { DAY, fromLocal } from '../src/core/time';
 import type { Option } from '../src/core/types';
+import { akin, whenOnPage } from '../src/core/when';
 
 const now = Date.now();
 const HORIZON = 8 * DAY;
@@ -25,6 +27,8 @@ const HORIZON = 8 * DAY;
 const LOOKAHEAD = 15 * DAY;
 /** Everything the calendars showed, published or not. */
 const everything: RawEvent[] = [];
+/** What has been kept so far, from the calendars already read. */
+const kept: Option[] = [];
 const dry = process.argv.includes('--dry');
 /** --venues: list the venues we dropped listings for, busiest first, so the next ones to add are obvious. */
 const listVenues = process.argv.includes('--venues');
@@ -65,6 +69,21 @@ async function getPatiently(url: string, get_ = get): Promise<string> {
 
 /** "2027-01-14", for the calendars that take a last day. */
 const isoDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: city.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+
+/** Sites whose rules on automated reading say no, or couldn't be confirmed. Their events are left to the other calendars. */
+const NOT_FOLLOWED = /(^|\.)(facebook\.com|instagram\.com|eventbrite\.com|meetup\.com|5amcity\.com|6amcity\.com|librarymarket\.com|librarycalendar\.com)$/i;
+
+/** A site's robots.txt: '' where it has none, null when it can't be had, which we take as a no. */
+async function robotsOf(origin: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${origin}/robots.txt`, { headers: { 'user-agent': NAME }, signal: AbortSignal.timeout(12_000) });
+    if (res.status === 404 || res.status === 410) return '';
+    const text = await res.text();
+    return !res.ok ? null : /^\s*</.test(text) ? '' : text;
+  } catch {
+    return null;
+  }
+}
 
 /** The Madison library's branches, as their pages are named. */
 const MADISON_BRANCHES = ['Alicia Ashman Library', 'Central Library', 'Goodman South Madison Library', 'Hawthorne Library', 'Imagination Center', 'Lakeview Library', 'Meadowridge Library', 'Monroe Street Library', 'Pinney Library', 'Sequoya Library'];
@@ -209,6 +228,54 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
     }
     return soon.filter(stillForChildren);
   },
+  /**
+   * City Cast Madison: a good local list without hours. For each thing on it that no other calendar gave us, open the
+   * organizer's page and keep it only if that page ties an hour to that day. Last, so the others are already in.
+   */
+  async citycast() {
+    const tips = parseCityCast(await getPatiently('https://madison.citycast.fm/events'), now, city.tz);
+    if (tips.length === 0) throw new Error('nothing on the list: has the page changed?');
+    const noon = (t: (typeof tips)[number]) => fromLocal(t.day.y, t.day.mo, t.day.d, 12 * 60, city.tz);
+    // The whole list, hours or not, so a weekly night isn't taken for a one-off. A run counts for a second day.
+    for (const t of tips) for (const start of t.run ? [noon(t), noon(t) + DAY] : [noon(t)]) everything.push({ source: 'citycast', title: t.title, description: '', start, venue: t.venue, url: t.url });
+    const sameDay = (a: number, b: number) => isoDay(a) === isoDay(b);
+    const wanted = tips.filter((t) => {
+      const at = noon(t);
+      if (at < now - DAY || at > now + HORIZON || NOT_FOLLOWED.test(new URL(t.url).hostname)) return false;
+      const here = findVenue(t.venue, venues);
+      if (kept.some((o) => sameDay(o.when!.start, at) && akin(o.name, t.title) && (!here || miles(here, o) < 0.1))) return false;
+      // Bingo and yoga aren't kept from any calendar, so don't trouble the organizer for the hour.
+      const verdict = judge({ source: 'citycast', title: t.title, description: '', start: at, venue: t.venue, url: t.url, tags: t.tags, ...city.center }, venues, city.center);
+      return 'option' in verdict || verdict.dropped === "can't tell what it is";
+    });
+    // One site at a time gets one page at a time; different sites don't wait for each other.
+    const sites = new Map<string, typeof wanted>();
+    for (const t of wanted) sites.set(new URL(t.url).origin, [...(sites.get(new URL(t.url).origin) ?? []), t]);
+    const said = { hour: 0, silent: 0, closed: 0 };
+    const queue = [...sites];
+    const out: RawEvent[] = [];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const [origin, list] = next;
+        const robots = await robotsOf(origin);
+        for (const t of list) {
+          const { pathname, search } = new URL(t.url);
+          const page = robots !== null && mayOpen(robots, pathname + search, NAME) ? await get(t.url).catch(() => null) : null;
+          await pause(1500);
+          if (page === null) { said.closed++; continue; }
+          const found = whenOnPage(page, t.title, t.day, city.tz);
+          if (!found || found.off) { said.silent++; continue; }
+          said.hour++;
+          const { start, end, address } = found;
+          // A page's description can be the whole venue's. It is this event's only if it speaks of it.
+          const description = found.description && akin(found.description, t.title) ? found.description : '';
+          out.push({ source: 'citycast', title: t.title, description, start, end, venue: t.venue, url: t.url, tags: t.tags, address });
+        }
+      }
+    }));
+    console.log(`City Cast Madison: of ${wanted.length} the other calendars don't have, ${said.hour} pages gave the hour, ${said.silent} didn't, ${said.closed} couldn't or shouldn't be read`);
+    return out;
+  },
 };
 
 const WORTH_FINDING = /\b(fair|festival|fest|parade|block party|street (party|dance)|market|fireworks|5k|fun run|concerts? (on|in) the)\b/i;
@@ -258,7 +325,6 @@ async function whereIs(url: string): Promise<{ lat: number; lng: number; hood: s
 }
 
 const counts: Record<string, number> = {};
-const kept: Option[] = [];
 let failures = 0;
 
 for (const [name, fetchSource] of Object.entries(sources)) {

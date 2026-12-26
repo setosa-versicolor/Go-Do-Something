@@ -840,6 +840,7 @@ export const es: Record<string, string> = {
   'Key events today': 'Eventos destacados de hoy',
   Close: 'Cerrar',
   'Details ({source})': 'Detalles ({source})',
+  'Their page, found through {source}': 'Su página, encontrada por medio de {source}',
   "Someone sent you a suggestion, but it's over or no longer on the list.": 'Alguien te mandó una sugerencia, pero ya terminó o ya no está en la lista.',
   OK: 'Está bien',
   'Sent to you': 'Te lo mandaron',
