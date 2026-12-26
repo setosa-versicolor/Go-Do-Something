@@ -4,7 +4,7 @@ import type { Mood, Option, Rule } from '../../core/types';
 
 export type Draft = Omit<Option, 'kind' | 'dropIn' | 'hoursTrust' | 'rules' | 'moods' | 'hood'> & {
   hood: string;
-  /** "think! nature date lively?" — `!` marks what the place is *for*, `?` what it only somewhat is. */
+  /** "think! nature date" — `!` marks what the place is *for*. */
   moods: string;
   hours: string | Rule[];
   trust?: 'solid';
@@ -17,7 +17,7 @@ export const ALWAYS = 'daily 00:00-24:00';
 export function place(d: Draft): Option {
   const { moods, hours, trust, kind, ...rest } = d;
   const parsed: Partial<Record<Mood, number>> = {};
-  for (const word of moods.split(/\s+/)) parsed[word.replace(/[!?]$/, '') as Mood] = word.endsWith('!') ? 1 : word.endsWith('?') ? 0.3 : 0.6;
+  for (const word of moods.split(/\s+/)) parsed[word.replace('!', '') as Mood] = word.endsWith('!') ? 1 : 0.6;
   return {
     ...rest,
     kind: kind ?? 'place',

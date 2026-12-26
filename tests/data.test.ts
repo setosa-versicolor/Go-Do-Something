@@ -23,7 +23,7 @@ describe('the Madison list', () => {
     expect(Object.keys(p.moods).length).toBeGreaterThan(0);
     for (const [m, w] of Object.entries(p.moods)) {
       expect(MOODS).toContain(m);
-      expect([0.3, 0.6, 1]).toContain(w);
+      expect([0.6, 1]).toContain(w);
     }
     expect(miles(city.center, p)).toBeLessThan(12);
     expect(p.minutes[0]).toBeGreaterThanOrEqual(10);

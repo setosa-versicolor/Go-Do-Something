@@ -291,7 +291,7 @@ Anything outside this contract (rewriting a story or nudge, adding a place) shou
 
 ## Adding a place
 
-Copy an entry in `places.ts`. Write the **story** (why it's distinct) and the **nudge** (exactly what to do there): specific, opinionated, practical, never promotional. Write a **why** line for each mood the place is *for*: one sentence that could only be about this place, saying nothing the story and nudge don't. Mark moods with `!` for what the place is *for*, and `?` for what it only somewhat is (`lively?`: a bit upbeat, behind the places that are). Run `npm test`.
+Copy an entry in `places.ts`. Write the **story** (why it's distinct) and the **nudge** (exactly what to do there): specific, opinionated, practical, never promotional. Write a **why** line for each mood the place is *for*: one sentence that could only be about this place, saying nothing the story and nudge don't. Mark moods with `!` for what the place is *for*. Run `npm test`.
 
 ## Another city
 

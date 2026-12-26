@@ -73,7 +73,7 @@ export interface Option extends LatLng {
   minutes: [number, number];
   /** 0 not for kids, 1 fine with kids, 2 kids will love it. */
   kids: 0 | 1 | 2;
-  /** Mood → strength (1 = this is what it's for, 0.6 = also good for, 0.3 = somewhat). */
+  /** Mood → strength (1 = this is what it's for, 0.6 = also good for). */
   moods: Partial<Record<Mood, number>>;
   /**
    * Why this place, in one sentence, for someone after that mood: the reason

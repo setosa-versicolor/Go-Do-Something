@@ -445,7 +445,7 @@ export const PLACES: Option[] = [
   place({
     id: 'working-draft', name: 'Working Draft Beer Company', what: 'A calm, bright east-side taproom',
     category: 'bar', hood: 'Willy Street', lat: 43.0833, lng: -89.3653, price: 1, setting: 'in', minutes: [40, 80], kids: 1,
-    moods: 'drink date lively', hours: 'tu-th 15:00-22:00; fr 15:00-23:00; sa 12:00-23:00; su 12:00-20:00',
+    moods: 'drink date', hours: 'tu-th 15:00-22:00; fr 15:00-23:00; sa 12:00-23:00; su 12:00-20:00',
     why: { drink: 'A calm, bright taproom with art on the walls and beers that favor drinkable over extreme.' },
     story: "A brewery taproom that feels more like an art studio than a sports bar: high ceilings, local art on rotation, and beers that favor drinkable over extreme.",
     nudge: "Order a flight and include whatever lager is on. Bring food in from Willy Street. Sit where you can see the tanks.",
