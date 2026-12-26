@@ -94,8 +94,8 @@ export const NORTH_EAST: Record<string, PlaceWords> = {
   },
   'broken-board-coffee': {
     what: 'Una barra de café dentro de una tienda de skate, cerca de East Towne',
-    why: { lively: 'Café en medio de una tienda de skate en plena actividad: lo más lejos de una sala de estudio que puede estar un café.' },
-    story: 'Una barra de café dentro de Focus Boardshop, en East Springs Drive, con más movimiento alrededor que en la mayoría de los cafés. Los granos van rotando entre tostadores como Wonderstate, Color, Brandywine y Sump, y lo horneado viene de pequeñas panaderías locales, como la repostería vegana de Heirloom.',
+    why: { lively: 'Café en medio de una tienda de skate en plena actividad, con más que mirar que una laptop.' },
+    story: 'Una barra de café dentro de Focus Boardshop, en East Springs Drive. Los granos van rotando entre tostadores como Wonderstate, Color, Brandywine y Sump, y lo horneado viene de pequeñas panaderías locales, como la repostería vegana de Heirloom.',
     nudge: 'Pregunta de quién es el café de hoy, pide algo de la vitrina y mira las tablas mientras te lo preparan. Cierra a primera hora de la tarde: 2:30 entre semana, tres el sábado y dos el domingo.',
   },
   'bar-corallini': {

@@ -659,6 +659,14 @@ describe('vibes', () => {
       expect(p.option.moods.lively, p.option.name).toBeGreaterThan(0);
       expect(p.reason.replace('The left turn. ', '')).toBe(p.option.why!.lively);
     }
+    // Somewhat upbeat (0.3) comes after upbeat (0.6), and before not upbeat at all.
+    const req = request(start, 'coffee');
+    req.intent.vibe = 'upbeat';
+    const ranked = match(req, world({ weather: weatherOf(start, { tempF: 28 }) })).debug.ranked.filter((c) => c.option.category === 'cafe');
+    const part = (id: string) => ranked.find((c) => c.option.id === id)!.parts.vibe!;
+    expect(part('broken-board-coffee')).toBeLessThan(part('indie-coffee'));
+    expect(part('broken-board-coffee')).toBeGreaterThan(0);
+    expect(part('java-cat')).toBeLessThan(0);
     // One Colectivo is enough.
     expect(cafes('upbeat').filter((p) => p.option.id.startsWith('colectivo')).length).toBeLessThan(2);
     // Upbeat for a cafe is not a party.
