@@ -103,7 +103,7 @@ export const PLACES_NORTH_EAST: Option[] = [
   place({
     id: 'broken-board-coffee', name: 'Broken Board Coffee', what: 'A coffee bar inside a skate shop, near East Towne',
     category: 'cafe', hood: 'Far East Side', lat: 43.1296, lng: -89.2951, price: 1, setting: 'in', minutes: [20, 45], kids: 1,
-    moods: 'lively! odd', hours: 'mo-fr 07:30-14:30; sa 08:00-15:00; su 08:00-14:00', trust: 'solid', checked: '2026-12-26', url: 'https://www.brokenboardcoffee.com/', gem: 0.65,
+    moods: 'lively odd', hours: 'mo-fr 07:30-14:30; sa 08:00-15:00; su 08:00-14:00', trust: 'solid', checked: '2026-12-26', url: 'https://www.brokenboardcoffee.com/', gem: 0.65,
     why: { lively: 'Coffee in the middle of a working skate shop, which is as far from a study hall as a cafe gets.' },
     story: "A coffee bar inside Focus Boardshop on East Springs Drive, with more going on around you than most cafes. The beans rotate through roasters like Wonderstate, Color, Brandywine and Sump, and the baking comes from small local bakeries, Heirloom's vegan pastries among them.",
     nudge: "Ask whose beans are on today, get something from the bakery case, and look over the boards while it's made. It's done by early afternoon: 2:30 on weekdays, three on Saturday, two on Sunday.",

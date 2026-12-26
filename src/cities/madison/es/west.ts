@@ -32,6 +32,7 @@ export const WEST: Record<string, PlaceWords> = {
     what: 'Un café de barrio famoso por sus waffles',
     why: {
       cozy: 'Un cuarto para quedarse un rato, donde los waffles reciben tanta atención como el espresso.',
+      lively: 'Un lugar chico y animado junto a Camp Randall, con waffles a la altura.',
     },
     story: 'Un café chico cerca de Camp Randall donde los waffles reciben tanta atención como el espresso. Es un cuarto para quedarse un rato, algo más raro en Regent Street de lo que debería.',
     nudge: 'Pide un waffle y un latte y tómate tu tiempo con los dos. Evita los sábados de futbol americano, a menos que vengas por una multitud de rojo.',
@@ -370,7 +371,7 @@ export const WEST: Record<string, PlaceWords> = {
   },
   'colectivo-monroe': {
     what: "Una tienda de los años veinte hecha café, con chimenea",
-    why: { cozy: "Chimenea en invierno, puertas de garaje abiertas en verano y tragaluces siempre." },
+    why: { cozy: "Chimenea en invierno, puertas de garaje abiertas en verano y tragaluces siempre.", lively: "Uno de los cafés más animados de la ciudad, y cuando hace bueno todo el frente se abre a Monroe Street." },
     story: "Un almacén de los años veinte convertido en café, con grandes tragaluces, una chimenea y puertas de garaje que abren todo el frente cuando hace bueno. El mejor asiento de enero no es el mismo que el de julio.",
     nudge: "En invierno llega temprano y aparta un lugar junto al fuego. En verano siéntate junto a las puertas abiertas y luego baja al lago Wingra con lo que te quede de café.",
   },

@@ -443,8 +443,15 @@ function leaveFor(opt: Option, req: Request, travelMin: number, minStay: number,
 
 // ---------------------------------------------------------------- stage 3: choose
 
+/** Two shops of one name ("Colectivo", twice): the same kind of place with the same website. Not parks or libraries, which share the city's. */
+function sameChain(a: Option, b: Option): boolean {
+  const site = (o: Option) => /^https?:\/\/(?:www\.)?([^/]+)/.exec(o.url ?? '')?.[1];
+  return a.kind === 'place' && b.kind === 'place' && a.category === b.category && GROUP[a.category] === 'consume' && site(a) !== undefined && site(a) === site(b);
+}
+
 function overlap(a: Option, b: Option, named: Category[]): number {
   let p = 0;
+  if (sameChain(a, b)) p += TUNING.sameCategory;
   // Asked for food, a second restaurant is no more of a repeat than a market is. Charging it the full price
   // handed a seat to the one food market every single night.
   if (a.category === b.category) p += named.includes(a.category) ? TUNING.sameNamed : TUNING.sameCategory;
@@ -530,10 +537,13 @@ function choose(ranked: Candidate[], req: Request, memory: Memory): Candidate[] 
     if (chosen.length === 2 && !replacing) {
       const stage = named.includes('music') || named.includes('show');
       const barRoom = (c: Candidate) => stage && c.option.atBar === true && !chosen.some((x) => x.option.atBar);
-      const turns = pool.filter(
-        (c) => c.score >= top * TUNING.wildcardFloor && (chosen.every((x) => x.option.category !== c.option.category) || (!stage && named.includes(c.option.category)) || barRoom(c)),
+      const fair = pool.filter(
+        (c) => !chosen.some((x) => sameChain(x.option, c.option)) && c.score >= top * TUNING.wildcardFloor && (chosen.every((x) => x.option.category !== c.option.category) || (!stage && named.includes(c.option.category)) || barRoom(c)),
       );
-      if (turns.length > 1) {
+      // Not the obvious one, but still with the feel they asked for, while there is any.
+      const felt = fair.filter((c) => (c.parts.vibe ?? 0) > 0);
+      const turns = felt.length > 0 ? felt : fair;
+      if (turns.length > 1 || felt.length > 0) {
         const weights = turns.map((c) => {
           const fresh = memory.lastShown.has(c.option.id) ? 1 : 1.5;
           const elsewhere = chosen.every((x) => GROUP[x.option.category] !== GROUP[c.option.category]) || (stage && c.option.atBar) ? 2 : 1;
@@ -692,10 +702,12 @@ function explain(c: Candidate, req: Request, world: World, used: Set<string>): s
 
   const vibe = VIBES.find((v) => v.id === req.intent.vibe);
   // What they asked for, strongest first: the moods in their words, the feel they picked, then who's coming along.
+  // With a kind of place named, its moods are our guess, so the feel they picked goes first (as in the score).
   const byFit = (moods: Partial<Record<Mood, number>>) =>
     (Object.entries(moods) as [Mood, number][]).map(([m, w]) => [m, w * (o.moods[m] ?? 0)] as const).sort((a, b) => b[1] - a[1]);
   const wanted = byFit(req.intent.moods)[0];
-  const asked: Mood[] = [...byFit(req.intent.moods), ...byFit(vibe?.moods ?? {}), ...byFit(req.intent.company ?? {})].filter(([, fit]) => fit > 0).map(([m]) => m);
+  const [inWords, inFeel] = [byFit(req.intent.moods), byFit(vibe?.moods ?? {})];
+  const asked: Mood[] = [...(req.intent.kinds.includes(o.category) ? [...inFeel, ...inWords] : [...inWords, ...inFeel]), ...byFit(req.intent.company ?? {})].filter(([, fit]) => fit > 0).map(([m]) => m);
   if (req.intent.withKids) asked.push('kids');
   const why = o.why ?? {};
   const lead = Object.values(why)[0];

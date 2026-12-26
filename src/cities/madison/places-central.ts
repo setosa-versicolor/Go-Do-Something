@@ -221,8 +221,8 @@ export const PLACES_CENTRAL: Option[] = [
   place({
     id: 'colectivo-square', name: "Colectivo on the Square", what: "A coffee stop on the art deco ground floor of Tenney Plaza",
     category: 'cafe', hood: 'Downtown', lat: 43.0749, lng: -89.3819, price: 1, setting: 'in', minutes: [20, 60], kids: 1,
-    moods: 'cozy! eat think', hours: "daily 06:30-18:00", trust: 'solid', checked: '2026-12-23', url: 'https://colectivo.com/pages/on-the-square', gem: 0.6, best: ["morning"],
-    why: { cozy: "An art deco lobby with murals on the walls, and breakfast served all day." },
+    moods: 'cozy! lively eat think', hours: "daily 06:30-18:00", trust: 'solid', checked: '2026-12-23', url: 'https://colectivo.com/pages/on-the-square', gem: 0.6, best: ["morning"],
+    why: { cozy: "An art deco lobby with murals on the walls, and breakfast served all day.", lively: "The upbeat coffee stop on the Square, under murals, with breakfast going all day." },
     story: "The Milwaukee roaster's first Madison cafe, on the ground floor of Tenney Plaza, one of the Square's art deco buildings. The murals inside are by the artist Jeff Darrow, and breakfast is served all day.",
     nudge: "Look at the building before you order: the lobby is half the reason to pick this one. In market season, get your coffee here first and then walk the Square.",
   }),

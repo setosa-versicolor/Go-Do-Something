@@ -299,6 +299,7 @@ export const CORE: Record<string, PlaceWords> = {
     what: 'Un café luminoso en East Johnson',
     why: {
       think: 'Grandes ventanales sobre East Johnson: con suficiente ruido para sentirse vivo y suficiente calma para trabajar.',
+      lively: 'La sala del lado este cercano, con suficiente ruido para sentirse vivo.',
     },
     story: 'La sala del lado este cercano: grandes ventanales, tostadores que van rotando y un sándwich de desayuno por el que la gente cruza la ciudad. Con suficiente ruido para sentirse vivo y suficiente calma para trabajar.',
     nudge: 'Pregunta cuál es el tostador invitado y pídelo en pour-over. Toma la barra de la ventana y mira pasar East Johnson.',

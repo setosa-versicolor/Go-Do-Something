@@ -36,8 +36,8 @@ export const PLACES_WEST: Option[] = [
   place({
     id: 'indie-coffee', name: 'Indie Coffee', what: 'A neighborhood cafe known for its waffles',
     category: 'cafe', hood: 'Regent Street', lat: 43.0676, lng: -89.4066, price: 1, setting: 'in', minutes: [30, 75], kids: 1,
-    moods: 'cozy! eat think', hours: 'daily 07:00-18:00', trust: 'solid', checked: '2026-11-12', url: 'https://www.indiecoffee.net', best: ['morning'],
-    why: { cozy: 'A room for sitting a while, where the waffles get as much attention as the espresso.' },
+    moods: 'cozy! lively eat think', hours: 'daily 07:00-18:00', trust: 'solid', checked: '2026-11-12', url: 'https://www.indiecoffee.net', best: ['morning'],
+    why: { cozy: 'A room for sitting a while, where the waffles get as much attention as the espresso.', lively: 'An upbeat little place by Camp Randall, with waffles to match.' },
     story: "A small coffeehouse near Camp Randall where the waffles get as much attention as the espresso. It is a room for sitting a while, which is rarer on Regent Street than it should be.",
     nudge: "Order a waffle and a latte and take your time over both. Avoid football Saturdays unless a crowd in red is what you came for.",
   }),
@@ -410,8 +410,8 @@ export const PLACES_WEST: Option[] = [
   place({
     id: 'colectivo-monroe', name: "Colectivo on Monroe Street", what: "A 1920s shop turned cafe, with a fireplace",
     category: 'cafe', hood: 'Monroe Street', lat: 43.058, lng: -89.428, price: 1, setting: 'both', minutes: [25, 75], kids: 1,
-    moods: 'cozy! eat think', hours: "daily 06:30-18:00", trust: 'solid', checked: '2026-12-23', url: 'https://colectivo.com/pages/monroe-street', gem: 0.75, best: ["morning"],
-    why: { cozy: "A fireplace in winter, garage doors rolled up in summer, and skylights either way." },
+    moods: 'cozy! lively eat think', hours: "daily 06:30-18:00", trust: 'solid', checked: '2026-12-23', url: 'https://colectivo.com/pages/monroe-street', gem: 0.75, best: ["morning"],
+    why: { cozy: "A fireplace in winter, garage doors rolled up in summer, and skylights either way.", lively: "One of the more upbeat rooms for coffee in town, and in good weather the whole front opens onto Monroe Street." },
     story: "A 1920s mercantile rebuilt as a cafe, with large skylights, a fireplace, and garage doors that open the whole front in good weather. It has a different best seat in January than it does in July.",
     nudge: "In winter get there early and claim a seat by the fire. In summer sit by the open doors, then walk down to Lake Wingra with what's left of your coffee.",
   }),

@@ -191,7 +191,7 @@ export const CENTRAL: Record<string, PlaceWords> = {
   },
   'colectivo-square': {
     what: "Un café en la planta baja art déco de Tenney Plaza",
-    why: { cozy: "Un vestíbulo art déco con murales en las paredes, y desayuno a toda hora." },
+    why: { cozy: "Un vestíbulo art déco con murales en las paredes, y desayuno a toda hora.", lively: "La parada de café animada de la plaza, entre murales y con desayuno todo el día." },
     story: "El primer café en Madison de esta tostadora de Milwaukee, en la planta baja de Tenney Plaza, uno de los edificios art déco de la plaza del Capitolio. Los murales son del artista Jeff Darrow, y sirven desayuno todo el día.",
     nudge: "Mira el edificio antes de pedir: el vestíbulo es la mitad de la razón para elegir este. En temporada de mercado, compra aquí tu café y luego da la vuelta a la plaza.",
   },

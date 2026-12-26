@@ -305,8 +305,8 @@ export const PLACES: Option[] = [
   place({
     id: 'johnson-public-house', name: 'Johnson Public House', what: 'A bright coffee shop on East Johnson',
     category: 'cafe', hood: 'Tenney-Lapham', lat: 43.0832, lng: -89.3745, price: 1, setting: 'in', minutes: [25, 60], kids: 1,
-    moods: 'think cozy eat lively', hours: 'daily 07:00-17:00', best: ['morning'],
-    why: { think: 'Big front windows on East Johnson: loud enough to feel alive, quiet enough to work.' },
+    moods: 'lively think cozy eat', hours: 'daily 07:00-17:00', best: ['morning'],
+    why: { think: 'Big front windows on East Johnson: loud enough to feel alive, quiet enough to work.', lively: 'The living room of the near east side, and loud enough to feel alive.' },
     story: "The living room of the near east side: big front windows, rotating roasters, and a breakfast sandwich people cross town for. Loud enough to feel alive, quiet enough to work.",
     nudge: 'Ask what the guest roaster is and get it as a pour-over. Take the window bar and watch East Johnson go by.',
   }),

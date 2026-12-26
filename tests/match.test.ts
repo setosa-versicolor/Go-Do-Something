@@ -653,9 +653,18 @@ describe('vibes', () => {
       req.intent.vibe = vibe;
       return match(req, world({ weather: weatherOf(start, { tempF: 28 }) })).picks;
     };
-    expect(cafes('upbeat').map((p) => p.option.id)).toEqual(expect.arrayContaining(['broken-board-coffee', 'johnson-public-house']));
-    expect(cafes('upbeat').every((p) => p.option.category === 'cafe')).toBe(true);
-    expect(cafes().some((p) => p.option.id === 'broken-board-coffee')).toBe(false);
+    expect(cafes('upbeat')).toHaveLength(3);
+    for (const p of cafes('upbeat')) {
+      expect(p.option.category).toBe('cafe');
+      expect(p.option.moods.lively, p.option.name).toBeGreaterThan(0);
+      expect(p.reason.replace('The left turn. ', '')).toBe(p.option.why!.lively);
+    }
+    // One Colectivo is enough.
+    expect(cafes('upbeat').filter((p) => p.option.id.startsWith('colectivo')).length).toBeLessThan(2);
+    // Upbeat for a cafe is not a party.
+    for (const say of ['party', 'night out with friends', 'birthday']) {
+      expect(match(request(start, say), world({ weather: weatherOf(start, { tempF: 28 }) })).picks.some((p) => p.option.category === 'cafe'), say).toBe(false);
+    }
   });
 
   it('are named as the reason when they tipped it', () => {
