@@ -137,7 +137,7 @@ const CANT_GO = /\b(sold out|cancel(l)?ed|postponed)\b/i;
 /** "May be canceled if the ice is thin": a rink being careful, not an event called off. */
 const MIGHT_BE_OFF = /\b((may|might|could|can) be (cancel(l)?ed|postponed)|(cancel(l)?ed|postponed) (if|in case|in the event))\b/gi;
 /** You have to put your name down first. "No registration required" says the opposite, so that is taken out before looking. */
-const SIGN_UP = /\b((registration|reservations?|rsvps?) (is |are )?(required|needed)|register (for this event|in advance|ahead|online|here|now)|must register|pre-?registration)\b/i;
+const SIGN_UP = /\b((registration|reservations?|rsvps?) (is |are )?(required|needed)|(?<!to )register (for this event|in advance|ahead|online|here|now)|(please|must) (pre-?)?register)\b/i;
 const NO_SIGN_UP = /\bno (\w+ )?(registration|reservations?|rsvps?|pre-?registration)\b[^.]*/gi;
 /** A bar by its name, for one we have no record of. */
 const BAR_NAME = /\b(bar|pub|tavern|tap ?(room|house)|brew(ery|ing|pub)|distill(ery|ing)|winery|cidery|saloon|beer|casino|ho-chunk)\b/i;

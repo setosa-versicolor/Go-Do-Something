@@ -41,9 +41,10 @@ async function get(url: string): Promise<string> {
 }
 
 /**
- * The same request made with curl, under the same name. Dane Buy Local's web host puts a "prove you're human" page in
- * front of Node's fetch and not of curl. The site has no terms against reading its calendar and its robots.txt allows
- * it (checked December 26, 2026; look again before using this for any other site).
+ * The same request made with curl, under the same name. Two sites' web hosts put a "prove you're human" page in front
+ * of Node's fetch and not of curl: Dane Buy Local's, and the Aldo Leopold Nature Center's (only on the machines the
+ * morning job runs on). Neither site publishes any terms of use, and each one's robots.txt allows the address we read
+ * (checked December 26, 2026; look again before using this for any other site).
  */
 async function getWithCurl(url: string): Promise<string> {
   const { stdout } = await promisify(execFile)('curl', ['-fsSL', '--max-time', '20', '-A', NAME, url], { maxBuffer: 32 * 1024 * 1024 });
@@ -134,7 +135,7 @@ const sources: Record<keyof typeof SOURCES, () => Promise<RawEvent[]>> = {
    * words in the descriptions. Everything is at its Monona campus, so the place comes with it.
    */
   async alnc() {
-    const json = JSON.parse(await get('https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?per_page=50&start_date=now'));
+    const json = JSON.parse(await getWithCurl('https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?per_page=50&start_date=now'));
     return parseTribe(json, 'alnc', {
       venue: 'Aldo Leopold Nature Center', lat: 43.0545, lng: -89.3209, hood: 'Monona', placeId: 'aldo-leopold-nature-center',
     });

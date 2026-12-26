@@ -27,6 +27,15 @@ describe('Madison Public Library', () => {
     expect(keep(e!)).toMatchObject({ kids: 2, price: 0, category: 'play', everyday: true, what: 'Kids’ program at Sequoya Library' });
   });
 
+  it('says to sign up only when the words say you have to', () => {
+    const signs = (blurb: string) => keep(parseMadisonLibrary(row('LEGO Club', blurb), libraries)[0]!)!.signUp ?? false;
+    expect(signs('Registration is required.')).toBe(true);
+    expect(signs('Please register at the desk.')).toBe(true);
+    expect(signs('No registration required, this is a drop-in program.')).toBe(false);
+    expect(signs('No need to register online, just come.')).toBe(false);
+    expect(signs('Pre-registration is appreciated.')).toBe(false);
+  });
+
   it('places a branch that is not on the venue list', () => {
     const [e] = parseMadisonLibrary(row('Baby Play Date', 'Babies and caregivers.', 'Imagination Center'), libraries);
     expect(keep(e!)).toMatchObject({ venue: 'Imagination Center Library', hood: 'East Side' });

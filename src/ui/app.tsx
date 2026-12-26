@@ -1242,7 +1242,7 @@ function OnToday(props: { k: KeyEvent; now: number; mode: Mode; origin: LatLng |
       <p class="kicker"><LookIcon look={k.look} sport={k.sport} />{kindWord(k)} · {tr(o.hood)}</p>
       <h3>{o.name}</h3>
       <p class="when">{whenLong(k, props.now, tz)}</p>
-      <p class="what">{o.what}</p>
+      <p class="what">{o.what}{o.signUp && <> · <b>{tr('Sign up ahead')}</b></>}</p>
       {o.story && o.story !== o.what && <p class="story">{o.story}</p>}
       <div class="ev-actions">
         <a class="primary" href={directionsUrl(o.venue ?? o.name, city.label, props.mode, props.origin ?? undefined)} target="_blank" rel="noopener" onClick={props.onGo}>{tr('Take me there')}</a>

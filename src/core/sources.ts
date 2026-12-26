@@ -175,7 +175,7 @@ export function parseMadisonLibrary(html: string, branches: Branches): RawEvent[
     if (NOT_A_PROGRAM.test(title) || NOT_FOR_CHILDREN.test(title) || !FOR_CHILDREN.test(`${title} ${about}`)) continue;
     // The blurb can say "adults" of a craft night, or "13 and up": then the children in it are somebody else's.
     if (!FOR_CHILDREN.test(title) && (NOT_FOR_CHILDREN.test(about) || BOOK_GROUP.test(title))) continue;
-    out.push(program('mpl', title, description, times[0]!, times[1] ?? NaN, /library/i.test(branch) ? branch : `${branch} Library`, `https://www.madisonpubliclibrary.org${link[1]}`, branches, /\bregistration (is )?required|(please )?register\b/i.test(about)));
+    out.push(program('mpl', title, description, times[0]!, times[1] ?? NaN, /library/i.test(branch) ? branch : `${branch} Library`, `https://www.madisonpubliclibrary.org${link[1]}`, branches, false));
   }
   return out;
 }
