@@ -1,6 +1,6 @@
 {
   "about": "The floor. tests/tagging.test.ts fails if the tagger scores below any of these on the answer-key items listed in `items`, the ones the floor was set on; listings added to the key since are not graded against it until the floor is set again. Set it only with `npm run tagging -- --raise-floor`, which first checks the old floor still holds on the old items, then sets it over the whole key at the current scores. The review guard rejects a number that is not the tagger's real score. See PLAYBOOK.md.",
-  "set": "2026-12-23",
+  "set": "2026-12-28",
   "items": {
     "dev": [
       "2026-11-16/00",
@@ -118,7 +118,23 @@
       "2026-12-07/16",
       "2026-12-07/17",
       "2026-12-07/18",
-      "2026-12-07/20"
+      "2026-12-07/20",
+      "2026-12-28/00",
+      "2026-12-28/01",
+      "2026-12-28/02",
+      "2026-12-28/04",
+      "2026-12-28/05",
+      "2026-12-28/06",
+      "2026-12-28/08",
+      "2026-12-28/09",
+      "2026-12-28/10",
+      "2026-12-28/12",
+      "2026-12-28/13",
+      "2026-12-28/14",
+      "2026-12-28/16",
+      "2026-12-28/17",
+      "2026-12-28/18",
+      "2026-12-28/20"
     ],
     "holdout": [
       "2026-11-16/03",
@@ -156,23 +172,28 @@
       "2026-12-07/07",
       "2026-12-07/11",
       "2026-12-07/15",
-      "2026-12-07/19"
+      "2026-12-07/19",
+      "2026-12-28/03",
+      "2026-12-28/07",
+      "2026-12-28/11",
+      "2026-12-28/15",
+      "2026-12-28/19"
     ]
   },
   "dev": {
-    "keep": 0.836,
-    "category": 0.938,
+    "keep": 0.833,
+    "category": 0.932,
     "setting": 1,
-    "kids": 0.956,
-    "dropIn": 0.92,
-    "moodF1": 0.826
+    "kids": 0.962,
+    "dropIn": 0.898,
+    "moodF1": 0.822
   },
   "holdout": {
-    "keep": 0.833,
-    "category": 0.955,
+    "keep": 0.78,
+    "category": 0.957,
     "setting": 1,
-    "kids": 0.917,
-    "dropIn": 0.85,
-    "moodF1": 0.862
+    "kids": 0.923,
+    "dropIn": 0.81,
+    "moodF1": 0.85
   }
 }
