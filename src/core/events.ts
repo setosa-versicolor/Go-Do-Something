@@ -167,6 +167,14 @@ const GENTLE = /\b(acoustic|unplugged|solo (piano|guitar|harp|set)|harp(ist)?|me
 /** Piano at a restaurant is background to dinner. At a bar it is the night's entertainment, with singing along. */
 const PIANO = /\b(piano|pianist)\b/i;
 const NOT_GENTLE = /\b(sing-?along|dueling|dance party|rock|punk|metal|funk|djs?|party)\b/i;
+/**
+ * A hands-on activity for children: a craft, a craft project, art projects, activities for kids or families
+ * ("Kwanzaa Snow Globes: craft project", "a reading celebration with crafts", "all-ages activities"). Not "kids'
+ * activities" or "arts & crafts vendors", which are one corner of a festival or a market (Hmong New Year). Not when
+ * the listing is for adults (the Children's Museum's "Adult Swim: Crafts-on-Tap"), and "crafts" in the plural,
+ * so that craft beer and craft cocktails are not children's crafts.
+ */
+const KIDS_ACTIVITY = /^(?![\s\S]*\badults?\b)[\s\S]*\b((?<!arts (&|and) )crafts(?! vendors?)|crafting|craft (project|activit(y|ies)|station)s?|art projects|(family|families|all-ages) activit(y|ies))\b/i;
 /** A documentary film: something to learn from as well as think about. */
 const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
 
@@ -190,6 +198,9 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   { category: 'music', label: 'Live music', re: /\b(concert|band|jazz|blues|quartet|trio|ensemble|songwriter|choir|bluegrass|folk)\b/i, moods: { lively: 1, date: 0.6 } },
   // Last, so that a film or a play with one of these words in its title is still a film or a play.
   { category: 'trail', label: 'Outing', re: /\b(hike|nature (walks?|outings?|adventures?)|scenic strolls?|guided (walk|hike|stroll)s?|birding|bird (walk|hike|count)|ski|snowshoe\w*|ice skating|skating party|sledding|stargaz\w+|paddle|bike ride|full moon walk|candlelight)\b/i, moods: { nature: 1, move: 0.6 }, outdoor: true },
+  // Crafts and activities for children, at a museum, a library or a rec centre: come when you like. After every kind that
+  // a listing with "kids' activities" might really be (a market, a show, a concert), so those keep their own kind.
+  { category: 'play', label: 'Kids’ program', re: KIDS_ACTIVITY, moods: { kids: 1 }, dropIn: true },
   // An art opening: the evening a gallery show opens, wine and the artists in the room. Last but one, so that a concert with a "reception after" is still a concert.
   { category: 'museum', label: 'Art opening', re: /\b(opening reception|artists?'? reception|reception|exhibition opening|gallery opening|art opening)\b/i, moods: { think: 0.6, date: 0.6 }, dropIn: true },
   // A conservatory's seasonal show (Olbrich's Holiday Express): flowers and model trains, open all day, walk through when you like.
@@ -271,7 +282,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const outdoors = !raw.preset && !INDOORS.test(text) && (venueOut || Boolean('outdoor' in kind && kind.outdoor) || OUTDOORS.test(text) || (!staged && OUTDOOR_THINGS.test(text)));
   // For families: the listing says so. For adults only: it says that, or it's a bar and says nothing.
   const adults = ADULTS_ONLY.test(text) || RATED_FOR_ADULTS.test(text);
-  const families = !adults && FOR_FAMILIES.test(text);
+  const families = !adults && (FOR_FAMILIES.test(text) || ('re' in kind && kind.re === KIDS_ACTIVITY));
   const bar = venue ? venue.bar : BAR_NAME.test(venueName);
   const kids: Option['kids'] = raw.preset?.kids ?? (adults ? 0 : families ? 2 : ALL_AGES.test(text) ? 1 : bar ? 0 : 1);
   // A children's program: kids, plus what its description says it is about, rather than the calendar's one guess for all.

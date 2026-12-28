@@ -238,3 +238,30 @@ For the owner: two things run this review every Monday at 19:43 UTC: `.github/wo
 Next: the market `eat` rule, then Aldo Leopold back with it; ballet and opera before classical; "choirs"/"chorus".
 
 Landed on 2026-12-23 (#14), after five reviews had piled up unmerged (#13, #14, #15, #27, #31; the GitHub workflow and this standing session both ran each week). All five were graded on one combined key (`main`'s 131 listings plus each review's new ones, 229 in all): #14 did best on holdout (keep 78%, kind 88%, mood F1 82%, against `main`'s 74%, 87%, 80%) and tied the best on dev, so it was brought up to date with `main` and merged, and the other four were closed. In the merge, `main`'s own venue entries won where both added one (Mother Fool's, the Middleton PAC), and the review's two churches and school were left out, by the standing rule in `venues.ts`; the Forward Club stayed. The filler rule reads the title alone both for a place's own calendar (`main`) and for a listing tagged "film" (this review). Old rules (`main`) against these, on the same 152 listings: dev keep 81% → 84%, kids 95% → 96%, mood F1 82% → 83%; holdout keep 81% → 83%, kind 95% → 96%, turn-up 84% → 85%, mood F1 85% → 86%; nothing worse. The closed reviews' labelled listings were not carried over; a later review can add them, checked against the labels already here.
+
+### 2026-12-28: children's crafts and family activities
+
+Ran on its schedule, from `main` after #14 landed. No other review was open; the GitHub workflow is still on and will probably open its own for this week.
+
+Listings refreshed on a Monday (New Year's week): 463, from the Isthmus and the newer calendars. Key grown by 21 (16 dev, 5 holdout): 11 at random, 10 at weak spots ("can't tell what it is", now 11% of listings: the Children's Museum's crafts as the Isthmus lists them, library and nature-centre programs for children, a pro volleyball match listed by team names only, a sauna residency, a New Year's Eve party). Old rules against new, on the same 173 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (132) | before | 80% | 93% | 100% | 96% | 89% | 83% | 82% | 82% |
+| dev (132) | after | 83% | 93% | 100% | 96% | 90% | 83% | 81% | 82% |
+| holdout (41) | before | 78% | 96% | 100% | 92% | 81% | 84% | 86% | 85% |
+| holdout (41) | after | 78% | 96% | 100% | 92% | 81% | 84% | 86% | 85% |
+
+Fixed:
+
+- **A children's craft or a family activity is a kids' program** (`play`, for children, `kids`, drop-in): "crafts", "a craft project", "art projects", "family activities", "all-ages activities". Checked after every other kind, so a market, a show or a concert that mentions them keeps its kind. Not "kids' activities" or "arts & crafts vendors", which are one corner of a festival (Hmong New Year), and not when the listing mentions adults ("Adult Swim: Crafts-on-Tap"). It keeps Family Fun Night, Kwanzaa Snow Globes, the Winter Book Bash and the family New Year's Eve afternoon; the last still lacks the `lively` and `move` its label has.
+
+Week: coverage 50% → 51% (seven children's crafts and family afternoons, nothing else); "couldn't classify" 11% → 10%; events for kids 20% → 23%; "lively" 85% → 83%; "date" 63% → 61%; mood diversity 0.696 → 0.699. The floor came out lower on some numbers (holdout keep 83% → 78%, holdout turn-up 85% → 81%): the new holdout listings are harder, and holdout is identical to `main` on them.
+
+Tried and taken out: **a market is `eat` only when it mentions food.** It changed no dev listing this week (the one it was written for, the Evergreen Gift Market, is still an unknown venue), only holdout, so it isn't judged here. Keep it on the list for a week whose dev listings bear on it.
+
+Left alone: a Children's Museum craft listed with nothing but "$18 admission" ("Pipe Cleaner Icicles") says nothing a rule can read; the venue's own calendar has these programs already. LOVB Madison's volleyball listed only as "LOVB Madison v LOVB Austin" (one listing; a team-name list would be a maintenance burden). A coffeehouse singer-songwriter set (Cargo Coffee) comes out a seated show with `lively`, not a drop-in `cozy` set. Music at a restaurant-bar outside town (Buck and Honey's) gets `date` and no `drink` or `eat`. The sauna residency at San Damiano and a taproom's afternoon New Year's party are one of a kind.
+
+For the owner: the GitHub workflow and this session's scheduled task still both run every Monday at 19:43 UTC.
+
+Next: the market `eat` rule when the dev listings bear on it; ballet and opera before classical; "choirs"/"chorus"; music in a coffeehouse.

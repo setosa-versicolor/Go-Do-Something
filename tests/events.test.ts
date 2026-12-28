@@ -227,6 +227,17 @@ describe('event listings', () => {
     expect(film('PG').kids).toBe(1);
   });
 
+  it("knows a children's craft or a family activity for what it is, and not a festival's kids' corner or a craft for adults", () => {
+    const o = (title: string, description: string, venue = "Madison Children's Museum") => toOption(raw({ title, description, venue }), venues, city.center);
+    expect(o('Kwanzaa Snow Globes', 'Craft project. $18 admission.')).toMatchObject({ category: 'play', kids: 2, dropIn: true, moods: { kids: 1 } });
+    expect(o('Winter Book Bash', 'We Read celebration with crafts, refreshments. Free.', 'Meadowridge Library')).toMatchObject({ category: 'play', kids: 2 });
+    expect(o('My Family New Years Eve', 'All-ages activities, 3-8 pm, with music and refreshments.', 'Keva Sports Center, Middleton')).toMatchObject({ category: 'play', kids: 2 });
+    // Near misses: a festival with a kids' corner and crafts vendors, a craft night for adults, and craft beer.
+    expect(o('Hmong New Year', "Entertainment, food, kids' activities, arts & crafts vendors.", 'Monona Terrace')).toBeNull();
+    expect(o('Adult Swim: Crafts-on-Tap', 'Holiday crafts for adults, with beer.')?.category).not.toBe('play');
+    expect(o('Craft Beer Night', 'Twelve craft beers on tap.', 'Working Draft Beer Company')?.what ?? '').not.toMatch(/^Kids’ program/);
+  });
+
   it("reads what a children's program is about instead of calling every one cozy", () => {
     const preset = { label: 'Kids’ program', category: 'play' as const, moods: { kids: 1, cozy: 0.6 }, kids: 2 as const, price: 2 as const };
     const program = (title: string, description: string) => toOption(raw({ source: 'mcm', title, description, venue: "Madison Children's Museum", end: at(2026, 11, 12, 20), preset }), venues, city.center)!.moods;
