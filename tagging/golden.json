@@ -4250,6 +4250,587 @@
     "kids": 1,
     "dropIn": false
    }
+  },
+  {
+   "id": "2026-12-28/00",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Baroque harpsichord and violin in a small music shop's room: seated, quiet, from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Baroque harpsichord &amp;amp; violin.",
+    "url": "https://isthmus.com/events/sean-kleve-ben-lenzmeier-muso/?occ_dtstart=2027-01-02T15:00",
+    "title": "Sean Kleve & Ben Lenzmeier",
+    "start": 1798923600000,
+    "venue": "Muso"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "date",
+     "cozy",
+     "think"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/01",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Postponed.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Are We Delicious? showcase, 7:30 pm, 1/1-3.$30 ($25 adv.).",
+    "url": "https://isthmus.com/events/alumni-celebration-show/?occ_dtstart=2027-01-01T19:30",
+    "title": "POSTPONED: AWD Alumni Celebration Show",
+    "start": 1798853400000,
+    "venue": "The Bur Oak"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/02",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A local band's film premiere for its new album, at a cinema: seated, from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Screening of film for new album \"Piranhas.\" Free, but ticket required.",
+    "url": "https://isthmus.com/events/voltress-album-release/?occ_dtstart=2027-01-04T17:00",
+    "title": "Voltress (album + film release)",
+    "start": 1799103600000,
+    "venue": "Palace Cinema, Sun Prairie"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/03",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A business owners' networking breakfast.",
+   "listing": {
+    "source": "danebuylocal",
+    "description": "<h4>Wednesday Wakeup in Cambridge: <a href=\"https://www.collaborative523.org/\" rel=\"noopener\">523 Collaborative, Inc.</a></h4>\n<p class=\"xdj266r x14z9mp xat24cr x1lziwak x1vvkbs\">This is a casual meetup for local business owners to network and discuss relevant issues affecting their business in Cambridge.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Non-business owners are welcome to attend if they wish to offer support for local businesses. This is a time to network, ask questions, seek advice, collaborate, and support one another. We are truly stronger together.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Grab a coffee or breakfast from the cafe and join us upstairs at <a href=\"https://www.cambridgemarket.net/mustardseedbooks\" rel=\"noopener\">Mustard Seed Books</a>.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">7:45 &#8211; 8:00 Networking<br class=\"html-br\" />8:00 &#8211; 9:00 Topical Discussion</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">If you have topics that you&#8217;d like to discuss, please message the organizer or email <a href=\"mailto:collaborative523@gmail.com\">collaborative523@gmail.com</a>.</p>\n<p><a href=\"https://danebuylocal.com/member-directory/#!biz/id/68a5c8bab915584c7709e02f\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone wp-image-25584\" src=\"https://danebuylocal.com/wp-content/uploads/2025/07/523-Logo-002-300x216.webp\" alt=\"Wednesday Wakeup in Cambridge: 523 Collaborative\" width=\"208\" height=\"150\" srcset=\"https://danebuylocal.com/wp-content/uploads/2025/07/523-Logo-002-300x216.webp 300w, https://danebuylocal.com/wp-content/uploads/2025/07/523-Logo-002-768x553.webp 768w, https://danebuylocal.com/wp-content/uploads/2025/07/523-Logo-002.webp 800w\" sizes=\"auto, (max-width: 208px) 100vw, 208px\" /></a></p> ",
+    "url": "https://danebuylocal.com/event/wednesday-wakeup-in-cambridge-523-collaborative-inc/2026-12-30/",
+    "title": "Wednesday Wakeup in Cambridge: 523 Collaborative, Inc.",
+    "start": 1798638300000,
+    "end": 1798642800000,
+    "venue": "Mustard Seed Books",
+    "tags": [],
+    "own": true
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/04",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Bingo: left out by policy.",
+   "listing": {
+    "source": "isthmus",
+    "description": "7 pm Tuesdays. Free.",
+    "url": "https://isthmus.com/events/bingo-vintage-east-tuesdays/?occ_dtstart=2026-12-29T19:00",
+    "title": "Bingo",
+    "start": 1798592400000,
+    "venue": "Vintage Brewing Company Capitol East"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/05",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A singer-songwriter set in a coffeehouse on a Saturday evening: warm, come in when you like.",
+   "listing": {
+    "source": "danebuylocal",
+    "description": "<h4>Milo McCray &amp; Samantha Grimes: Cargo Coffee</h4>\n<p class=\"xdj266r x14z9mp xat24cr x1lziwak x1vvkbs\">&#8220;Milo McCray makes pop music for overthinkers. This new solo project is the brainchild of Maddie Batzli, frontperson of Madison-based band LINE. Maddie recently relocated to NYC but frequently returns to Madison, their hometown, playing both solo shows or with the full band. Sometimes armed with an acoustic guitar, and other times with a synth or keyboard, Milo’s playful melodies and heady lyrics shine through in many different arrangements. Milo has two songs out under this new artist name, both self-produced synth pop songs fit to walk, drive, cry, and dance to.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Milo’s set at <a href=\"https://www.facebook.com/cargocoffeeeast/\" rel=\"noopener\">Cargo Coffee</a> on January 2 will be a solo set of original songs.&#8221;</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">&#8220;Samantha Grimes is a Minnesota-born, Wisconsin-based singer-songwriter whose swampy Americana sits at the crossroads of folk, blues, country, and indie rock. She writes lean, lyric-first songs and performs them left-handed and upside-down on acoustic guitar — a style that started as an accident and became the spine of her live sound.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Raised in Forest Lake as the daughter of a DJ, she started playing young on classic-rock records and has spent more than two decades writing original music. After an early self-released album in the mid-2000s, she rebuilt her career from the Midwest circuit: bars, churches, festivals, songwriter rounds, and rooms that reward a voice and a story more than a production budget. Her catalog includes top 40 radio single Wendy Darling, Wicked Mortals, Sovereign Woman, the 2025 album Stripped, and the 2026 single 20 Odd Years. She’s supported Charlie Parr, Eli Young Band, and Davina &amp; The Vagabonds&#8230;&#8221;</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">All Cargo shows are &#8220;pay what you can&#8221;, 100% goes directly to the Artists.</p>\n<p><a href=\"https://danebuylocal.com/member-directory/#!biz/id/61edbf21f0412f61071a0bdb\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone size-full wp-image-29959\" src=\"https://danebuylocal.com/wp-content/uploads/2026/05/Cargo-logo-east-002.webp\" alt=\"Cargo Music Presents\" width=\"245\" height=\"245\" srcset=\"https://danebuylocal.com/wp-content/uploads/2026/05/Cargo-logo-east-002.webp 245w, https://danebuylocal.com/wp-content/uploads/2026/05/Cargo-logo-east-002-150x150.webp 150w\" sizes=\"auto, (max-width: 245px) 100vw, 245px\" /></a></p> ",
+    "url": "https://danebuylocal.com/event/milo-mccray-samantha-grimes-cargo-coffee/",
+    "title": "Milo McCray & Samantha Grimes",
+    "start": 1798936200000,
+    "end": 1798943400000,
+    "venue": "Cargo Coffee &#8211; East",
+    "tags": [],
+    "own": true
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "cozy",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/06",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Table tennis for people with Parkinson's and their carers: a support program, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "American Parkinson Disease Association-Wisconsin Chapter play (designed for those with Parkinson's/care partners), 10 am Thursdays and 2 pm Sundays, East Madison Community Center. Free.",
+    "url": "https://isthmus.com/events/ping-pong-parkinson-sunday/?occ_dtstart=2027-01-03T14:00",
+    "title": "PingPongParkinson",
+    "start": 1799006400000,
+    "venue": "East Madison Community Center"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/07",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A weekly improv jam open to anyone, $5: come and watch or get up, drop in.",
+   "listing": {
+    "source": "isthmus",
+    "description": "All skill levels welcome, 5 pm Sundays. $5.",
+    "url": "https://isthmus.com/events/sunday-night-improv-jam/?occ_dtstart=2027-01-03T17:00",
+    "title": "Sunday Night Improv Jam",
+    "start": 1799017200000,
+    "end": 1799024400000,
+    "venue": "Atlas Improv Company"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "odd"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/08",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A free afternoon set at a Verona brewery: drop in with a beer.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free (in the Backyard).",
+    "url": "https://isthmus.com/events/noah-james-hittner-wbc/?occ_dtstart=2027-01-03T13:00",
+    "title": "Noah James Hittner",
+    "start": 1799002800000,
+    "end": 1799013600000,
+    "venue": "Lake Louie Brewing/Wisconsin Brewing Co., Verona"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/09",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A free evening set in a cocktail lounge: drop in, drink, a good date.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/roadmaster-dave-lolas/?occ_dtstart=2027-01-02T17:00",
+    "title": "Roadmaster Dave",
+    "start": 1798930800000,
+    "end": 1798941540000,
+    "venue": "Lola's Hi/Lo Lounge"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/10",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Free live music at a Sun Prairie restaurant and bar: dinner or a drink with a set.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Free.",
+    "url": "https://isthmus.com/events/derek-ramnarace-buck-honeys/?occ_dtstart=2026-12-30T17:30",
+    "title": "Derek Ramnarace",
+    "start": 1798673400000,
+    "end": 1798684200000,
+    "venue": "Buck and Honey's, Sun Prairie"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "eat"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/11",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A Children's Museum drop-in craft (pipe-cleaner icicles), with admission.",
+   "listing": {
+    "source": "isthmus",
+    "description": "$18 admission.",
+    "url": "https://isthmus.com/events/pipe-cleaner-icicles/?occ_dtstart=2026-12-28T13:00",
+    "title": "Pipe Cleaner Icicles",
+    "start": 1798484400000,
+    "end": 1798491600000,
+    "venue": "Madison Children's Museum"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/12",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A Children's Museum drop-in craft (Kwanzaa snow globes), with admission.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Craft project. $18 admission.",
+    "url": "https://isthmus.com/events/kwanzaa-snow-globes/?occ_dtstart=2026-12-29T10:00",
+    "title": "Kwanzaa Snow Globes",
+    "start": 1798560000000,
+    "end": 1798567200000,
+    "venue": "Madison Children's Museum"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/13",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A New Year's Eve afternoon for families at a sports centre, with a children's musician and activities: come when you like.",
+   "listing": {
+    "source": "isthmus",
+    "description": "All-ages activities, 3-8 pm, 12/31, Keva Sports Center, with music by David Landau, other entertainment, activities &amp;amp; refreshments. $23 ($21 adv.; free ages 2 &amp;amp; under).",
+    "url": "https://isthmus.com/events/my-family-new-years-eve-party/?occ_dtstart=2026-12-31T15:00",
+    "title": "My Family New Years Eve",
+    "start": 1798750800000,
+    "end": 1798768800000,
+    "venue": "Keva Sports Center, Middleton"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids",
+     "lively",
+     "move"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/14",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Professional women's volleyball (LOVB Madison) at the Alliant Energy Center: a game to watch.",
+   "listing": {
+    "source": "citycast",
+    "description": "",
+    "url": "https://www.ticketmaster.com/event/07006557C1357F9C",
+    "title": "LOVB Madison v LOVB Austin",
+    "start": 1798653600000,
+    "venue": "Alliant Energy Center"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "showoff",
+     "kids"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/15",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A library storytime at the nature centre, stories and a hands-on activity for little ones.",
+   "listing": {
+    "source": "alnc",
+    "description": "<h4><strong>Storytime with Monona Public Library</strong></h4>\n<p><strong>Join Angelika, Monona Public Library&#8217;s Early Literacy Librarian, for storytime at the Aldo Leopold Nature Center!</strong><br />\nListen to fun stories, move your body, and enjoy a hands-on activity. Storytime will be indoors, but we’ll head outside if the weather is nice.</p>\n<hr>\n<p><strong>Curious Critters Storytime</strong></p>\n<p style=\"text-align: left;\">Aldo Leopold Nature Center<br />\n330 Femrite Drive<br />\nMeet inside Learning Lab 5</p>\n<p>Bring the whole family for a morning of stories and outdoor fun!<br />\nSponsored by <a href=\"https://www.mononalibrary.org/\" target=\"_blank\" rel=\"noopener noreferrer\"><strong>Monona Public Library</strong></a>, this is a free, family-friendly event and no registration is required.</p>\n<p><em>A photographer may be onsite to document this event. If you would not like your photo taken, please advise the photographer. Thank you!</em></p> Free",
+    "url": "https://aldoleopoldnaturecenter.org/event/curious-critters-storytime-3/2026-12-28/",
+    "title": "Curious Critters Storytime",
+    "start": 1798473600000,
+    "end": 1798476300000,
+    "venue": "Aldo Leopold Nature Center",
+    "lat": 43.0545,
+    "lng": -89.3209,
+    "tags": [
+     "Drop-In Programs",
+     "Family Activity",
+     "Public Programs"
+    ],
+    "hood": "Monona",
+    "own": true,
+    "placeId": "aldo-leopold-nature-center"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids",
+     "cozy"
+    ],
+    "kids": 2,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/16",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A booked 75-minute wood-fired sauna session in a lakeside park, with a fire pit: outdoors, unusual, a winter date.",
+   "listing": {
+    "source": "danebuylocal",
+    "description": "<h4>Sauna Session: San Damiano Winter Residency w/ <a href=\"https://www.sandamianomonona.org/\" rel=\"noopener\">Friends of San Damiano</a></h4>\n<p dir=\"auto\"><strong>December 11-13, 2026</strong></p>\n<p dir=\"auto\"><strong>January 1-3, 2027</strong></p>\n<p>Unwind lakeside during a 75-minute wood-fired sauna session at Monona’s San Damiano Park.</p>\n<p>Flow freely between the cedar sauna, crisp winter park air, and a crackling community fire pit. The best part? Every booking gives back to the park! <strong>A portion of every ticket goes directly toward supporting San Damiano Park.</strong> Plus guests get 20% off a drink at <a href=\"https://deathdrip.coffee/\" rel=\"noopener\">Death Drip Coffee</a> on the day of their session (just show your ticket at the counter!)</p>\n<p>Single-seats or private rentals available. To book the entire sauna for a private rental, select an open time, book all five seats and enjoy an automatic $50 off when checking out.</p>\n<div dir=\"auto\">Embrace the best of Wisconsin winter with a wood-fired sauna experience on the shores of Lake Monona!</div>\n<p dir=\"auto\">Visit <span class=\"html-span xdj266r x14z9mp xat24cr x1lziwak xexx8yu xyri2b x18d9i69 x1c1uobl x1hl2dhg x16tdsg8 x1vvkbs\"><a class=\"x1i10hfl xjbqb8w x1ejq31n x18oe1m7 x1sy0etr xstzfhl x972fbf x10w94by x1qhh985 x14e42zd x9f619 x1ypdohk xt0psk2 x3ct3a4 xdj266r x14z9mp xat24cr x1lziwak xexx8yu xyri2b x18d9i69 x1c1uobl x16tdsg8 x1hl2dhg xggy1nq x1a2a7pz xkrqix3 x1sur9pj x1fey0fg x1s688f\" tabindex=\"0\" role=\"link\" href=\"https://www.deepthoughtssaunaco.com/book-online?fbclid=IwZXh0bgNhZW0CMTAAcGRvZgFicmlkETFVQmdoMGN4aTdUSHV5R2J0c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHxY0uN6nf__LqKnkr4cqNDIXMTwZxHX6c70clsFhK9C4knbASWHUUhonkK6Z_aem_JSrgzOqb6Z2PCz4nv0beBw\" target=\"_blank\" rel=\"nofollow noopener\">https://www.deepthoughtssaunaco.com/book-online</a></span> to pick your date, grab your spot, and get ready to sweat!</p>\n<p><a href=\"https://danebuylocal.com/member-directory/#!biz/id/69bd4ecfdd7e6dd9820ba3e2\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone size-medium wp-image-29452\" src=\"https://danebuylocal.com/wp-content/uploads/2026/04/friends-of-san-damiano-logo-300x119.webp\" alt=\"friends of san damiano\" width=\"300\" height=\"119\" srcset=\"https://danebuylocal.com/wp-content/uploads/2026/04/friends-of-san-damiano-logo-300x119.webp 300w, https://danebuylocal.com/wp-content/uploads/2026/04/friends-of-san-damiano-logo.webp 767w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" /></a></p> ",
+    "url": "https://danebuylocal.com/event/sauna-session-san-damiano-winter-residency-w-friends-of-san-damiano/2027-01-01/",
+    "title": "Sauna Session: San Damiano Winter Residency w/ Friends of San Damiano",
+    "start": 1798826400000,
+    "end": 1798851600000,
+    "venue": "San Damiano Park",
+    "tags": [],
+    "own": true
+   },
+   "expect": {
+    "keep": true,
+    "category": "park",
+    "setting": "out",
+    "moods": [
+     "nature",
+     "cozy",
+     "odd",
+     "date"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/17",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A taproom's afternoon New Year's Eve party with a special barleywine and a 6 pm 'Greenwich midnight' toast: drop in.",
+   "listing": {
+    "source": "danebuylocal",
+    "description": "<h4>No Frills New Year&#8217;s Eve Party 2026: Working Draft Beer Co.</h4>\n<p class=\"xdj266r x14z9mp xat24cr x1lziwak x1vvkbs\">Start (or end!) your New Year’s Eve celebration with your friends at <a href=\"https://www.workingdraftbeer.com/\" rel=\"noopener\">Working Draft’s</a> No Frills NYE party!</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">We’ll be open special hours, 12-8pm, on New Year&#8217;s Eve, Thursday, December 31st.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">We’ll be tapping a special Barleywine, a champagne-inspired cocktail that is perfect for the occasion and have some house-made finger food.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">And as we always do, we’ll celebrate New Years with a Midnight Greenwich Mean Time toast (6pm our time). Everyone in attendance will get a free 5oz Le Pils French Pilsner (made with grain from the Champagne region!) to cheers with.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">So, whether you’re just starting your night or will be in bed well before the clock strikes midnight in Madison, stop on by and celebrate the last day of 2026 with us!</p>\n<p><a href=\"https://danebuylocal.com/member-directory/#!biz/id/61edbf24f0412f61071a0cde\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone  wp-image-27085\" src=\"https://danebuylocal.com/wp-content/uploads/2025/10/working-draft-beer-logo-300x300.webp\" alt=\"working draft beer logo\" width=\"182\" height=\"182\" srcset=\"https://danebuylocal.com/wp-content/uploads/2025/10/working-draft-beer-logo-300x300.webp 300w, https://danebuylocal.com/wp-content/uploads/2025/10/working-draft-beer-logo-1024x1024.webp 1024w, https://danebuylocal.com/wp-content/uploads/2025/10/working-draft-beer-logo-150x150.webp 150w, https://danebuylocal.com/wp-content/uploads/2025/10/working-draft-beer-logo-768x768.webp 768w, https://danebuylocal.com/wp-content/uploads/2025/10/working-draft-beer-logo.webp 1440w\" sizes=\"auto, (max-width: 182px) 100vw, 182px\" /></a></p> ",
+    "url": "https://danebuylocal.com/event/no-frills-new-years-eve-party-2026-working-draft-beer-co/",
+    "title": "No Frills New Year’s Eve Party 2026",
+    "start": 1798740000000,
+    "end": 1798768800000,
+    "venue": "Working Draft Beer Company",
+    "tags": [],
+    "own": true
+   },
+   "expect": {
+    "keep": true,
+    "category": "bar",
+    "setting": "in",
+    "moods": [
+     "drink",
+     "lively",
+     "odd"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/18",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A Rubik's cube competition: for registered competitors.",
+   "listing": {
+    "source": "citycast",
+    "description": "",
+    "url": "https://www.worldcubeassociation.org/competitions/FTOintheMadisonNewYear2027",
+    "title": "Madison Rubik's Cube Competition",
+    "start": 1798912800000,
+    "venue": "Monona Terrace"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/19",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A Kwanzaa celebration with a drum troupe at a library: watch and learn, families welcome.",
+   "listing": {
+    "source": "isthmus",
+    "description": "MBE Consulting and Journey of The Drums Production event.",
+    "url": "https://isthmus.com/events/kwanzaa-celebration-middleton/?occ_dtstart=2026-12-30T16:00",
+    "title": "Kwanzaa Celebration",
+    "start": 1798668000000,
+    "venue": "Middleton Library"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "kids",
+     "lively",
+     "learn"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/20",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A library reading program's celebration for children, with crafts and refreshments.",
+   "listing": {
+    "source": "isthmus",
+    "description": "We Read celebration with crafts, refreshments. Free.",
+    "url": "https://isthmus.com/events/winter-book-bash-meadowridge/?occ_dtstart=2026-12-29T15:30",
+    "title": "Winter Book Bash",
+    "start": 1798579800000,
+    "venue": "Meadowridge Library"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
   }
  ]
 }
