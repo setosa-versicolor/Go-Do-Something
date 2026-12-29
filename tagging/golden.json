@@ -4250,6 +4250,680 @@
     "kids": 1,
     "dropIn": false
    }
+  },
+  {
+   "id": "2026-12-28/00",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A UW African Studies storybook reading with activities and food for children at a community centre: for kids, something to learn, from the start.",
+   "listing": {
+    "source": "isthmus",
+    "description": "UW African Studies Program storybook reading (click through for monthly selection), activities and food, 5:30 pm last Tuesdays. Free.",
+    "url": "https://isthmus.com/events/childrens-african-story-hour-university-apartments/?occ_dtstart=2026-12-29T17:30",
+    "title": "Children's African Story Hour",
+    "start": 1798587000000,
+    "venue": "Eagle Heights Community Center"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids",
+     "learn",
+     "cozy"
+    ],
+    "kids": 2,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/01",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A Kwanzaa celebration with a drum troupe at a public library: lively, all ages, a tradition to learn about.",
+   "listing": {
+    "source": "isthmus",
+    "description": "MBE Consulting and Journey of The Drums Production event.",
+    "url": "https://isthmus.com/events/kwanzaa-celebration-middleton/?occ_dtstart=2026-12-30T16:00",
+    "title": "Kwanzaa Celebration",
+    "start": 1798668000000,
+    "venue": "Middleton Library"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "kids",
+     "learn"
+    ],
+    "kids": 1
+   }
+  },
+  {
+   "id": "2026-12-28/02",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A Badgers men's basketball game at the Kohl Center.",
+   "listing": {
+    "source": "isthmus",
+    "description": "vs. Colorado State.",
+    "url": "https://isthmus.com/events/uw-mens-basketball-colorado-state/?occ_dtstart=2026-12-30T19:00",
+    "title": "UW Men's Basketball",
+    "start": 1798678800000,
+    "venue": "Kohl Center"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "showoff",
+     "kids"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/03",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Classic LPs spun in a cocktail lounge on a weeknight: drop in with a drink, quiet and unusual.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Classic LP spin (click through for schedule), 8:30 pm Wednesdays, Lola's Hi/Lo Lounge. Free.",
+    "url": "https://isthmus.com/events/vinyl-listening-session-lolas/?occ_dtstart=2026-12-30T20:30",
+    "title": "Vinyl Listening Session",
+    "start": 1798684200000,
+    "venue": "Lola's Hi/Lo Lounge"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "drink",
+     "cozy",
+     "date",
+     "odd"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/04",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A weekly Latin jazz band at a downtown bar after work: drop in, drink, a good date.",
+   "listing": {
+    "source": "isthmus",
+    "description": "5:30 pm Thursdays.",
+    "url": "https://isthmus.com/events/tony-castaneda-latin-jazz-band-thursdays/?occ_dtstart=2026-12-31T17:30",
+    "title": "Tony Castañeda Latin Jazz Band",
+    "start": 1798759800000,
+    "end": 1798767000000,
+    "venue": "Cardinal Bar"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/05",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A dance club's open dance and potluck at a nightclub: something you do, come when you like.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Open dance &amp;amp; potluck.",
+    "url": "https://isthmus.com/events/dairyland-dancers-NYE/?occ_dtstart=2026-12-31T17:30",
+    "title": "Dairyland Dancers",
+    "start": 1798759800000,
+    "end": 1798772400000,
+    "venue": "Five Nightclub"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "move",
+     "lively",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/06",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A rock band at a taproom in Belleville: too far out.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Classic rock/Americana.",
+    "url": "https://isthmus.com/events/radiant-beings-hop-garden-belleville/?occ_dtstart=2026-12-31T19:00",
+    "title": "The Radiant Beings",
+    "start": 1798765200000,
+    "end": 1798776000000,
+    "venue": "Hop Garden, Belleville"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/07",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A weekly meditation class: a class, not an outing.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Class led by Gen Dorje, 10 am Sundays. $12.",
+    "url": "https://isthmus.com/events/sunday-morning-meditation-kadampa/?occ_dtstart=2027-01-03T10:00",
+    "title": "Meditations for World Peace",
+    "start": 1798992000000,
+    "venue": "Kadampa Meditation Center Madison"
+   },
+   "expect": {
+    "keep": false
+   }
+  },
+  {
+   "id": "2026-12-28/08",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "An open mic in a sports bar.",
+   "listing": {
+    "source": "isthmus",
+    "description": "6:30 pm Tuesdays, Locker Room. Free.",
+    "url": "https://isthmus.com/events/open-mic-locker-room/?occ_dtstart=2027-01-05T18:30",
+    "title": "Open Mic with Sam Sturtevant",
+    "start": 1799195400000,
+    "venue": "Locker Room Sports Bar"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "kids": 0,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/09",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A musician at the Harmony Bar, a neighbourhood bar and grill: drop in, have a drink.",
+   "listing": {
+    "source": "citycast",
+    "title": "Robert J",
+    "description": "",
+    "start": 1798567200000,
+    "venue": "The Harmony Bar and Grill",
+    "url": "https://harmonybarandgrill.com/-events?source=pop_up&spot_id=90945&destination=events&promotion=live_music"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/10",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A three-course New Year's Eve prix fixe at the Edgewater, wine pairing optional: dinner out, booked, a date.",
+   "listing": {
+    "source": "danebuylocal",
+    "title": "New Year’s Eve Dinner 2026",
+    "description": "<h4>New Year&#8217;s Eve Dinner: <a href=\"https://www.theedgewater.com/\" rel=\"noopener\">The Edgewater Hotel</a></h4>\n<p class=\"xdj266r x14z9mp xat24cr x1lziwak x1vvkbs\">Ring in the New Year with an unforgettable evening at The Statehouse. Join us for a thoughtfully curated three-course prix fixe dinner featuring seasonal ingredients, elevated Midwestern favorites and a few indulgent touches. Whether you&#8217;re celebrating with friends, family or someone special, let us take care of the evening while you savor one last memorable moment of the year.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">$85 per person<br class=\"html-br\" />Optional Wine Pairing: + $35 per person for a three-course wine pairing</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\"><a href=\"https://www.opentable.com/booking/restref/availability?restref=146308&amp;lang=en-US&amp;ot_source=Restaurant%20website&amp;corrid=ea19d863-20f7-462b-a25d-c0e167985c40\" rel=\"noopener\">Reservations</a> are available through The Statehouse Restaurant or OpenTable. Please note that the regular Statehouse menu will not be available on New Year&#8217;s Eve.</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\"><strong>Menu:</strong></p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">FIRST<br class=\"html-br\" />Choice of</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Great Lakes Fish Stew<br class=\"html-br\" />Lake perch and walleye, fennel, smoked tomato and Spotted Cow broth</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Crispy Chicken Toast<br class=\"html-br\" />Toasted rye bread, fried chicken thigh, sunchoke purée, carrot and apple slaw, brown butter</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Roasted Beet &amp; Whipped Goat Cheese<br class=\"html-br\" />Golden and red beets, whipped goat cheese mousse, pistachio brittle, blood orange, tarragon vinaigrette</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">SECOND<br class=\"html-br\" />Choice of</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Pork Schnitzel<br class=\"html-br\" />Pounded and crispy-fried Duroc pork loin, German spaetzle, mustard gravy</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Seared Scallop Oscar<br class=\"html-br\" />Lump crab, Champagne béarnaise, asparagus tips, saffron potato purée, chive oil</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Grilled New York Strip<br class=\"html-br\" />14 oz. New York strip, loaded baked Duchess potato, roasted hen-of-the-woods mushrooms, caramelized pearl onions</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">add beef tallow bordelaise + 15</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Roasted Carnival Squash<br class=\"html-br\" />Wild rice, dried cranberries, toasted pecans, charred Brussels sprouts, cider reduction</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">THIRD<br class=\"html-br\" />Choice of</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Auld Lang S&#8217;more<br class=\"html-br\" />Bittersweet dark chocolate, house-made graham cracker, maple marshmallow, torched squash mousse</p>\n<p class=\"x14z9mp xat24cr x1lziwak x1vvkbs xtlvy1s\">Salted Caramel Pot de Crème<br class=\"html-br\" />J. Henry bourbon custard, whipped crème fraîche, crispy praline</p>\n<p><a href=\"https://danebuylocal.com/member-directory/#!biz/id/61edbf20f0412f61071a0bcd\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone size-medium wp-image-22051\" src=\"https://danebuylocal.com/wp-content/uploads/2025/04/edgewater-logo-300x167.webp\" alt=\"the edgewater hotel logo\" width=\"300\" height=\"167\" srcset=\"https://danebuylocal.com/wp-content/uploads/2025/04/edgewater-logo-300x167.webp 300w, https://danebuylocal.com/wp-content/uploads/2025/04/edgewater-logo-1024x571.webp 1024w, https://danebuylocal.com/wp-content/uploads/2025/04/edgewater-logo-768x428.webp 768w, https://danebuylocal.com/wp-content/uploads/2025/04/edgewater-logo-1536x856.webp 1536w, https://danebuylocal.com/wp-content/uploads/2025/04/edgewater-logo.webp 1912w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" /></a></p> ",
+    "start": 1798754400000,
+    "end": 1798776000000,
+    "venue": "The Edgewater",
+    "url": "https://danebuylocal.com/event/new-years-eve-dinner-2026-the-edgewater-hotel/",
+    "tags": [],
+    "own": true,
+    "address": "1001 Wisconsin Pl., Madison, Wisconsin 53703"
+   },
+   "expect": {
+    "keep": true,
+    "category": "food",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "drink",
+     "date"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/11",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A New Year's Eve Italian-American family-style feast with wine and Sinatra: dinner is the event, booked, festive.",
+   "listing": {
+    "source": "danebuylocal",
+    "title": "NYE Italian Dinner",
+    "description": "<p><span style=\"font-weight: 400;\">Join team Deliciouser as we ring in the New Year with an old school 1950’s Italian American red sauce feast! The wine will be flowing as we cook up a storm, paired with plenty of Sinatra, Louis Prima, and Dean Martin. There will be family-style dishes to pass, paired with traditional plates and holiday classics. Dress to the nines and arrive hungry.</span></p>\n<p><span style=\"font-weight: 400;\">Menu highlights include passed antipasti, shared calamari fritti, salad of the seven fishes, Bomba spiced sausages and meatballs, wild mushroom lasagna, Neapolitan ragù and more.</span></p>\n<p><span style=\"font-weight: 400;\">Bar &amp; Shopping @ 5:30 p.m.</span></p>\n<p><span style=\"font-weight: 400;\">Dinner @ 6:15 p.m.</span></p>\n<p><span style=\"font-weight: 400;\">Tickets: $125</span></p>\n<p><span style=\"font-weight: 400;\">Your $25 reservation deposit will be subtracted from your final bill</span></p>\n<p><span style=\"font-weight: 400;\">We offer a 3% discount on final payment with cash</span></p>\n<p><span style=\"font-weight: 400;\">Dietary restrictions and allergies: Contact us before booking if you have any dietary needs or allergies. With advance notice, our chefs may be able to provide limited accommodations.</span></p>\n<p><span style=\"font-weight: 400;\">Mobility and table preferences: Our dining room includes both high and low tables. Please note any mobility needs or table preferences in your visit notes.</span></p>\n<p><span style=\"font-weight: 400;\">Seating requests: To sit with specific guests who are also attending, share your preferences now. We’ll do our best to accommodate them.</span></p>\n<p><span style=\"font-weight: 400;\">Group ticket purchases: If one person buys tickets for the group, the full reservation deposit must remain on that person’s check. The reservation system cannot split the deposit across multiple checks.</span></p>\n<p><br style=\"font-weight: 400;\" /><br style=\"font-weight: 400;\" /></p> ",
+    "start": 1798761600000,
+    "end": 1798772400000,
+    "venue": "The Deliciouser",
+    "url": "https://danebuylocal.com/event/nye-italian-dinner-the-deliciouser-december-31st-2/",
+    "tags": [],
+    "own": true,
+    "address": "931 East Main Street, Madison, WI 53703"
+   },
+   "expect": {
+    "keep": true,
+    "category": "food",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "drink",
+     "date",
+     "lively"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/12",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A New Year's Day jazz brunch at the Edgewater, 8 to 2: a meal out with music, booked but in a long window.",
+   "listing": {
+    "source": "citycast",
+    "title": "New Year's Day Brunch 2027",
+    "description": "Ring in the new year on a high note with our New Year's Day Jazz Brunch at the Statehouse! Start your 2027 off with a brunch that combines soulful jazz with flavors to lift your spirits! Join us on January 1, 2027, from 8:00 am to 2:00 pm. It is the perfect way to kick off 2027 with friends and family. Book now.",
+    "start": 1798812000000,
+    "end": 1798833600000,
+    "venue": "The Edgewater Hotel",
+    "url": "https://www.theedgewater.com/events/new-years-day-jazz-brunch-2027/",
+    "tags": [
+     "live music"
+    ],
+    "picked": true
+   },
+   "expect": {
+    "keep": true,
+    "category": "food",
+    "setting": "in",
+    "moods": [
+     "eat",
+     "date",
+     "cozy"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/13",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A booked wood-fired sauna session by the lake in a park, with a fire pit: outdoors in winter, warm, unusual.",
+   "listing": {
+    "source": "danebuylocal",
+    "title": "Sauna Session: San Damiano Winter Residency w/ Friends of San Damiano",
+    "description": "<h4>Sauna Session: San Damiano Winter Residency w/ <a href=\"https://www.sandamianomonona.org/\" rel=\"noopener\">Friends of San Damiano</a></h4>\n<p dir=\"auto\"><strong>December 11-13, 2026</strong></p>\n<p dir=\"auto\"><strong>January 1-3, 2027</strong></p>\n<p>Unwind lakeside during a 75-minute wood-fired sauna session at Monona’s San Damiano Park.</p>\n<p>Flow freely between the cedar sauna, crisp winter park air, and a crackling community fire pit. The best part? Every booking gives back to the park! <strong>A portion of every ticket goes directly toward supporting San Damiano Park.</strong> Plus guests get 20% off a drink at <a href=\"https://deathdrip.coffee/\" rel=\"noopener\">Death Drip Coffee</a> on the day of their session (just show your ticket at the counter!)</p>\n<p>Single-seats or private rentals available. To book the entire sauna for a private rental, select an open time, book all five seats and enjoy an automatic $50 off when checking out.</p>\n<div dir=\"auto\">Embrace the best of Wisconsin winter with a wood-fired sauna experience on the shores of Lake Monona!</div>\n<p dir=\"auto\">Visit <span class=\"html-span xdj266r x14z9mp xat24cr x1lziwak xexx8yu xyri2b x18d9i69 x1c1uobl x1hl2dhg x16tdsg8 x1vvkbs\"><a class=\"x1i10hfl xjbqb8w x1ejq31n x18oe1m7 x1sy0etr xstzfhl x972fbf x10w94by x1qhh985 x14e42zd x9f619 x1ypdohk xt0psk2 x3ct3a4 xdj266r x14z9mp xat24cr x1lziwak xexx8yu xyri2b x18d9i69 x1c1uobl x16tdsg8 x1hl2dhg xggy1nq x1a2a7pz xkrqix3 x1sur9pj x1fey0fg x1s688f\" tabindex=\"0\" role=\"link\" href=\"https://www.deepthoughtssaunaco.com/book-online?fbclid=IwZXh0bgNhZW0CMTAAcGRvZgFicmlkETFVQmdoMGN4aTdUSHV5R2J0c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHxY0uN6nf__LqKnkr4cqNDIXMTwZxHX6c70clsFhK9C4knbASWHUUhonkK6Z_aem_JSrgzOqb6Z2PCz4nv0beBw\" target=\"_blank\" rel=\"nofollow noopener\">https://www.deepthoughtssaunaco.com/book-online</a></span> to pick your date, grab your spot, and get ready to sweat!</p>\n<p><a href=\"https://danebuylocal.com/member-directory/#!biz/id/69bd4ecfdd7e6dd9820ba3e2\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone size-medium wp-image-29452\" src=\"https://danebuylocal.com/wp-content/uploads/2026/04/friends-of-san-damiano-logo-300x119.webp\" alt=\"friends of san damiano\" width=\"300\" height=\"119\" srcset=\"https://danebuylocal.com/wp-content/uploads/2026/04/friends-of-san-damiano-logo-300x119.webp 300w, https://danebuylocal.com/wp-content/uploads/2026/04/friends-of-san-damiano-logo.webp 767w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" /></a></p> ",
+    "start": 1798826400000,
+    "end": 1798851600000,
+    "venue": "San Damiano Park",
+    "url": "https://danebuylocal.com/event/sauna-session-san-damiano-winter-residency-w-friends-of-san-damiano/2027-01-01/",
+    "tags": [],
+    "own": true,
+    "address": "4123 Monona Drive, Monona, 53716"
+   },
+   "expect": {
+    "keep": true,
+    "category": "park",
+    "setting": "out",
+    "moods": [
+     "nature",
+     "cozy",
+     "odd",
+     "date"
+    ],
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/14",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "An exhibition on a Madison artist and AIDS activist in the Union's gallery: wander in, look, think.",
+   "listing": {
+    "source": "uw",
+    "title": "The Joyful Urgency of Dickey Lee Stafford",
+    "description": "Celebrate the vibrant and multifaceted work of Madison artist and HIV/AIDS activist Dickey Lee Stafford with The Joyful Urgency of Dickey Lee Stafford, an exhibit presented by the UW–Madison Libraries’ LGBTQ+ Archive and the Wisconsin Union Directorate Art Committee.",
+    "start": 1798466400000,
+    "end": 1798516800000,
+    "venue": "Memorial Union",
+    "url": "https://today.wisc.edu/events/view/227780",
+    "lat": 43.076421006278224,
+    "lng": -89.39991444943722,
+    "tags": [
+     "UW Archives",
+     "LGBTQ+",
+     "WUD art",
+     "Libraries: exhibits"
+    ]
+   },
+   "expect": {
+    "keep": true,
+    "category": "museum",
+    "setting": "in",
+    "moods": [
+     "think",
+     "learn",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/15",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "Short plays written and staged in 24 hours, on New Year's Eve at the Bartell: a show, from the start, unusual.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Mercury Players Theatre and KnowBetter Productions short plays created in 24 hours, 8 pm, 12/31, Bartell Theatre. $30/$25.",
+    "url": "https://isthmus.com/events/ball-drop-blitz/?occ_dtstart=2026-12-31T20:00",
+    "title": "Ball Drop Blitz",
+    "start": 1798768800000,
+    "venue": "Bartell Theatre"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "odd",
+     "date"
+    ],
+    "kids": 1,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/16",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A burlesque and variety show in a downtown pub: a show to watch, adults.",
+   "listing": {
+    "source": "isthmus",
+    "description": "Thee DuVall Daisy Show burlesque/variety showcase. $15.",
+    "url": "https://isthmus.com/events/something-for-the-ho-ho-hoes/?occ_dtstart=2026-12-30T19:30",
+    "title": "Something for the Ho Ho Hoes",
+    "start": 1798680600000,
+    "venue": "The Rigby"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "date"
+    ],
+    "kids": 0,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/17",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A family New Year's Eve at a sports centre: kids' music, juggling, animal shows, open play; come and go.",
+   "listing": {
+    "source": "middleton",
+    "title": "My Family&#8217;s New Years Eve at Keva Sports Center",
+    "description": "<p><span style=\"font-weight: 400;\">The countdown is on, and bedtime is still on the table.</span></p>\n<p><span style=\"font-weight: 400;\">Celebrate New Year&#8217;s Eve the family-friendly way at Keva Sports Center&#8217;s My Family&#8217;s NYE Celebration, Thursday, Dec. 31, from 3- 8 p.m. Your kids get a day packed with fun, you get a toast and a hot meal, and everyone is home in time for pajamas.</span></p>\n<p><span style=\"font-weight: 400;\">Expect David Landau, The King of Kids Music, plus juggling shows, a ballet performance, Zoozort animal shows, balloon artists, air brush tattoos, a photo booth, open play on our fields and courts, inflatables and cookie decorating. At 7:30 p.m., count down together with a balloon drop. The full menu and bar are open all day.</span></p>\n<p><span style=\"font-weight: 400;\">Tickets are $21 in advance and $23 at the door. Kids under 2 are free.</span></p>\n<div align=\"center\">\n<div class=\"xdj266r x11i5rnm xat24cr x1mh8g0r x1vvkbs\" style=\"text-align: left;\"><strong>Schedule</strong></div>\n<div style=\"text-align: left;\"></div>\n<ul>\n<li style=\"text-align: left;\"><strong>3 -7 p.m. </strong><i>&#8211; </i>Balloon Artists &amp; Airbrush Tattoo Artists</li>\n<li style=\"text-align: left;\"><strong>3:30 p.m. and 4:30 p.m. &#8211;</strong> Zoozort Animal Shows</li>\n<li style=\"text-align: left;\"><strong>4 p.m. &#8211;</strong> Midwest Ballet Academy</li>\n<li style=\"text-align: left;\"><strong>5 p.m., 6 p.m. and 7 p.m. &#8211; </strong>David Landau</li>\n<li style=\"text-align: left;\"><strong>5:30 p.m. and 6:30 p.m. &#8211;</strong> TJ Howell – Juggler and Unicyclist</li>\n<li style=\"text-align: left;\"><strong>7:30 p.m. &#8211;</strong> Balloon drop countdown</li>\n<li style=\"text-align: left;\"><strong>All Evening &#8211;</strong> Inflatables, open play, cookie decorating, and photo booth!</li>\n</ul>\n</div>\n<div align=\"center\"></div> $21 – $23",
+    "start": 1798750800000,
+    "end": 1798768800000,
+    "venue": "Keva Sports Center",
+    "url": "https://visitmiddleton.com/event/keva-new-years/",
+    "tags": [
+     "Calendar Highlight",
+     "Winter"
+    ],
+    "own": true,
+    "address": "8312 Forsythia St, Middleton, WI 53562"
+   },
+   "expect": {
+    "keep": true,
+    "category": "play",
+    "setting": "in",
+    "moods": [
+     "kids",
+     "lively",
+     "move"
+    ],
+    "kids": 2,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/18",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A G-rated family film at a branch library over winter break.",
+   "listing": {
+    "source": "mpl",
+    "title": "Family Matinee: Rascal",
+    "description": "Cozy up over winter break with the Wisconsin family-favorite movie, Rascal. Rascal (1969), rated G, 1h 25m Summary: Rascal is a live-action Disney family drama based on the autobiographical 1963 memoir Rascal: A Memoir of a Better Era by Wisconsin-born author Sterling North Directed by: Norman Tokar Starring: Steve Forrest, Bill Mumy, Pamela Toll",
+    "start": 1798574400000,
+    "end": 1798580700000,
+    "venue": "Pinney Library",
+    "url": "https://www.madisonpubliclibrary.org/spaces/events/family-matinee-rascal-268888",
+    "own": true,
+    "everyday": true,
+    "preset": {
+     "label": "Kids’ program",
+     "category": "play",
+     "moods": {
+      "kids": 1,
+      "cozy": 0.6
+     },
+     "kids": 2,
+     "price": 0
+    },
+    "lat": 43.0842,
+    "lng": -89.3182,
+    "hood": "East Side"
+   },
+   "expect": {
+    "keep": true,
+    "category": "show",
+    "setting": "in",
+    "moods": [
+     "kids",
+     "cozy"
+    ],
+    "kids": 2,
+    "dropIn": false
+   }
+  },
+  {
+   "id": "2026-12-28/19",
+   "split": "holdout",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "An evening of sets by Madison jazz musicians at a jazz club on New Year's Eve: drop in for a set, a date.",
+   "listing": {
+    "source": "danebuylocal",
+    "title": "New Years Eve All Star Bash 2026",
+    "description": "<h4>New Years Eve All Star Bash 2026: Cafe Coda</h4>\n<p class=\"product-price\">$30.00</p>\n<div class=\"product-excerpt\">\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Let&#8217;s close out the year the <a href=\"https://www.cafecoda.club/\" rel=\"noopener\">Cafe CODA</a> way, with incredible musicians, spontaneous collaborations, and a whole lot of jazz! Join us for a special New Year&#8217;s Eve celebration bringing together some of Madison&#8217;s finest musical talent for one unforgettable night.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">🌟 5:00 PM &#8211; GERRI DiMAGGIO</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Gerri DiMaggio is one of Madison&#8217;s beloved jazz vocalists, known for her expressive storytelling and sophisticated approach to jazz. Her music blends classic American standards, Brazilian melodies, samba, and lush ballads with a contemporary edge. Expect beautiful melodies, rich Latin rhythms, and an intimate musical experience to start the evening.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">🎷 8:00 PM &#8211; JAMILL SHAW &amp; FRIENDS &#8211; with HANAH JON TAYLOR</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Jamill Shaw is an accomplished Milwaukee-area jazz saxophonist and part of the region&#8217;s vibrant jazz community. His work spans jazz, R&amp;B, funk, and more, bringing together experienced musicians for an exciting night of musical conversation.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Featuring Hanah Jon Taylor, internationally acclaimed multi-reedist, composer, and longtime Madison jazz innovator. A member of the Association for the Advancement of Creative Musicians (AACM), Hanah is celebrated for his distinctive voice on flute, soprano saxophone, and wind synthesizer. With more than five decades of musical exploration and collaborations across the international jazz world, he&#8217;s a true force in creative music and the heart of Cafe CODA.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Expect special guests, musical surprises, improvisation, and the kind of spontaneous magic that makes live jazz special.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">RING IN THE NEW YEAR WITH US!</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Whether you&#8217;re a longtime jazz fan, a musician, or simply looking for a unique way to celebrate New Year&#8217;s Eve, come spend the evening with the Cafe CODA community.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">📅 Thursday, December 31 &#8211; New Year&#8217;s Eve</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">🕔 5:00 PM &#8211; Gerri DiMaggio</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">🎷 8:00 PM &#8211; Jamill Shaw &amp; Friends with Hanah Jon Taylor</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">🎟️ $30 GA, $50 VIP include 2 free drinks with your choice of wine, beer, or rail liquor. Plus 1 Champagne Toast at midnight!</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">📍 Cafe CODA | 1224 Williamson St, Madison, WI</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Visit <a href=\"http://cafecoda.club/\" rel=\"noopener\">cafecoda.club</a> for event details and updates!</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">❤️ HELP KEEP CAFE CODA ALIVE</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Cafe CODA is more than a music venue. It&#8217;s a home for musicians, artists, dancers, and our Madison community. Help us continue bringing creative music and culture to Madison.</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Donate or share our fundraiser:</p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\"><a href=\"https://www.gofundme.com/f/keep-cafe-coda-alive\" rel=\"noopener\">https://www.gofundme.com/f/keep-cafe-coda-alive</a></p>\n<p class=\"preFade fadeIn\" data-rte-preserve-empty=\"true\">Let&#8217;s make this New Year&#8217;s Eve one to remember. Bring your friends and celebrate with us!</p>\n<p data-rte-preserve-empty=\"true\"><a href=\"https://danebuylocal.com/member-directory/#!biz/id/64bec155c8ee656a5268b2a7\"><img loading=\"lazy\" decoding=\"async\" class=\"alignnone size-medium wp-image-26309\" src=\"https://danebuylocal.com/wp-content/uploads/2025/08/cafe-coda-logo-300x113.webp\" alt=\"cafe coda logo\" width=\"300\" height=\"113\" srcset=\"https://danebuylocal.com/wp-content/uploads/2025/08/cafe-coda-logo-300x113.webp 300w, https://danebuylocal.com/wp-content/uploads/2025/08/cafe-coda-logo-768x288.webp 768w, https://danebuylocal.com/wp-content/uploads/2025/08/cafe-coda-logo.webp 893w\" sizes=\"auto, (max-width: 300px) 100vw, 300px\" /></a></p>\n</div> ",
+    "start": 1798758000000,
+    "end": 1798783140000,
+    "venue": "Cafe Coda",
+    "url": "https://danebuylocal.com/event/new-years-eve-all-star-bash-2026-cafe-coda/",
+    "tags": [],
+    "own": true,
+    "address": "1224 Williamson St., Madison, WI 53703"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "date",
+     "drink"
+    ],
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/20",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A bluegrass association's open jam at a community centre: bring an instrument or listen, come when you like.",
+   "listing": {
+    "source": "citycast",
+    "title": "The Southern Wisconsin Bluegrass Music Association (SWBMA) Jam",
+    "description": "",
+    "start": 1798567200000,
+    "venue": "Goodman Community Center",
+    "url": "https://www.goodmancenter.org/community-services/activities-calendar/the-southern-wisconsin-bluegrass-music-association-swbma-jam-with-dave-bacholl"
+   },
+   "expect": {
+    "keep": true,
+    "category": "music",
+    "setting": "in",
+    "moods": [
+     "lively",
+     "odd"
+    ],
+    "kids": 1,
+    "dropIn": true
+   }
+  },
+  {
+   "id": "2026-12-28/21",
+   "split": "dev",
+   "labelled": {
+    "by": "Claude, scheduled review",
+    "on": "2026-12-28"
+   },
+   "why": "A children's cooking class you sign up for: a class.",
+   "listing": {
+    "source": "willy",
+    "title": "Sprouts Winter Break: Daikon Cake",
+    "description": "Join Chef Paul for a celebration feast! Many cultures celebrate the new year with food traditions. Growing up in Taiwan, Paul absorbed many different dishes from the people who immigrated to Taiwan from China in the late 40s. They brought their food customs and traditions with them, and now Paul wants to share what he learned from his parents and neighbors with you! Hands-on.",
+    "start": 1798650000000,
+    "end": 1798655400000,
+    "venue": "Willy Street Co-op West",
+    "url": "https://www.willystreet.coop/event/sprouts-winter-break-daikon-cake/",
+    "tags": [
+     "Kids Cooking Classes"
+    ],
+    "preset": {
+     "label": "Kids’ cooking class",
+     "category": "play",
+     "moods": {
+      "kids": 1
+     },
+     "kids": 2,
+     "price": 1
+    },
+    "address": "6825 University Ave, Middleton, WI 53562",
+    "own": true,
+    "everyday": true,
+    "signUp": true
+   },
+   "expect": {
+    "keep": false
+   }
   }
  ]
 }
