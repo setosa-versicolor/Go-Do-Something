@@ -238,3 +238,27 @@ For the owner: two things run this review every Monday at 19:43 UTC: `.github/wo
 Next: the market `eat` rule, then Aldo Leopold back with it; ballet and opera before classical; "choirs"/"chorus".
 
 Landed on 2026-12-23 (#14), after five reviews had piled up unmerged (#13, #14, #15, #27, #31; the GitHub workflow and this standing session both ran each week). All five were graded on one combined key (`main`'s 131 listings plus each review's new ones, 229 in all): #14 did best on holdout (keep 78%, kind 88%, mood F1 82%, against `main`'s 74%, 87%, 80%) and tied the best on dev, so it was brought up to date with `main` and merged, and the other four were closed. In the merge, `main`'s own venue entries won where both added one (Mother Fool's, the Middleton PAC), and the review's two churches and school were left out, by the standing rule in `venues.ts`; the Forward Club stayed. The filler rule reads the title alone both for a place's own calendar (`main`) and for a listing tagged "film" (this review). Old rules (`main`) against these, on the same 152 listings: dev keep 81% → 84%, kids 95% → 96%, mood F1 82% → 83%; holdout keep 81% → 83%, kind 95% → 96%, turn-up 84% → 85%, mood F1 85% → 86%; nothing worse. The closed reviews' labelled listings were not carried over; a later review can add them, checked against the labels already here.
+
+### 2026-12-28: dinners and brunches, folk jams
+
+Ran on its schedule. Listings refreshed on Monday night: 476, a holiday week (New Year's Eve), the Isthmus feed read to the end. Key grown by 22 (17 dev, 5 holdout): 10 at random, 12 at weak spots (Food at 0% reach, Curious and Offbeat at 1–2%, outdoors, odd shows). Old rules against new, on the same 174 listings:
+
+| set | rules | keep | kind | in/out | kids | turn-up | mood P | mood R | mood F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (133) | before | 82% | 88% | 100% | 94% | 89% | 82% | 81% | 81% |
+| dev (133) | after | 84% | 91% | 100% | 94% | 91% | 84% | 83% | 83% |
+| holdout (41) | before | 83% | 92% | 100% | 93% | 83% | 83% | 83% | 83% |
+| holdout (41) | after | 83% | 92% | 100% | 93% | 87% | 85% | 85% | 85% |
+
+Fixed:
+
+- **A dinner or a brunch put on as the event is a meal out** (`food`, `eat`, booked): read from the title only ("dinner", "feast", "supper", "brunch"), ahead of shows and live music, so the Frosty Feast's carollers and a jazz brunch's trio don't turn it into a band. `drink` too when the wine is part of it. Before, the Edgewater's dinners were "Live music" from the venue and the Frosty Feast was "can't tell what it is".
+- **Folk join-in jams** (a bluegrass or old-time jam, a song circle, a hootenanny, a shanty sing, an Irish session) are drop-in, `odd`, and not a date. A jazz jam and a bluegrass band are left as they were.
+
+Week: "eat" 0% → 2% of events (Food reach 0% → 2%), "odd" 2% → 5% (Offbeat 2% → 5%), "lively" 85% → 84%, "date" 63% → 62%, mood diversity 0.70 → 0.73; coverage unchanged at 50%. The floor came out lower on some numbers (dev kind 94% → 91%, holdout kind 96% → 92%, holdout mood F1 86% → 85%) because the new listings are harder; the table above is the fair test. Holdout's turn-up and mood gain is about one listing, the sea shanty sing.
+
+Left alone: "date" on bar bands (as before, a case for a model). The Union's daily exhibition listings (eight this week) are "can't tell what it is"; an "exhibit" kind would need a check that it doesn't flood the week with one show. The Deliciouser and the Locker Room Sports Bar are unknown venues. The San Damiano sauna is "can't tell what it is". A brunch running 8 to 2 comes out not drop-in. `npm run explain` again showed no events (it reads the published file).
+
+For the owner: the Willy Street Co-op's kids' cooking classes are kept on purpose (`sources.ts` sets `signUp` and the page says "Sign up ahead"), against the standing "classes you must register for" drop; the new label follows the playbook. And the new kinds "Dinner", "Brunch" and "Jam" have no Spanish yet: they need `KIND_LABELS` in `events.ts` and `src/i18n/es.ts`, which a review may not touch, so on the Spanish page those events read "Dinner at …".
+
+Next: the exhibition listings; then the Deliciouser and Locker Room venues from the `--venues` report; then bar-band "date".

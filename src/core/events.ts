@@ -169,8 +169,18 @@ const PIANO = /\b(piano|pianist)\b/i;
 const NOT_GENTLE = /\b(sing-?along|dueling|dance party|rock|punk|metal|funk|djs?|party)\b/i;
 /** A documentary film: something to learn from as well as think about. */
 const DOCUMENTARY = /\bdocumentar(y|ies)\b/i;
+// A dinner or a brunch put on as the evening's event: the meal is the thing, booked for a seating. Read from the title
+// only, because a show's blurb mentions "dinner" in passing ("dinner available", "before dinner").
+const DINNER = /\b(dinner|feast|supper)\b/i;
+const BRUNCH = /\bbrunch\b/i;
+/** The wine is part of the dinner: a pairing, or "the wine will be flowing". */
+const WITH_DRINKS = /\b(wine|cocktails?|champagne|bubbly|beer pairing)\b/i;
+// The tunes everyone plays together: a bluegrass or old-time jam, a song circle, a hootenanny, a shanty sing. Come when
+// you like, bring an instrument or just listen; a room of strangers playing, not a date, and few would have thought of it.
+// Folk forms only: a jazz jam at a bookstore bar is still a band to sit and listen to.
+const JOIN_IN = /\b(song circle|hootenann(y|ies)|(sea )?shanty sing\w*|(irish|celtic) session|slow (irish |celtic )?session|(bluegrass|old[- ]time|fiddle|folk|celtic|irish)\b[^.]{0,40}?\bjams?)\b/i;
 
-const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean }[] = [
+const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Record<Mood, number>>; dropIn?: boolean; outdoor?: boolean; title?: boolean }[] = [
   { category: 'market', label: 'Market', re: /\b(market|fair|festival|bazaar)\b/i, moods: { lively: 1, showoff: 0.6, eat: 0.6 }, dropIn: true },
   { category: 'talk', label: 'Reading', re: /\b(reading|author|poet(ry)?|book (launch|signing)|in conversation|storytelling)\b/i, moods: { learn: 1, think: 0.6, date: 0.6 } },
   { category: 'talk', label: 'Talk', re: /\b(lecture|talk|panel)\b/i, moods: { learn: 1, think: 0.6 } },
@@ -180,6 +190,11 @@ const KINDS: { category: Category; label: string; re: RegExp; moods: Partial<Rec
   // Before shows, so that a contra dance or a tango night is something you do, not something you watch.
   { category: 'play', label: 'Folk dance', re: FOLK_DANCE, moods: { move: 1, lively: 0.6, odd: 0.6, date: 0.6 }, dropIn: true },
   { category: 'play', label: 'Social dance', re: SOCIAL_DANCE, moods: { move: 1, lively: 0.6, date: 0.6 }, dropIn: true },
+  // Before classical, shows and live music: the Frosty Feast's carollers and a jazz brunch's trio come with the meal.
+  { category: 'food', label: 'Dinner', re: DINNER, moods: { eat: 1, date: 0.6 }, title: true },
+  { category: 'food', label: 'Brunch', re: BRUNCH, moods: { eat: 1, date: 0.6 }, title: true },
+  // Before open mics and live music, so that a bluegrass jam isn't a band to sit and listen to.
+  { category: 'music', label: 'Jam', re: JOIN_IN, moods: { lively: 1, odd: 0.6 }, dropIn: true },
   // Classical music is listened to seated and quiet, from the first note: a date, warm and thoughtful, never "lively".
   // Before shows and live music, so that a recital, a chamber orchestra or a string quartet isn't treated like a band.
   { category: 'music', label: 'Classical concert', re: CLASSICAL, moods: { date: 0.6, cozy: 0.6, think: 0.6 } },
@@ -255,7 +270,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   if (!raw.preset && FILLER.test(dance ? read.replace(DANCE_WORDS_NOT_FILLER, '') : read)) return { dropped: 'filler' };
   // Fall back on what the venue is known for, using the plainest label for it.
   // A cinema or a club is known for what it does: a title with "parade" in it there is still a film, not a parade.
-  const kind = raw.preset ?? KINDS.find((k) => k.re.test(text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
+  const kind = raw.preset ?? KINDS.find((k) => k.re.test(k.title ? title : text) && !(k.outdoor && venue?.usual)) ?? [...KINDS].reverse().find((k) => k.category === venue?.usual);
   if (!kind) return { dropped: "can't tell what it is" };
   const end = raw.end && raw.end > raw.start ? raw.end : raw.start + (kind.category === 'music' ? 120 : 90) * MIN;
   const length = Math.round((end - raw.start) / MIN);
@@ -278,6 +293,7 @@ export function judge(raw: RawEvent, venues: Venue[], center: LatLng): Verdict {
   const kindMoods = raw.preset?.kids === 2
     ? { kids: raw.preset.moods.kids ?? 1, ...Object.fromEntries(PROGRAM_CUES.filter(([, re]) => re.test(description)).map(([m]) => [m, 0.6])) }
     : kind.label === 'Film' && DOCUMENTARY.test(text) ? { ...kind.moods, learn: 0.6 }
+    : kind.category === 'food' && !raw.preset && WITH_DRINKS.test(text) ? { ...kind.moods, drink: 0.6 }
     : kind.label === 'Live music' && !NOT_GENTLE.test(text) && (GENTLE.test(text) || (!bar && PIANO.test(text))) ? { ...kind.moods, lively: 0.6, cozy: 0.6 }
     : kind.moods;
   // A band in a bar plays for a couple of hours to whoever walks in; a concert hall wants you in your seat at the start.

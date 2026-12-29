@@ -170,6 +170,31 @@ describe('event listings', () => {
     expect(o({}).moods.date).toBe(0.6);
   });
 
+  it('calls a dinner or a brunch put on as the event a meal out, by its title, with drink only when the wine is part of it', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    expect(o({ title: "New Year's Eve Dinner", description: 'A three-course prix fixe. Optional wine pairing.', venue: 'The Edgewater' }))
+      .toMatchObject({ category: 'food', what: 'Dinner at The Edgewater', dropIn: false, moods: { eat: 1, date: 0.6, drink: 0.6 } });
+    // The Frosty Feast's carollers and a jazz brunch's trio come with the meal: it is still a meal, not a show or a band.
+    expect(o({ title: 'Frosty Feast', description: 'Music by the Wisconsin Singers, three-course dinner, song and dance. $60.', venue: 'UW Memorial Union' })).toMatchObject({ category: 'food', moods: { eat: 1 } });
+    const brunch = o({ title: "New Year's Day Brunch", description: 'A brunch with soulful jazz. Book now.', venue: 'The Edgewater Hotel' });
+    expect(brunch).toMatchObject({ category: 'food', what: 'Brunch at The Edgewater Hotel' });
+    expect(brunch.moods.drink).toBeUndefined();
+    // Near miss: a show whose blurb mentions dinner in passing is still a show.
+    expect(o({ title: 'Monkey Business Institute', description: 'Improv. Dinner available from the kitchen.', venue: 'Cafe Coda' })).toMatchObject({ category: 'show' });
+  });
+
+  it('lets you turn up to a bluegrass jam or a song circle when you like, as something few would think of, not a date', () => {
+    const o = (over: Partial<RawEvent>) => toOption(raw(over), venues, city.center)!;
+    for (const title of ['The Southern Wisconsin Bluegrass Music Association (SWBMA) Jam', 'Madison Song Circle', 'Wild Hog in the Woods Hootenanny', 'Sea Shanty Sing', 'Slow Irish Session']) {
+      const jam = o({ title, description: 'Bring an instrument. Donations.', venue: 'Goodman Community Center' });
+      expect(jam, title).toMatchObject({ category: 'music', dropIn: true, moods: { lively: 1, odd: 0.6 } });
+      expect(jam.moods.date, title).toBeUndefined();
+    }
+    // Near misses: a jazz jam is a band to sit with, and a bluegrass band is a band.
+    expect(o({ title: 'Django Jazz Jam', description: 'Gypsy jazz.', venue: 'Goodman Community Center' }).moods.odd).toBeUndefined();
+    expect(o({ title: 'Soggy Prairie', description: 'Bluegrass. Free.', venue: 'Goodman Community Center' })).toMatchObject({ dropIn: false, moods: { date: 0.6 } });
+  });
+
   it('calls a film something to think about, and only a documentary something to learn from', () => {
     const film = (description: string) => toOption(raw({ title: 'WUD Film Presents: Autumn Sonata', description, venue: 'Union South' }), venues, city.center)!.moods;
     expect(film('Free.')).toEqual({ date: 0.6, cozy: 0.6, think: 0.6 });
